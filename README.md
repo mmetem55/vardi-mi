@@ -32,7 +32,7 @@ Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
 | `app/src/main/java/.../data` | Veri katmanı: İBB/İETT servisleri, önbellek, kota, veri paketleri |
 | `app/src/main/java/.../system` | Bildirim, yedekleme, dil, hata kaydı, arka plan işleri |
 | `app/src/main/java/.../ui` | Arayüz: `screens`, `components`, `map`, `theme` |
-| `app/src/main/cpp` | C++ (JNI): durak ızgarası, trafik tabanlı varış hesabı |
+| `app/src/main/cpp` | JNI: durak ızgarası, trafik tabanlı varış hesabı |
 | `app/src/main/assets` | Gömülü veri paketleri (ilk açılış verisi) |
 | `tools/` | Veri paketlerini üreten betikler |
 | `docs/` | Mimari, veri, bakım ve API belgeleri |
