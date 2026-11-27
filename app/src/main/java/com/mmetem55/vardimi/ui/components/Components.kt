@@ -1,6 +1,9 @@
 package com.mmetem55.vardimi.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -190,14 +193,16 @@ fun PillChip(text: String, onClick: () -> Unit, badge: String? = null) {
 
 /** Floating map pill: translucent surface, icon + label, optional close. Selected = tinted. */
 @Composable
-fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selected: Boolean = false, onClose: (() -> Unit)? = null) {
+fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selected: Boolean = false, onClose: (() -> Unit)? = null, pulse: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    // gentle breathing of the icon while data is being prepared
+    val alpha by rememberInfiniteTransition(label = "pulse").animateFloat(1f, if (pulse) 0.35f else 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a")
     Row(
         Modifier.shadow(3.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(if (selected) cs.primaryContainer else cs.surface.copy(alpha = .94f)).clickable(onClick = onClick)
             .padding(start = if (icon != null) 9.dp else 12.dp, end = if (onClose != null) 4.dp else 12.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp).alpha(alpha), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
         Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
         if (onClose != null) Box(Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, null, Modifier.size(14.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant) }
     }
@@ -226,5 +231,16 @@ fun SmallButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, fi
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (filled) cs.onPrimary else cs.onSecondaryContainer)
         Text(text, style = MaterialTheme.typography.labelLarge, color = if (filled) cs.onPrimary else cs.onSecondaryContainer, maxLines = 1)
+    }
+}
+
+
+/** Small summary box: tiny label over a value; [highlight] tints it with the primary container. */
+@Composable
+fun StatBox(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (highlight) cs.primaryContainer else cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 7.dp)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = if (highlight) cs.onPrimaryContainer.copy(alpha = .8f) else cs.onSurfaceVariant, maxLines = 1)
+        Text(value, style = MaterialTheme.typography.titleSmall, color = if (highlight) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
     }
 }

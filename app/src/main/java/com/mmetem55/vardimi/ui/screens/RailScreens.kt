@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -71,6 +72,25 @@ fun RailScreen(onBack: () -> Unit, onLine: (Int) -> Unit) {
     }
 }
 
+/** Schedule summary of a rail line direction: next train from the first station, typical interval, first and last service. */
+@Composable
+private fun RailSchedule(line: Extra.RailLine?, first: Extra.RailStation?, dir: Extra.RailDirection?) {
+    var times by remember(first?.id, dir?.id) { mutableStateOf<List<Int>?>(null) }
+    LaunchedEffect(first?.id, dir?.id) {
+        if (first == null || dir == null) return@LaunchedEffect
+        times = Extra.railTimes(first.id, dir)?.times?.map { t -> t.split(':').let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) } }
+    }
+    val now = Repo.nowMinutes()
+    val t = times
+    val next = t?.firstOrNull()?.let { (it - now).let { d -> if (d < -60) d + 1440 else d } }
+    val gaps = t?.zipWithNext { a, b -> b - a }?.filter { it in 1..60 }?.sorted()
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatBox(stringResource(R.string.next_trip), next?.let { if (it <= 0) stringResource(R.string.arriving) else "$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.2f), true)
+        StatBox(stringResource(R.string.every), gaps?.getOrNull(gaps.size / 2)?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f))
+        StatBox(stringResource(R.string.first_last), line?.let { "${it.first}–${it.last}" } ?: "—", Modifier.weight(1.4f))
+    }
+}
+
 @Composable
 private fun AlertBox(texts: List<String>) {
     val cs = MaterialTheme.colorScheme
@@ -102,6 +122,7 @@ fun RailLineScreen(lineId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Unit, onS
     ListPage(line?.name ?: "", line?.desc, onBack, list, { it.id }, stringResource(R.string.search_station), q, { q = it },
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RailSchedule(line, shown?.firstOrNull(), mainDirs?.let { m -> if (rev == ascFirst) m[1] else m[0] })
                 if (mainDirs != null) {
                     val asc = if (ascFirst) mainDirs[0] else mainDirs[1]; val desc = if (ascFirst) mainDirs[1] else mainDirs[0]
                     Segmented(listOf(false to "→ " + asc.name.substringAfter("->").trim(), true to "→ " + desc.name.substringAfter("->").trim()), rev, { rev = it })

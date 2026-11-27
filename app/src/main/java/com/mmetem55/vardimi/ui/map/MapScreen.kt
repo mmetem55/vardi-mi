@@ -43,6 +43,8 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.TransitionOptions
+import org.maplibre.android.style.layers.PropertyFactory
 
 /** One place on the clean map. [action] (e.g. "rail:20") makes the info card show a "details" button. */
 class Poi(val id: String, val lat: Double, val lon: Double, val title: String, val sub: String?, val color: Int, val action: String? = null, val kind: String = "dot")
@@ -66,6 +68,7 @@ class MapState {
     var poiSelected by mutableStateOf<String?>(null)
     var poiTick by mutableIntStateOf(0)
     var locating by mutableStateOf(false)
+    var trafficLoading by mutableStateOf(false)
     var fetchTick by mutableIntStateOf(0) // bump = fetch now (respecting cache age)
     var forceTick by mutableIntStateOf(0) // bump = user pressed refresh
 
@@ -188,20 +191,37 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         else set.points.firstOrNull()?.let { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.lat, it.lon), 15.0), 600) }
     }
 
-    // traffic overlay: debounced, rebuilt only for the visible area after the camera stops
+    // traffic overlay: only the visible area (plus a margin) is built; panning inside it costs nothing, leaving it builds the next area
+    var shown by remember { mutableStateOf<DoubleArray?>(null) } // south, west, north, east, zoom bucket, data stamp
+    fun fade(st: Style, to: Float, ms: Long) {
+        for (id in listOf("traffic", "traffic-major")) (st.getLayer(id) as? org.maplibre.android.style.layers.LineLayer)?.let { it.setLineOpacityTransition(TransitionOptions(ms, 0)); it.setProperties(PropertyFactory.lineOpacity(to)) }
+    }
     LaunchedEffect(style, ms.traffic, camTick) {
-        val m = map ?: return@LaunchedEffect
-        if (!ms.traffic || ms.poi != null || m.cameraPosition.zoom < 8.0) { style?.src("traffic")?.setGeoJson(MapKit.fc("")); return@LaunchedEffect }
-        suspend fun render() {
-            val b = m.projection.visibleRegion.latLngBounds
-            style?.src("traffic")?.setGeoJson(Traffic.geoJson(b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast, m.cameraPosition.zoom))
-        }
-        // data already in memory / on disk (loaded at app start)
+        val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
+        if (!ms.traffic || ms.poi != null || m.cameraPosition.zoom < 8.0) { st.src("traffic")?.setGeoJson(MapKit.fc("")); shown = null; return@LaunchedEffect }
         if (!Traffic.hasData() && !Traffic.ready) Traffic.ensureGeometry(userRequested = true) // the user asked for traffic: download even on mobile data
-        if (Traffic.hasData()) render() else delay(350)
+        suspend fun build(force: Boolean) {
+            val b = m.projection.visibleRegion.latLngBounds; val z = m.cameraPosition.zoom
+            val bucket = when { z < 10.5 -> 0.0; z < 12.0 -> 1.0; z < 13.5 -> 2.0; else -> 3.0 }
+            val sh = shown
+            val inside = sh != null && sh[4] == bucket && sh[5] == Traffic.stamp().toDouble() && b.latitudeSouth >= sh[0] && b.longitudeWest >= sh[1] && b.latitudeNorth <= sh[2] && b.longitudeEast <= sh[3]
+            if (inside && !force) return
+            val padLat = (b.latitudeNorth - b.latitudeSouth) * (if (z < 12) 0.2 else 0.5); val padLon = (b.longitudeEast - b.longitudeWest) * (if (z < 12) 0.2 else 0.5)
+            val box = doubleArrayOf(b.latitudeSouth - padLat, b.longitudeWest - padLon, b.latitudeNorth + padLat, b.longitudeEast + padLon)
+            ms.trafficLoading = true
+            val json = Traffic.geoJson(box[0], box[1], box[2], box[3], z)
+            val first = sh == null
+            if (first) fade(st, 0f, 0)
+            st.src("traffic")?.setGeoJson(json)
+            shown = doubleArrayOf(box[0], box[1], box[2], box[3], bucket, Traffic.stamp().toDouble())
+            if (first) { delay(80); fade(st, 0.95f, 600) }
+            ms.trafficLoading = false
+        }
+        if (Traffic.hasData()) build(false)
         val stamp = Traffic.stamp()
         Traffic.speeds(); Traffic.refreshIndex()
-        if (Traffic.stamp() != stamp || !Traffic.hasData() || stamp == 0L) render()
+        if (Traffic.stamp() != stamp || !Traffic.hasData() || stamp == 0L) build(true)
+        ms.trafficLoading = false
     }
 
     // live data: ONLY on open / refresh press. Cached copies younger than the TTL cost no API call.
@@ -238,7 +258,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             if (ms.poi != null) MapChip(ms.poi!!.title, {}, Icons.Filled.Place, selected = true, onClose = { ms.poi = null; ms.poiSelected = null }) else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ms.fleet) MapChip(stringResource(R.string.all_fleet), { }, Icons.Filled.DirectionsBus, selected = true, onClose = { ms.fleet = false; ms.clear() })
-                MapChip(tIndex?.let { stringResource(R.string.traffic) + " %$it" } ?: stringResource(R.string.traffic), { ms.traffic = !ms.traffic }, Icons.Filled.Traffic, selected = ms.traffic)
+                MapChip(tIndex?.let { stringResource(R.string.traffic) + " %$it" } ?: stringResource(R.string.traffic), { ms.traffic = !ms.traffic }, Icons.Filled.Traffic, selected = ms.traffic, pulse = ms.traffic && ms.trafficLoading)
                 Spacer(Modifier.weight(1f))
                 MapChip("$quota/${Repo.limiter.limit}", {}, Icons.Filled.Speed)
             }

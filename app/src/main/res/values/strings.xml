@@ -303,4 +303,12 @@
     <string name="pct">%%%1$d</string>
     <string name="src_city">Şehir verileri: Open-Meteo (hava durumu, CC BY 4.0), İBB Hava Kalitesi, AFAD (deprem)</string>
     <string name="src_gtfs">Minibüs ve deniz ulaşımı tarifeleri: İBB GTFS açık verisi</string>
+    <string name="no_lines_here">Bu durakta hat bulunamadı.</string>
+    <string name="tile_metrobus">Metrobüs</string>
+    <string name="tile_rail">Raylı</string>
+    <string name="tile_ferry">Vapur</string>
+    <string name="tile_park">Otopark</string>
+    <string name="tile_city">Şehir</string>
+    <string name="home_quake">Son deprem</string>
+    <string name="home_parks">Yakındaki otoparklar</string>
 </resources>

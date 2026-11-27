@@ -209,7 +209,8 @@ object Traffic {
         val tg = System.nanoTime()
         val mk = "$speedAt|${Math.round(south * 200)}|${Math.round(west * 200)}|${Math.round(north * 200)}|${Math.round(east * 200)}|${Math.round(zoom * 2)}"
         if (mk == memoKey) return@withContext memoJson
-        val minLen = when { zoom < 11.5 -> 1200f; zoom < 12.5 -> 500f; zoom < 13.5 -> 200f; zoom < 14.5 -> 80f; else -> 0f }
+        // every road with data is drawn at every zoom; far zoom just keeps fewer vertices per road
+        val stepZ = when { zoom < 10.5 -> 6; zoom < 12 -> 3; zoom < 13.5 -> 2; else -> 1 }
         val mj = major
         // The whole city has far more segments than the old 30 000 cap
         val idx = Native.segmentsInBox(south, west, north, east, 2_000_000).let { a ->
@@ -221,9 +222,9 @@ object Traffic {
         var first = true; var n = 0
         for (s in idx) {
             val c = cg[s].toInt(); val big = mj?.get(s) == true
-            if (c <= 0 || (!big && segLen[s] < minLen)) continue
-            if (++n > (if (zoom < 12) 6000 else 9000)) break
-            val a = offs[s]; val b = offs[s + 1]; val step = maxOf(1, (b - a) / (if (zoom > 14) 40 else 12))
+            if (c <= 0) continue
+            if (++n > 30000) break
+            val a = offs[s]; val b = offs[s + 1]; val step = maxOf(1, minOf(stepZ, (b - a) / 2))
             if (!first) sb.append(','); first = false
             sb.append("{\"type\":\"Feature\",\"properties\":{\"color\":\"").append(COLORS[c.coerceIn(0, 5)]).append("\",\"k\":").append(if (big) 1 else 0).append("},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[")
             var k = a; var f = true

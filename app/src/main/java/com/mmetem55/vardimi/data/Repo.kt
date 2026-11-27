@@ -94,18 +94,27 @@ object Repo {
         coroutineScope { all.map { l -> async { route(l) } }.forEach { it.await() } } // fetch missing routes in parallel
         val lines = (listOf("34G") + all.filter { it != "34G" }).filter { it in all }
         val order = HashMap<String, ArrayList<Int>>(); val info = HashMap<Int, MbStop>(); val on = HashMap<Int, MutableList<String>>()
+        // only stops on the 34G corridor count: spur and garage stops of other lines are old or unused
+        val corridor = route("34G")?.dirs?.values?.flatten().orEmpty()
+        fun near(st: RouteStop) = corridor.isEmpty() || corridor.any { c -> val x = Math.toRadians(c.lon - st.lon) * Math.cos(Math.toRadians(st.lat)); val y = Math.toRadians(c.lat - st.lat); Math.sqrt(x * x + y * y) * 6371000.0 < 250 }
         for (l in lines) {
             val r = route(l) ?: continue
             for ((dir, list) in r.dirs) {
-                val ord = order.getOrPut(dir) { ArrayList() }; var prev = -1
-                for (st in list) {
-                    on.getOrPut(st.code) { ArrayList() }.let { if (l !in it) it += l }
-                    if (st.code !in info) {
-                        info[st.code] = MbStop(st.code, st.name, st.ilce, stops.value?.let { d -> d.indexOf(st.code).takeIf { it >= 0 }?.let { d.yon[it] } } ?: "", st.lat, st.lon, emptyList())
-                        val at = ord.indexOf(prev); if (prev >= 0 && at >= 0) ord.add(at + 1, st.code) else ord.add(st.code)
-                    }
-                    prev = st.code
+                val ord = order.getOrPut(dir) { ArrayList() }
+                val pending = ArrayList<RouteStop>(); var pos = -1
+                fun add(st: RouteStop, at: Int) {
+                    info[st.code] = MbStop(st.code, st.name, st.ilce, stops.value?.let { d -> d.indexOf(st.code).takeIf { it >= 0 }?.let { d.yon[it] } } ?: "", st.lat, st.lon, emptyList())
+                    ord.add(at, st.code)
                 }
+                for (st in list) {
+                    if (!near(st)) continue
+                    on.getOrPut(st.code) { ArrayList() }.let { if (l !in it) it += l }
+                    if (st.code in info) {
+                        pos = ord.indexOf(st.code)
+                        if (pending.isNotEmpty()) { pending.forEach { p -> add(p, pos); pos++ }; pending.clear() }   // stops before the first known one go in front of it
+                    } else if (pos >= 0) { add(st, pos + 1); pos++ } else pending += st
+                }
+                pending.forEach { add(it, ord.size) }
             }
         }
         val labels = HashMap<String, String>()

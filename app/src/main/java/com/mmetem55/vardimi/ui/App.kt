@@ -122,7 +122,8 @@ fun App() {
                     Page.Metrobus -> MetrobusScreen(ms, { stack.removeLast() }, { c -> stack.add(Page.Stop(c, Repo.metrobusLines().toSet())) }, { ms.showLine("34"); toMap() })
                     null -> when (tab) {
                         HOME -> HomeScreen(ms, onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onPlan = { stack.add(Page.Plan) },
-                            onLines = { stack.add(Page.Lines) }, onStops = { stack.add(Page.Stops) }, onTraffic = { ms.traffic = true; toMap() }, onNews = { tab = NEWS })
+                            onLines = { stack.add(Page.Lines) }, onStops = { stack.add(Page.Stops) }, onTraffic = { ms.traffic = true; toMap() }, onNews = { tab = NEWS },
+                            onMetrobus = { stack.add(Page.Metrobus) }, onRail = { stack.add(Page.Rail) }, onMinibus = { stack.add(Page.TransitHome("b")) }, onFerry = { stack.add(Page.TransitHome("f")) }, onPark = { stack.add(Page.Park) }, onCity = { stack.add(Page.City) })
                         FAV -> FavoritesScreen(onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onRailLine = { stack.add(Page.RailLine(it)) }, onRailStation = { stack.add(Page.RailStation(it)) }, onMinibusLine = { stack.add(Page.TransitLine(it)) }, onMinibusStop = { stack.add(Page.TransitStop(it)) })
                         NEWS -> NewsScreen(onOpen = { stack.add(Page.Line(it)) })
                         MORE -> MoreScreen({ ms.clear(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Settings) })

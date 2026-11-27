@@ -25,6 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mmetem55.vardimi.Native
 import com.mmetem55.vardimi.R
+import kotlinx.coroutines.async
+import com.mmetem55.vardimi.data.Extra
+import com.mmetem55.vardimi.data.City
+import org.maplibre.android.geometry.LatLng
+import com.mmetem55.vardimi.ui.components.dist
 import com.mmetem55.vardimi.data.Repo
 import com.mmetem55.vardimi.data.Traffic
 import com.mmetem55.vardimi.system.S
@@ -52,7 +57,8 @@ fun fmtDist(m: Int) = if (m < 1000) "$m m" else "%.1f km".format(m / 1000.0)
 @Composable
 fun HomeScreen(
     ms: MapState, onLine: (String) -> Unit, onStop: (Int) -> Unit, onPlan: () -> Unit, onLines: () -> Unit,
-    onStops: () -> Unit, onTraffic: () -> Unit, onNews: () -> Unit,
+    onStops: () -> Unit, onTraffic: () -> Unit, onNews: () -> Unit, onMetrobus: () -> Unit = {}, onRail: () -> Unit = {}, onMinibus: () -> Unit = {},
+    onFerry: () -> Unit = {}, onPark: () -> Unit = {}, onCity: () -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -134,13 +140,22 @@ fun HomeScreen(
         }
 
         item(key = "tiles") {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.weight(1f))
-                Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.weight(1f), accent = true)
-                Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.weight(1f))
-                Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.weight(1f))
+            // one swipeable strip: the everyday actions first, then every transport mode and city service
+            androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(78.dp), accent = true) }
+                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(78.dp)) }
             }
         }
+
+        item(key = "city") { CitySummary(me, onCity, onPark) }
 
         if (favL.isNotEmpty() || favS.isNotEmpty()) item(key = "favs") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -189,5 +204,53 @@ fun HomeScreen(
                 }
             }
         }
+    }
+}
+
+
+/** Compact city card: weather, nearest air-quality reading, latest earthquake, and the two nearest car parks with free spaces. */
+@Composable
+private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val lat = me?.latitude ?: 41.0136; val lon = me?.longitude ?: 28.955
+    var weather by remember { mutableStateOf<City.Weather?>(null) }
+    var air by remember { mutableStateOf<City.Air?>(null) }
+    var quake by remember { mutableStateOf<City.Quake?>(null) }
+    var parks by remember { mutableStateOf<List<Extra.Park>>(emptyList()) }
+    LaunchedEffect(lat.toFloat(), lon.toFloat()) {
+        kotlinx.coroutines.coroutineScope {
+            val w = async { City.weather(lat, lon) }; val a = async { City.air(lat, lon) }; val q = async { City.quakes() }; val p = async { Extra.parks() }
+            weather = w.await(); air = a.await()?.firstOrNull { it.index != null }; quake = q.await()?.maxByOrNull { it.time }
+            parks = p.await().orEmpty().filter { it.open && it.empty > 0 }.sortedBy { dist(lat, lon, it.lat, it.lon) }.take(2)
+        }
+    }
+    if (weather == null && air == null && quake == null && parks.isEmpty()) return
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            weather?.let { w -> val (txt, icon) = wx(w.code); CityCell(Modifier.weight(1.3f), icon, "${Math.round(w.temp)}°", stringResource(txt)) }
+            air?.let { a -> val band = a.index?.let { aqiBand(it) }; CityCell(Modifier.weight(1.2f), Icons.Filled.Air, "${a.index}", band?.let { stringResource(it.first) } ?: "", band?.second) }
+            quake?.let { q -> CityCell(Modifier.weight(1f), Icons.Filled.Sensors, "%.1f".format(java.util.Locale.US, q.mag), stringResource(R.string.home_quake)) }
+        }
+        if (parks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().clickable(onClick = onPark), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_parks), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant); Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+            }
+            parks.forEach { p ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Filled.LocalParking, null, Modifier.size(18.dp), tint = cs.tertiary)
+                    Text(p.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${p.empty}", style = MaterialTheme.typography.titleSmall, color = cs.primary); Text(fmtDist(dist(lat, lon, p.lat, p.lon)), style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityCell(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, tint: androidx.compose.ui.graphics.Color? = null) {
+    val cs = MaterialTheme.colorScheme
+    Row(modifier.clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, null, Modifier.size(22.dp), tint = tint ?: cs.primary)
+        Column { Text(value, style = MaterialTheme.typography.titleMedium); Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }

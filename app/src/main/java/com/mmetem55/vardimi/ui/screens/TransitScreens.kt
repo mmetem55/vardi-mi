@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -192,9 +193,9 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
                 item(key = "stats") {
                     val hw = Transit.headway(dir, day, if (today) now else 0)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Stat2(stringResource(R.string.next_trip), next?.let { if (it - now <= 0) stringResource(R.string.arriving) else "${Transit.fmt(it)} · ${it - now} ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.5f), true)
-                        Stat2(stringResource(R.string.every), hw?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f), false)
-                        Stat2(stringResource(R.string.first_last), "${Transit.fmt(times.first())}–${Transit.fmt(times.last())}", Modifier.weight(1.3f), false)
+                        StatBox(stringResource(R.string.next_trip), next?.let { if (it - now <= 0) stringResource(R.string.arriving) else "${Transit.fmt(it)} · ${it - now} ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.5f), true)
+                        StatBox(stringResource(R.string.every), hw?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f), false)
+                        StatBox(stringResource(R.string.first_last), "${Transit.fmt(times.first())}–${Transit.fmt(times.last())}", Modifier.weight(1.3f), false)
                     }
                 }
                 item(key = "grid") {
@@ -252,14 +253,6 @@ private fun TimeChip(t: Int, isNext: Boolean, isSel: Boolean, past: Boolean, min
         modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(when { isSel -> cs.tertiary; isNext -> cs.primary; else -> androidx.compose.ui.graphics.Color.Transparent }).clickable(onClick = onClick).padding(horizontal = 6.dp, vertical = 4.dp))
 }
 
-@Composable
-private fun Stat2(label: String, value: String, modifier: Modifier, highlight: Boolean) {
-    val cs = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (highlight) cs.primaryContainer else cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 7.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if (highlight) cs.onPrimaryContainer.copy(alpha = .8f) else cs.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleSmall, color = if (highlight) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
-    }
-}
 
 /** One minibus stop: the lines that serve it with their next times at this stop. */
 @Composable

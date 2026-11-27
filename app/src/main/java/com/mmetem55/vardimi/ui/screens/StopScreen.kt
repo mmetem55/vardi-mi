@@ -48,11 +48,11 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
     val lines = remember(ver, code, favLines, only) { Repo.linesAt(code).filter { only == null || it in only }.sortedWith(compareBy({ it !in favLines }, { it.length }, { it })) }
     val scope = rememberCoroutineScope()
     // the stop across the road: same name, other code, within 300 m
-    val opposite by produceState<Int?>(null, d, code) {
+    val opposite by produceState<Int?>(null, d, code, only) {
         val db0 = d; if (db0 == null || i < 0) return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             var best = -1; var bd = 300.0
-            for (k in 0 until db0.size) if (k != i && db0.names[k] == db0.names[i]) {
+            for (k in 0 until db0.size) if (k != i && db0.names[k] == db0.names[i] && (only == null || Repo.linesAt(db0.codes[k]).any { it in only })) {
                 val x = Math.toRadians(db0.lon[k] - db0.lon[i]) * Math.cos(Math.toRadians(db0.lat[i])); val y = Math.toRadians(db0.lat[k] - db0.lat[i])
                 val m = Math.sqrt(x * x + y * y) * 6371000; if (m < bd) { bd = m; best = k }
             }
@@ -116,7 +116,8 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                     SectionTitle(stringResource(R.string.eta_title)) {
                         IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!loading) scope.launch { fetch(filter?.let { listOf(it) } ?: results.keys.toList(), Repo.REFRESH_MIN) } }, busy = loading)
                     }
-                    if (lines.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Hint("${progress.first}/${progress.second}") }
+                    if (lines.isEmpty() && progress.second > 0 && progress.first >= progress.second) Hint(stringResource(R.string.no_lines_here))
+                    else if (lines.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Hint("${progress.first}/${progress.second}") }
                     else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(lines, key = { it }) { l ->

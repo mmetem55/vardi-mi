@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -74,9 +75,9 @@ fun TimetableCard(plan: List<Departure>, dir: String, dayType: String, onDayType
         val gaps = main.zipWithNext { a, b -> b.min - a.min }.filter { it in 1..180 }.sorted()
         val headway = gaps.getOrNull(gaps.size / 2)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Stat(stringResource(R.string.next_trip), next?.let { if (it.min - now <= 0) stringResource(R.string.arriving) else "${it.time}  ·  ${it.min - now} ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.5f), highlight = true)
-            Stat(stringResource(R.string.every), headway?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f))
-            Stat(stringResource(R.string.first_last), "${trips.first().time}–${trips.last().time}", Modifier.weight(1.3f))
+            StatBox(stringResource(R.string.next_trip), next?.let { if (it.min - now <= 0) stringResource(R.string.arriving) else "${it.time}  ·  ${it.min - now} ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.5f), highlight = true)
+            StatBox(stringResource(R.string.every), headway?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f))
+            StatBox(stringResource(R.string.first_last), "${trips.first().time}–${trips.last().time}", Modifier.weight(1.3f))
         }
 
         // hour rows
@@ -136,11 +137,3 @@ fun TimetableCard(plan: List<Departure>, dir: String, dayType: String, onDayType
     }
 }
 
-@Composable
-private fun Stat(label: String, value: String, modifier: Modifier, highlight: Boolean = false) {
-    val cs = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (highlight) cs.primaryContainer else cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 7.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = if (highlight) cs.onPrimaryContainer.copy(alpha = .8f) else cs.onSurfaceVariant, maxLines = 1)
-        Text(value, style = MaterialTheme.typography.titleSmall, color = if (highlight) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
-    }
-}

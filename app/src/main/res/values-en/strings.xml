@@ -303,4 +303,12 @@
     <string name="pct">%1$d%%</string>
     <string name="src_city">City data: Open-Meteo (weather, CC BY 4.0), İBB Air Quality, AFAD (earthquakes)</string>
     <string name="src_gtfs">Minibus and sea transport timetables: İBB GTFS open data</string>
+    <string name="no_lines_here">No lines found at this stop.</string>
+    <string name="tile_metrobus">Metrobus</string>
+    <string name="tile_rail">Rail</string>
+    <string name="tile_ferry">Ferry</string>
+    <string name="tile_park">Parking</string>
+    <string name="tile_city">City</string>
+    <string name="home_quake">Last quake</string>
+    <string name="home_parks">Nearby car parks</string>
 </resources>

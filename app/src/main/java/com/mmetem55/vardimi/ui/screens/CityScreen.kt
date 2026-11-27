@@ -33,7 +33,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-private fun wx(code: Int): Pair<Int, ImageVector> = when (code) {
+internal fun wx(code: Int): Pair<Int, ImageVector> = when (code) {
     0 -> R.string.wx_clear to Icons.Filled.WbSunny
     1, 2, 3 -> R.string.wx_cloudy to Icons.Filled.Cloud
     45, 48 -> R.string.wx_fog to Icons.Filled.Cloud
@@ -44,7 +44,7 @@ private fun wx(code: Int): Pair<Int, ImageVector> = when (code) {
     95, 96, 99 -> R.string.wx_thunder to Icons.Filled.Thunderstorm
     else -> R.string.wx_cloudy to Icons.Filled.Cloud
 }
-private fun aqiBand(i: Int): Pair<Int, Color> = when {
+internal fun aqiBand(i: Int): Pair<Int, Color> = when {
     i <= 50 -> R.string.aq_good to Color(0xFF2E9E5B); i <= 100 -> R.string.aq_moderate to Color(0xFFE5B800); i <= 150 -> R.string.aq_sensitive to Color(0xFFF08A00)
     i <= 200 -> R.string.aq_unhealthy to Color(0xFFE53935); i <= 300 -> R.string.aq_very to Color(0xFF8E3FA8); else -> R.string.aq_hazard to Color(0xFF7E0023)
 }
