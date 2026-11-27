@@ -1,0 +1,22 @@
+# Build output
+build/
+.gradle/
+*.apk
+*.aab
+*.class
+*.log
+.externalNativeBuild/
+.cxx/
+
+# Local configuration and signing (never commit)
+local.properties
+keystore.properties
+*.jks
+*.keystore
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+captures/
+.omc/

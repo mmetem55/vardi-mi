@@ -1,0 +1,136 @@
+package com.mmetem55.vardimi.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.mmetem55.vardimi.R
+import com.mmetem55.vardimi.data.City
+import com.mmetem55.vardimi.ui.components.Hint
+import com.mmetem55.vardimi.ui.components.IconAction
+import com.mmetem55.vardimi.ui.components.ScreenHeader
+import com.mmetem55.vardimi.ui.components.SectionCard
+import com.mmetem55.vardimi.ui.map.MapState
+import com.mmetem55.vardimi.ui.map.rememberLocation
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+private fun wx(code: Int): Pair<Int, ImageVector> = when (code) {
+    0 -> R.string.wx_clear to Icons.Filled.WbSunny
+    1, 2, 3 -> R.string.wx_cloudy to Icons.Filled.Cloud
+    45, 48 -> R.string.wx_fog to Icons.Filled.Cloud
+    51, 53, 55, 56, 57 -> R.string.wx_drizzle to Icons.Filled.Grain
+    61, 63, 65, 66, 67 -> R.string.wx_rain to Icons.Filled.Umbrella
+    71, 73, 75, 77, 85, 86 -> R.string.wx_snow to Icons.Filled.AcUnit
+    80, 81, 82 -> R.string.wx_showers to Icons.Filled.Umbrella
+    95, 96, 99 -> R.string.wx_thunder to Icons.Filled.Thunderstorm
+    else -> R.string.wx_cloudy to Icons.Filled.Cloud
+}
+private fun aqiBand(i: Int): Pair<Int, Color> = when {
+    i <= 50 -> R.string.aq_good to Color(0xFF2E9E5B); i <= 100 -> R.string.aq_moderate to Color(0xFFE5B800); i <= 150 -> R.string.aq_sensitive to Color(0xFFF08A00)
+    i <= 200 -> R.string.aq_unhealthy to Color(0xFFE53935); i <= 300 -> R.string.aq_very to Color(0xFF8E3FA8); else -> R.string.aq_hazard to Color(0xFF7E0023)
+}
+
+/** City data: weather, air quality, earthquakes. */
+@Composable
+fun CityScreen(ms: MapState, onBack: () -> Unit) {
+    val cs = MaterialTheme.colorScheme; val scope = rememberCoroutineScope()
+    val pos by rememberLocation(ms)
+    val lat = pos?.first ?: 41.0136; val lon = pos?.second ?: 28.955
+    var weather by remember { mutableStateOf<City.Weather?>(null) }
+    var air by remember { mutableStateOf<List<City.Air>?>(null) }
+    var quakes by remember { mutableStateOf<List<City.Quake>?>(null) }
+    var busy by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
+    suspend fun load(force: Boolean) {
+        busy = true
+        coroutineScope {
+            val w = async { City.weather(lat, lon, force) }; val a = async { City.air(lat, lon, force) }; val q = async { City.quakes(force) }
+            weather = w.await(); air = a.await(); quakes = q.await()
+        }
+        failed = weather == null && air == null && quakes == null; busy = false
+    }
+    LaunchedEffect(lat.toFloat(), lon.toFloat()) { load(false) }
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        ScreenHeader(stringResource(R.string.menu_city), stringResource(R.string.menu_city_sub), Modifier.padding(top = 8.dp), onBack, trailing = { IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { scope.launch { load(true) } }, busy = busy) })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (failed) Hint(stringResource(R.string.offline_hint))
+            // ---- weather
+            SectionCard(stringResource(R.string.city_weather)) {
+                val w = weather
+                if (w == null) Hint(if (busy) "…" else "—") else {
+                    val (txt, icon) = wx(w.code)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Icon(icon, null, Modifier.size(44.dp), tint = cs.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text("${Math.round(w.temp)}°", style = MaterialTheme.typography.displaySmall)
+                            Hint(stringResource(txt) + " · " + stringResource(R.string.wx_feels, Math.round(w.feels).toInt()))
+                        }
+                        Column(horizontalAlignment = Alignment.End) { Hint(stringResource(R.string.wx_wind, Math.round(w.wind).toInt())); Hint(stringResource(R.string.wx_humidity, w.humidity)) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        w.days.drop(1).forEach { d ->
+                            val (_, ic) = wx(d.code)
+                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(runCatching { SimpleDateFormat("EEE", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!) }.getOrDefault(d.date.takeLast(5)), style = MaterialTheme.typography.labelMedium)
+                                Icon(ic, null, Modifier.size(22.dp), tint = cs.primary)
+                                Text("${Math.round(d.max)}° / ${Math.round(d.min)}°", style = MaterialTheme.typography.labelMedium)
+                                if (d.rain > 0) Hint(stringResource(R.string.pct, d.rain))
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- air quality
+            SectionCard(stringResource(R.string.city_air)) {
+                val a = air
+                if (a == null) Hint(if (busy) "…" else "—") else a.forEach { s ->
+                    val band = s.index?.let { aqiBand(it) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(band?.second ?: cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                            Text(s.index?.toString() ?: "—", fontWeight = FontWeight.Bold, color = if (band != null) Color.White else cs.onSurfaceVariant)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(s.station, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Hint(listOfNotNull(band?.let { stringResource(it.first) }, s.pollutant?.takeIf { it.isNotBlank() && s.index != null }, s.time, s.district.takeIf { it.isNotBlank() }, "%.1f km".format(Locale.US, s.km)).joinToString(" · "))
+                        }
+                    }
+                }
+            }
+            // ---- earthquakes
+            SectionCard(stringResource(R.string.city_quakes)) {
+                val q = quakes
+                if (q == null) Hint(if (busy) "…" else "—") else if (q.isEmpty()) Hint(stringResource(R.string.no_result)) else q.take(15).forEach { e ->
+                    val col = when { e.mag >= 4.0 -> Color(0xFFE53935); e.mag >= 3.0 -> Color(0xFFF08A00); else -> cs.outline }
+                    val km = Math.round(java.lang.Math.sqrt(Math.pow((e.lat - 41.0136) * 111.0, 2.0) + Math.pow((e.lon - 28.955) * 84.0, 2.0))).toInt()
+                    val ago = ((System.currentTimeMillis() - e.time) / 60000).toInt()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(col.copy(alpha = .18f)), contentAlignment = Alignment.Center) { Text("%.1f".format(Locale.US, e.mag), fontWeight = FontWeight.Bold, color = col) }
+                        Column(Modifier.weight(1f)) {
+                            Text(com.mmetem55.vardimi.data.Tr.nice(e.place), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Hint((if (ago < 60) stringResource(R.string.ago_min, ago) else if (ago < 1440) stringResource(R.string.ago_hour, ago / 60) else stringResource(R.string.ago_day, ago / 1440)) + " · " + stringResource(R.string.quake_depth, e.depth.toInt()) + " · " + stringResource(R.string.quake_dist, km))
+                        }
+                    }
+                }
+            }
+            Hint(stringResource(R.string.city_sources))
+        }
+    }
+}

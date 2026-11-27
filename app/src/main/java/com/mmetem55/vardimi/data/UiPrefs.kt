@@ -1,0 +1,34 @@
+package com.mmetem55.vardimi.data
+
+import android.app.backup.BackupManager
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Appearance + data-saver choices. Stored in the "ui" preferences file, which is part of the Android backup. */
+object UiPrefs {
+    /** 0 = system, 1 = light, 2 = dark */
+    val themeMode = MutableStateFlow(0)
+    /** pure black dark theme (AMOLED) instead of dark grey */
+    val amoled = MutableStateFlow(true)
+    /** 0 = wallpaper colours (Android 12+), 1.. = fixed palette (see [PALETTES]) */
+    val palette = MutableStateFlow(0)
+    private lateinit var p: SharedPreferences
+    private lateinit var ctx: Context
+
+    /** hue, saturation scale (names: string-array palette_names, same order) */
+    val PALETTES = listOf(2f to 1f, 14f to 1f, 28f to 1f, 44f to 1f, 58f to 1f, 82f to 1f, 104f to 1f, 138f to 1f, 158f to 1f, 178f to 1f,
+        197f to 1f, 214f to 1f, 228f to 1f, 245f to 1f, 270f to 1f, 292f to 1f, 322f to 1f, 346f to 1f, 25f to .4f, 215f to .1f)
+
+    fun init(c: Context) { ctx = c.applicationContext; p = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE); reload() }
+    fun reload() {
+        themeMode.value = p.getInt("mode", 0); amoled.value = p.getBoolean("amoled", true)
+        palette.value = p.getInt("palette", if (android.os.Build.VERSION.SDK_INT >= 31) 0 else 1)
+        Net.setMode(p.getInt("saver", 0))
+    }
+    private fun changed() { runCatching { BackupManager.dataChanged(ctx.packageName) } }
+    fun setMode(v: Int) { themeMode.value = v; p.edit().putInt("mode", v).apply(); changed() }
+    fun setAmoled(v: Boolean) { amoled.value = v; p.edit().putBoolean("amoled", v).apply(); changed() }
+    fun setPalette(v: Int) { palette.value = v; p.edit().putInt("palette", v).apply(); changed() }
+    fun setSaver(v: Int) { Net.setMode(v); p.edit().putInt("saver", v).apply(); changed() }
+}

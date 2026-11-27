@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(vardi LANGUAGES CXX)
+add_library(vardi SHARED vardi.cpp)
+target_compile_options(vardi PRIVATE -O2 -fno-exceptions -fno-rtti)
+target_link_libraries(vardi log)
+# 16 KB page-size devices (Android 15+)
+target_link_options(vardi PRIVATE -Wl,-z,max-page-size=16384)

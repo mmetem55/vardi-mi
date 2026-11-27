@@ -1,0 +1,63 @@
+package com.mmetem55.vardimi.data
+
+import com.mmetem55.vardimi.ui.components.dist
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** City data from public services: weather (Open-Meteo), air quality (İBB Hava Kalitesi), recent earthquakes (AFAD). Short in-memory caches. */
+object City {
+    data class Day(val date: String, val code: Int, val min: Double, val max: Double, val rain: Int)
+    data class Weather(val temp: Double, val feels: Double, val code: Int, val wind: Double, val humidity: Int, val days: List<Day>)
+    data class Air(val station: String, val district: String, val lat: Double, val lon: Double, val index: Int?, val pollutant: String?, val time: String?, val km: Double = 0.0)
+    data class Quake(val id: String, val mag: Double, val place: String, val time: Long, val depth: Double, val lat: Double, val lon: Double)
+
+    private val cache = HashMap<String, Pair<Long, Any?>>()
+    private suspend fun <T> cached(key: String, ttlMs: Long, force: Boolean, load: () -> T?): T? = withContext(Dispatchers.IO) {
+        @Suppress("UNCHECKED_CAST")
+        if (!force) cache[key]?.takeIf { System.currentTimeMillis() - it.first < Net.ttl(ttlMs) }?.let { return@withContext it.second as T? }
+        val r = runCatching(load).getOrNull()
+        if (r != null) cache[key] = System.currentTimeMillis() to r
+        @Suppress("UNCHECKED_CAST") (r ?: cache[key]?.second as T?)
+    }
+
+    suspend fun weather(lat: Double, lon: Double, force: Boolean = false): Weather? = cached("w", 10 * 60_000L, force) {
+        val j = JSONObject(Http.get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%%2FIstanbul&forecast_days=4".format(Locale.US, lat, lon)))
+        val c = j.getJSONObject("current"); val d = j.getJSONObject("daily")
+        val t = d.getJSONArray("time"); val wc = d.getJSONArray("weather_code"); val mx = d.getJSONArray("temperature_2m_max"); val mn = d.getJSONArray("temperature_2m_min"); val pr = d.getJSONArray("precipitation_probability_max")
+        Weather(c.getDouble("temperature_2m"), c.getDouble("apparent_temperature"), c.getInt("weather_code"), c.getDouble("wind_speed_10m"), c.getInt("relative_humidity_2m"),
+            List(t.length()) { Day(t.getString(it), wc.getInt(it), mn.getDouble(it), mx.getDouble(it), pr.optInt(it)) })
+    }
+
+    private fun dist(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double { val x = Math.toRadians(bLon - aLon) * Math.cos(Math.toRadians((aLat + bLat) / 2)); val y = Math.toRadians(bLat - aLat); return Math.sqrt(x * x + y * y) * 6371.0 }
+
+    /** The three stations nearest to ([lat],[lon]) with their latest reading of today. */
+    suspend fun air(lat: Double, lon: Double, force: Boolean = false): List<Air>? = cached("aq", 15 * 60_000L, force) {
+        val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
+        val st = JSONArray(Http.get("$base/GetAQIStations"))
+        val list = (0 until st.length()).mapNotNull { i -> val o = st.getJSONObject(i); Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)").find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) } }
+        val f = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = Repo.IST }.format(Date())
+        // nearest stations first; stations without a current reading drop behind those that have one
+        list.sortedBy { dist(lat, lon, it.second, it.third) }.take(6).map { (o, la, lo) ->
+            val rows = runCatching { JSONArray(Http.get("$base/GetAQIByStationId?StationId=${o.getString("Id")}&StartDate=$f%2000:00:00&EndDate=$f%2023:59:59")) }.getOrNull()
+            var idx: Int? = null; var pol: String? = null; var time: String? = null
+            if (rows != null) for (i in rows.length() - 1 downTo 0) { val a = rows.getJSONObject(i).optJSONObject("AQI"); if (a != null && !a.isNull("AQIIndex")) { idx = a.getDouble("AQIIndex").toInt(); pol = a.optString("ContaminantParameter"); time = rows.getJSONObject(i).optString("ReadTime").substring(11, 16); break } }
+            Air(o.getString("Name"), o.optString("Adress").substringAfter("/").substringBefore("-").trim(), la, lo, idx, pol, time, dist(lat, lon, la, lo))
+        }.sortedWith(compareBy({ it.index == null }, { it.km })).take(3)
+    }
+
+    /** Earthquakes of the last 7 days around Marmara (AFAD). */
+    suspend fun quakes(force: Boolean = false): List<Quake>? = cached("q", 5 * 60_000L, force) {
+        val utc = TimeZone.getTimeZone("UTC"); val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = utc }
+        val end = Date(); val start = Date(end.time - 7L * 24 * 3600_000)
+        val url = "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter?start=${java.net.URLEncoder.encode(f.format(start), "UTF-8")}&end=${java.net.URLEncoder.encode(f.format(end), "UTF-8")}&format=json&orderby=timedesc&limit=40&minlat=39.5&maxlat=41.9&minlon=26.0&maxlon=31.0&minmag=1.5"
+        val a = JSONArray(Http.get(url, 30_000))
+        val p = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = utc }
+        List(a.length()) { i -> val o = a.getJSONObject(i); Quake(o.optString("eventID"), o.optString("magnitude").toDoubleOrNull() ?: 0.0, o.optString("location"), p.parse(o.optString("date").take(19))?.time ?: 0L, o.optString("depth").toDoubleOrNull() ?: 0.0, o.optString("latitude").toDoubleOrNull() ?: 0.0, o.optString("longitude").toDoubleOrNull() ?: 0.0) }
+    }
+}

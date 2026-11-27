@@ -1,0 +1,2 @@
+-keep class com.mmetem55.vardimi.Native { *; }
+-dontwarn org.osmdroid.**

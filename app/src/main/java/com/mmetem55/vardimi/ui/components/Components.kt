@@ -1,0 +1,230 @@
+package com.mmetem55.vardimi.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mmetem55.vardimi.ui.theme.LocalDark
+
+/** Tonal card, no elevation, no border (Prytinq SectionCard). */
+@Composable
+fun SectionCard(title: String? = null, modifier: Modifier = Modifier, extraLarge: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = if (extraLarge) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            content()
+        }
+    }
+}
+
+@Composable fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+@Composable fun Label(text: String) = Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composable (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        trailing?.invoke()
+    }
+}
+
+/** Colour from a hash of the text (no brand logos): hue-shifted for light/dark. */
+@Composable
+fun badgeColors(text: String): Pair<Color, Color> {
+    val dark = LocalDark.current
+    val hue = ((text.hashCode() and 0x7fffffff) % 360).toFloat()
+    return Color.hsv(hue, if (dark) 0.35f else 0.25f, if (dark) 0.35f else 0.95f) to Color.hsv(hue, if (dark) 0.25f else 0.75f, if (dark) 0.95f else 0.30f)
+}
+
+/** Monogram badge. Compact variant (default) is 56x34; large is the old 72x46. */
+@Composable
+fun Monogram(text: String, modifier: Modifier = Modifier, large: Boolean = true) {
+    val (bg, fg) = badgeColors(text)
+    val w: Dp = if (large) 72.dp else 56.dp; val h: Dp = if (large) 46.dp else 34.dp
+    Box(modifier.size(w, h).clip(RoundedCornerShape(if (large) 14.dp else 11.dp)).background(bg), contentAlignment = Alignment.Center) {
+        Text(text, color = fg, fontWeight = FontWeight.Bold, fontSize = if (text.length > 4) (if (large) 14.sp else 12.sp) else (if (large) 18.sp else 15.sp), maxLines = 1)
+    }
+}
+
+/** Compact 36 dp rounded-square icon button: tonal when [active] (or [filled]), quiet otherwise. */
+@Composable
+fun IconAction(icon: ImageVector, desc: String?, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, busy: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(if (active) cs.tertiaryContainer else cs.surfaceContainerHigh).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+        else Icon(icon, desc, Modifier.size(20.dp), tint = if (active) cs.onTertiaryContainer else cs.onSurfaceVariant)
+    }
+}
+@Composable
+fun StarButton(on: Boolean, onToggle: () -> Unit) {
+    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { IconAction(if (on) Icons.Filled.Star else Icons.Outlined.StarBorder, null, onToggle, active = on) }
+}
+
+/** Compact pill segmented control: one filled "thumb" on a tonal track. */
+@Composable
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        options.forEach { (k, label) ->
+            val on = k == selected
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onSelect(k) }.padding(vertical = 8.dp, horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) cs.onPrimary else cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+/** Small round-square badge for a stop (the stop code is shown as small text next to the name, not as a huge badge). */
+@Composable
+fun StopBadge(modifier: Modifier = Modifier) {
+    val cs = MaterialTheme.colorScheme
+    Box(modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(cs.secondaryContainer), contentAlignment = Alignment.Center) {
+        Icon(Icons.Filled.Place, null, Modifier.size(18.dp), tint = cs.onSecondaryContainer)
+    }
+}
+
+/** "Beyoğlu · MECİDİYEKÖY yönü · 117353" — district, travel direction, code (kept small and last). */
+fun stopMeta(ilce: String, yon: String, code: Int?): String =
+    listOfNotNull(ilce.takeIf { it.isNotBlank() }, yon.takeIf { it.isNotBlank() }?.let { com.mmetem55.vardimi.system.S(com.mmetem55.vardimi.R.string.toward, it) }, code?.toString()).joinToString(" · ")
+
+/** Compact list row: small badge, one-line title, one-line subtitle, trailing slot. ~56 dp tall. */
+@Composable
+fun CompactRow(badge: String?, title: String, subtitle: String?, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, stop: Boolean = false, badgeContent: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick).padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (badgeContent != null) badgeContent() else if (stop) StopBadge() else if (badge != null) Monogram(badge, large = false)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, lineHeight = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
+    }
+}
+
+/** Pill-shaped filled search field (no outline). */
+@Composable
+fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    TextField(
+        value, onChange, modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+        placeholder = { Text(hint) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
+        trailingIcon = { if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Filled.Close, null) } },
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
+        ),
+    )
+}
+
+/** Big screen title row used by the tab screens; [onBack] adds a back button for pushed pages. */
+@Composable
+fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(start = if (onBack != null) 4.dp else 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = if (title.length > 24) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Hint(subtitle)
+        }
+        trailing?.invoke()
+    }
+}
+
+/** Quick-action tile: tonal icon disc over a one-line label. */
+@Composable
+fun Tile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(CircleShape).background(if (accent) cs.primary else cs.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(24.dp), tint = if (accent) cs.onPrimary else cs.onPrimaryContainer)
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Small pill chip with optional leading badge (recent searches, favourites). */
+@Composable
+fun PillChip(text: String, onClick: () -> Unit, badge: String? = null) {
+    Row(
+        Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(start = if (badge != null) 4.dp else 14.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (badge != null) Monogram(badge, large = false)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp).padding(vertical = 4.dp))
+    }
+}
+
+/** Floating map pill: translucent surface, icon + label, optional close. Selected = tinted. */
+@Composable
+fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selected: Boolean = false, onClose: (() -> Unit)? = null) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.shadow(3.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(if (selected) cs.primaryContainer else cs.surface.copy(alpha = .94f)).clickable(onClick = onClick)
+            .padding(start = if (icon != null) 9.dp else 12.dp, end = if (onClose != null) 4.dp else 12.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
+        if (onClose != null) Box(Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, null, Modifier.size(14.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant) }
+    }
+}
+
+/** 44 dp rounded map control button. */
+@Composable
+fun MapButton(icon: ImageVector, desc: String?, onClick: () -> Unit, accent: Boolean = false, busy: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(44.dp).shadow(4.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(if (accent) cs.primary else cs.surface).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = if (accent) cs.onPrimary else cs.primary)
+        else Icon(icon, desc, Modifier.size(22.dp), tint = if (accent) cs.onPrimary else cs.onSurface)
+    }
+}
+
+/** Compact 36 dp pill button (text + optional icon): filled or tonal. */
+@Composable
+fun SmallButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, filled: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.height(36.dp).clip(CircleShape).background(if (filled) cs.primary else cs.secondaryContainer).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (filled) cs.onPrimary else cs.onSecondaryContainer)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (filled) cs.onPrimary else cs.onSecondaryContainer, maxLines = 1)
+    }
+}

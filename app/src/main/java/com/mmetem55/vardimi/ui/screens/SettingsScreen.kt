@@ -1,0 +1,189 @@
+package com.mmetem55.vardimi.ui.screens
+
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.mmetem55.vardimi.R
+import com.mmetem55.vardimi.data.Net
+import com.mmetem55.vardimi.data.Repo
+import com.mmetem55.vardimi.data.UiPrefs
+import com.mmetem55.vardimi.system.CrashLog
+import com.mmetem55.vardimi.system.Notifier
+import com.mmetem55.vardimi.ui.components.Hint
+import com.mmetem55.vardimi.ui.components.Label
+import com.mmetem55.vardimi.ui.components.ScreenHeader
+import com.mmetem55.vardimi.ui.components.SectionCard
+import com.mmetem55.vardimi.ui.components.Segmented
+import com.mmetem55.vardimi.ui.components.SmallButton
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbout: () -> Unit = {}) {
+    val ctx = LocalContext.current
+    val hats by Repo.hats.collectAsState(); val db by Repo.stops.collectAsState()
+    val quota by Repo.quota.collectAsState(); val prog by Repo.routeProgress.collectAsState()
+    val notify by Repo.notifyOn.collectAsState()
+    var allowed by remember { mutableStateOf(Notifier.allowed(ctx)) }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        allowed = Notifier.allowed(ctx); Repo.setNotify(ok && allowed); Notifier.schedule(ctx)
+        if (!ok) Toast.makeText(ctx, R.string.notify_denied, Toast.LENGTH_LONG).show()
+    }
+    var autoBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.autoOn(ctx)) }
+    var lastBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.last(ctx)) }
+    val crashes = remember { CrashLog.count(ctx) }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        if (onBack != null) ScreenHeader(stringResource(R.string.tab_settings), null, Modifier.padding(top = 8.dp), onBack)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
+            }
+            SectionCard(stringResource(R.string.set_notify)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Hint(stringResource(R.string.set_notify_sub)) }
+                    Switch(notify && allowed, { on ->
+                        if (!on) { Repo.setNotify(false); Notifier.schedule(ctx) }
+                        else if (Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        else { Repo.setNotify(true); Notifier.ensureChannel(ctx); Notifier.schedule(ctx); allowed = Notifier.allowed(ctx) }
+                    })
+                }
+            }
+            AppearanceCard()
+            DataSaverCard()
+            SectionCard(stringResource(R.string.set_backup)) {
+                Hint(stringResource(R.string.set_backup_sub))
+                if (lastBackup > 0) Hint(stringResource(R.string.last_backup, CrashLog.fmt(lastBackup)))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton(stringResource(R.string.backup_now), {
+                        com.mmetem55.vardimi.system.Backup.now(ctx); lastBackup = System.currentTimeMillis(); Toast.makeText(ctx, R.string.backup_requested, Toast.LENGTH_LONG).show()
+                    }, Icons.Filled.Backup, filled = true)
+                    SmallButton(stringResource(R.string.restore), {
+                        com.mmetem55.vardimi.system.Backup.restore(ctx) { _ -> Toast.makeText(ctx, R.string.restore_done, Toast.LENGTH_LONG).show(); allowed = Notifier.allowed(ctx); Notifier.schedule(ctx) }
+                    }, Icons.Filled.Restore)
+                }
+                Hint(stringResource(R.string.restore_note))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(stringResource(R.string.auto_backup), style = MaterialTheme.typography.titleSmall); Hint(stringResource(R.string.auto_backup_sub)) }
+                    Switch(autoBackup, { autoBackup = it; com.mmetem55.vardimi.system.Backup.setAuto(ctx, it) })
+                }
+            }
+            DataPacksCard()
+            SectionCard(stringResource(R.string.quota_label)) {
+                LinearProgressIndicator(progress = { quota / Repo.limiter.limit.toFloat() }, Modifier.fillMaxWidth())
+                Text("$quota / ${Repo.limiter.limit}", style = MaterialTheme.typography.titleMedium)
+                Hint(stringResource(R.string.quota_hint))
+            }
+            SectionCard(stringResource(R.string.db_title)) {
+                Text(stringResource(R.string.set_db_line, hats.size, db?.size ?: 0, prog.first, prog.second), style = MaterialTheme.typography.bodyLarge)
+                if (prog.second > 0 && prog.first < prog.second) LinearProgressIndicator(progress = { prog.first / prog.second.toFloat() }, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton(stringResource(R.string.db_refresh), { Repo.refreshAll() }, Icons.Filled.Refresh)
+                    SmallButton(stringResource(R.string.db_clear), { Repo.clearCaches() }, Icons.Filled.DeleteSweep)
+                }
+            }
+            SectionCard(stringResource(R.string.set_logs)) {
+                if (crashes > 0) Text(stringResource(R.string.crash_banner), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                Hint(stringResource(R.string.set_logs_sub))
+                SmallButton(stringResource(R.string.logs_open) + if (crashes > 0) " ($crashes)" else "", onLogs, Icons.Filled.BugReport, filled = crashes > 0)
+            }
+            SectionCard(stringResource(R.string.about_title)) {
+                Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.about_version) + " " + appVersion(ctx), style = MaterialTheme.typography.bodyLarge)
+                Hint(stringResource(R.string.about_developer) + ": mmetem55 · GPL-3.0-or-later")
+                Hint(stringResource(R.string.about_not_official))
+                SmallButton(stringResource(R.string.about_more), onAbout, Icons.Filled.Info)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceCard() {
+    val mode by UiPrefs.themeMode.collectAsState(); val amoled by UiPrefs.amoled.collectAsState(); val pal by UiPrefs.palette.collectAsState()
+    val dyn = android.os.Build.VERSION.SDK_INT >= 31
+    val actx = LocalContext.current
+    var lang by remember { mutableStateOf(com.mmetem55.vardimi.system.Lang.pref(actx)) }
+    SectionCard(stringResource(R.string.set_appearance)) {
+        Label(stringResource(R.string.set_language))
+        Segmented(listOf("" to stringResource(R.string.lang_system), "tr" to "Türkçe", "en" to "English"), lang, { lang = it; com.mmetem55.vardimi.system.Lang.set(actx as android.app.Activity, it) })
+        Segmented(listOf(0 to stringResource(R.string.theme_system), 1 to stringResource(R.string.theme_light), 2 to stringResource(R.string.theme_dark)), mode, { UiPrefs.setMode(it) })
+        val names = androidx.compose.ui.res.stringArrayResource(R.array.palette_names)
+        val curName = if (pal == 0 && dyn) stringResource(R.string.theme_dynamic) else names.getOrElse((if (pal == 0) 1 else pal) - 1) { "" }
+        Row(verticalAlignment = Alignment.CenterVertically) { Label(stringResource(R.string.theme_color)); Spacer(Modifier.width(8.dp)); Text(curName, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (dyn) Dot(androidx.compose.ui.graphics.Brush.sweepGradient(listOf(Color(0xFF4285F4), Color(0xFFEA4335), Color(0xFFFBBC05), Color(0xFF34A853), Color(0xFF4285F4))), pal == 0) { UiPrefs.setPalette(0) }
+            UiPrefs.PALETTES.forEachIndexed { i, (h, k) ->
+                Dot(androidx.compose.ui.graphics.SolidColor(Color.hsl(h, (.62f * k).coerceIn(0f, 1f), .45f)), pal == i + 1 || (!dyn && pal == 0 && i == 0)) { UiPrefs.setPalette(i + 1) }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(stringResource(R.string.theme_amoled), style = MaterialTheme.typography.titleSmall); Hint(stringResource(R.string.theme_amoled_sub)) }
+            Switch(amoled, { UiPrefs.setAmoled(it) })
+        }
+    }
+}
+
+@Composable
+private fun Dot(fill: androidx.compose.ui.graphics.Brush, selected: Boolean, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(Modifier.size(30.dp).clip(CircleShape).background(fill).clickable(onClick = onClick).then(if (selected) Modifier.border(3.dp, cs.onSurface, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
+        if (selected) Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Color.White)
+    }
+}
+
+@Composable
+private fun DataSaverCard() {
+    val metered by Net.metered.collectAsState(); val saver by Net.saver.collectAsState(); val mode by Net.mode.collectAsState()
+    SectionCard(stringResource(R.string.set_saver)) {
+        Hint(stringResource(R.string.set_saver_sub))
+        Segmented(listOf(0 to stringResource(R.string.saver_auto), 1 to stringResource(R.string.saver_on), 2 to stringResource(R.string.saver_off)), mode, { UiPrefs.setSaver(it) })
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (metered) Icons.Filled.SignalCellularAlt else Icons.Filled.Wifi, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(if (metered) R.string.net_mobile else R.string.net_wifi) + " · " + stringResource(if (saver) R.string.saver_active else R.string.saver_inactive), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun DataPacksCard() {
+    val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    val running by com.mmetem55.vardimi.data.Updater.running.collectAsState(); val step by com.mmetem55.vardimi.data.Updater.step.collectAsState()
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(running) { tick++ }
+    val bundled = stringResource(R.string.pack_bundled)
+    fun date(key: String): String = com.mmetem55.vardimi.data.Updater.updatedAt(ctx, key).takeIf { it > 0 }?.let { CrashLog.fmt(it).substringBefore(' ') } ?: bundled
+    SectionCard(stringResource(R.string.set_packs)) {
+        key(tick) {
+            Hint(stringResource(R.string.set_packs_sub))
+            listOf("static" to R.string.pack_static, "routes" to R.string.pack_routes, "shapes" to R.string.pack_shapes, "segments" to R.string.pack_segments, "transit" to R.string.pack_minibus, "city" to R.string.pack_city).forEach { (k, label) ->
+                Row { Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(date(k), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SmallButton(stringResource(if (running) R.string.pack_updating else R.string.pack_update), { if (!running) scope.launch { com.mmetem55.vardimi.data.Updater.runAll(ctx.applicationContext, true) } }, Icons.Filled.Refresh, filled = !running)
+            if (running) Hint(step)
+        }
+    }
+}

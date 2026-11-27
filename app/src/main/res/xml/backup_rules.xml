@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Auto Backup (Android 6-11): only the small user-data files (favourites, settings); never the caches or downloaded databases. -->
+<full-backup-content>
+    <include domain="sharedpref" path="fav.xml" />
+    <include domain="sharedpref" path="notif.xml" />
+    <include domain="sharedpref" path="ui.xml" />
+</full-backup-content>
