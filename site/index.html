@@ -206,7 +206,20 @@ footer a{font-weight:600;color:var(--ink)}
   .btn{width:100%;justify-content:center}
   .res .fare{display:none}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* touch and pointer polish */
+*{-webkit-tap-highlight-color:transparent}
+a,button,summary,input{touch-action:manipulation}
+button,.btn,.chip,.iconbtn,.tab,summary,.nav a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus:not(:focus-visible){outline:none}
+.btn,.chip,.iconbtn,.tab,.ex button,.nav a,details.q,.res li{transition:background-color .18s,color .18s,border-color .18s,transform .12s,filter .18s}
+.btn:active,.chip:active,.iconbtn:active,.tab:active,.ex button:active{transform:scale(.96)}
+.btn.primary:active{filter:brightness(.94)}
+::selection{background:var(--accent);color:var(--on-accent)}
+details.q summary:focus-visible,details.more summary:focus-visible{outline-offset:-3px}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
+@media (hover:none){.btn:hover,.chip:hover,.iconbtn:hover,.nav a:hover,.ex button:hover{filter:none}.chip:hover,.iconbtn:hover{background:var(--surface)}.btn.ghost:hover{background:var(--surface)}.nav a:hover{background:transparent;color:var(--muted)}.ex button:hover{background:transparent;color:var(--muted)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.chip,.iconbtn,.tab{transition:none}.btn:active,.chip:active,.iconbtn:active,.tab:active,.ex button:active{transform:none}}
 </style>
 </head>
 <body>
