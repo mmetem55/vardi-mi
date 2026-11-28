@@ -1,43 +1,40 @@
 # Mimari
 
-Uygulama tek modüllü bir Android projesidir (`app`). Sunucu yoktur; tüm veri cihazdan İBB/İETT servislerine doğrudan istek atılarak alınır ve önbelleğe yazılır.
+Uygulama tek modüllü bir Android projesidir (`app`). Sunucu yoktur; veriler İBB ve İETT servislerinden doğrudan alınır ve cihazda önbelleğe yazılır.
 
-## Paketler (`com.mmetem55.vardimi`)
+## Paketler
+Kök paket `com.mmetem55.vardimi`.
 
 | Paket | Sorumluluk |
 |---|---|
-| (kök) | `MainActivity`, `VardiApp`, `Native` (JNI köprüsü) |
+| kök | `MainActivity`, `VardiApp`, `Native` JNI köprüsü |
 | `data` | Servis istemcileri ve depolar: `Repo` (hat, durak, canlı konum, tahmini varış), `Traffic`, `Shapes`, `Transit`, `Extra`, `City`, `Updater`, `Seed` |
-| `system` | `Lang` (dil), `CrashLog`, `Notifier` ve `AnnouncementJob`, `Backup` ve yedek ajanı, `UpdateJob` |
-| `ui` | `App` (gezinme, sekmeler) |
-| `ui.screens` | Tüm ekranlar (ana sayfa, hat, durak, minibüs/deniz, raylı sistem, ayarlar …) |
-| `ui.components` | Ortak bileşenler (satır, düğme, segment, `ListPage`) |
+| `system` | `Lang`, `CrashLog`, `Notifier` ve `AnnouncementJob`, `Backup`, `UpdateJob` |
+| `ui` | `App`: gezinme ve sekmeler |
+| `ui.screens` | Ekranlar |
+| `ui.components` | Ortak bileşenler: satır, düğme, segment, `ListPage` |
 | `ui.map` | MapLibre katmanları, `MapScreen`, `MiniMap`, konum |
-| `ui.theme` | Material 3 teması, palet üretimi |
+| `ui.theme` | Material 3 teması ve palet üretimi |
 
-`Native` sınıfı JNI adlarına bağlıdır; paketini değiştirirseniz `cpp/vardi.cpp` içindeki `Java_...` adlarını da değiştirin.
+`Native` sınıfı JNI adlarına bağlıdır. Paketi değişirse `cpp/vardi.cpp` içindeki `Java_...` adları da değiştirilmelidir.
 
 ## Veri akışı
-
-1. **İlk açılış:** `Seed` gömülü `seed.zip` dosyasını (hat/durak listesi, güzergah dosyaları) uygulama verisine açar; ağ beklenmez.
-2. **Çalışma:** `Repo` verileri bellekte tutar; ekranlar `StateFlow` ile izler. Statik veri haftada bir, değişince yenilenir.
-3. **Canlı konum:** yalnızca ekran açılınca veya yenile düğmesine basılınca istek atılır; `RateLimiter` saatte 94 istekle durur ve sayacı kalıcı tutar.
-4. **Tahmini varış:** aracın güzergahtaki yeri ve İBB trafik hızlarıyla `Native.etaTraffic` (C++) hesaplar.
-5. **Haftalık güncelleme:** `Updater` (Wi-Fi, veri tasarrufu kapalı, düşük öncelik) değişen veri paketlerini yeniden üretir ([DATA.md](DATA.md)).
+1. **İlk açılış:** `Seed`, gömülü `seed.zip` içindeki hat, durak ve güzergah dosyalarını uygulama verisine açar. Ağ gerekmez.
+2. **Çalışma:** `Repo` verileri bellekte tutar, ekranlar `StateFlow` ile izler. Statik veri haftada bir, değiştiyse yenilenir.
+3. **Canlı konum:** Yalnızca ekran açılırken veya yenileme istendiğinde sorgulanır. `RateLimiter` saatte 94 istekte durur ve sayacı kalıcı tutar.
+4. **Tahmini varış:** Aracın güzergahtaki konumu ve İBB trafik hızlarından `Native.etaTraffic` hesaplar.
+5. **Güncelleme:** `Updater`, Wi-Fi ve veri tasarrufu kapalıyken düşük öncelikle çalışır ve değişen veri paketlerini yeniden üretir, bkz. [DATA.md](DATA.md).
 
 ## Önbellek ve ağ
-
-- `DiskCache`: dosya tabanlı, TTL'li; `Net` mobil veride TTL'leri üç katına çıkarır ve büyük indirmeleri Wi-Fi'ye bırakır.
-- Büyük paketler (güzergah geometrisi, trafik yolları, minibüs tarifeleri) APK'da gömülüdür; cihaz kopyası `filesDir` altında üstüne yazar.
+- `DiskCache` dosya tabanlıdır ve geçerlilik süresi uygular. Yanıtlar önbelleğe yazılmadan önce biçim denetiminden geçer.
+- `Net`, mobil veride süreleri üç katına çıkarır ve büyük indirmeleri Wi-Fi'ye bırakır.
+- Büyük paketler APK içinde gömülüdür; cihazdaki güncel kopya `filesDir` altında bunun yerine kullanılır.
 
 ## Harita
+MapLibre Native 11.5, OpenFreeMap vektör karoları, İstanbul ile sınırlı kamera. Katmanlar `MapKit.install` içinde kurulur: trafik, güzergah, duraklar, araçlar. Araç hareketi iki konum örneği arasında yumuşatılır; hız ve yön konum farkından türetilir.
 
-MapLibre Native 11.5, OpenFreeMap vektör karoları, İstanbul sınırlı kamera. Katmanlar `MapKit.install` içinde kurulur: trafik, güzergah, duraklar, araçlar, "temiz harita" noktaları. Otobüs animasyonu iki örnek arası yumuşak geçiştir; hız ve yön konum farkından türetilir.
+## Yerel kod
+`cpp` dizini durak ızgara dizinini, yakın durak ve görünüm sorgularını, trafik segment ızgarasını ve `etaTraffic` işlevini içerir. Durum `std::shared_mutex` ile korunur: sorgular paylaşımlı, başlatma işlevleri tek başına çalışır. 16 KB sayfa hizası için `-Wl,-z,max-page-size=16384` ile bağlanır.
 
-## Yerel kod (`cpp`)
-
-Durak ızgara dizini, yakın durak ve görünüm sorguları, trafik segmentleri ızgarası ve `etaTraffic`. 16 KB sayfa hizası için `-Wl,-z,max-page-size=16384` ile bağlanır.
-
-## Arayüz ilkeleri
-
-Material 3, dinamik renk (Android 12+) veya 20 palet, saf siyah koyu tema seçeneği, tonal kartlar, kompakt satırlar. Marka logosu kullanılmaz; harita rozetleri temaya göre çizilir.
+## Arayüz
+Material 3, Android 12 ve üzerinde dinamik renk, bunun dışında 20 palet; saf siyah koyu tema seçeneği. Marka logosu kullanılmaz.

@@ -1,5 +1,5 @@
 # Güvenlik
 
-Güvenlik açığı bulduğunuzda genel bir kayıt açmayın; bakımcıya (mmetem55) özel olarak bildirin. Bildirimde etkilenen sürümü, adımları ve etkiyi yazın.
+Güvenlik açıkları herkese açık kayıt olarak açılmaz; GitHub'ın özel güvenlik bildirimi özelliğiyle bakımcıya iletilir. Bildirimde etkilenen sürüm, yeniden üretme adımları ve etki belirtilir.
 
-Uygulama sunucu içermez ve hesap tutmaz; kullanıcı verisi yalnızca cihazdadır. İmza anahtarı ve parolalar depoda bulunmaz.
+Uygulama sunucu içermez ve hesap tutmaz; kullanıcı verisi yalnızca cihazda saklanır. İmza anahtarı ve parolalar depoda bulunmaz. Yayımlanan APK dosyalarının SHA-256 özetleri Releases sayfasında listelenir.

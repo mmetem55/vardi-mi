@@ -1,42 +1,40 @@
 # Bakım
 
 ## Sürüm
-
-- Her güncellemede `app/build.gradle.kts` içinde `versionName` bir artırılır (0.2.3 → 0.2.4) ve `versionCode` bir yükseltilir (kod hiçbir zaman düşmez).
+- Her güncellemede `app/build.gradle.kts` içinde `versionName` artırılır, `versionCode` bir yükseltilir. `versionCode` hiçbir zaman düşürülmez.
 - `CHANGELOG.md` dosyasına kısa bir madde eklenir.
 
 ## Derleme ve imza
-
 ```bash
 ./gradlew assembleRelease
 ```
+Çıktılar `app/build/outputs/apk/release` altındadır. Dağıtım için ABI başına dosyalar ile `universal` dosyası kullanılır. İmza v1, v2 ve v3 şemalarını içermelidir:
 
-Çıktılar `app/build/outputs/apk/release`. Dağıtım için `universal` (tüm ABI) ve `arm64-v8a` dosyaları kullanılır. İmza v1+v2+v3 olmalıdır; `apksigner verify -v --min-sdk-version 21` ile doğrulanır. Sayfa hizası için `zipalign -c -P 16 4` denir.
-
-- `vardimi.jks` ve `keystore.properties` depoya eklenmez. Anahtarı yedekleyin; kaybolursa mevcut kurulumlar güncellenemez.
-- Anahtar bilgisi için `keystore.properties.example` dosyasına bakın.
+```bash
+apksigner sign --ks vardimi.jks --min-sdk-version 21 --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --out <çıktı>.apk <girdi>.apk
+apksigner verify -v --min-sdk-version 21 <dosya>.apk
+zipalign -c -P 16 4 <dosya>.apk
+```
+- `vardimi.jks` ve `keystore.properties` depoya eklenmez. Anahtar yedeklenmelidir; kaybolursa mevcut kurulumlar güncellenemez.
+- Örnek yapılandırma `keystore.properties.example` dosyasındadır.
+- Yayımlanan dosyaların SHA-256 özetleri `SHA256SUMS` dosyası olarak sürüme eklenir.
 
 ## Veri paketlerini yenileme
-
-Uygulama paketleri kendi güncellese de gömülü kopyalar zamanla eskir; her sürümde şunları yenileyin:
-
-1. `tools/capture_seed.sh` (emülatörde ilk indirme bitince) → `seed.zip`.
-2. `tools/build_shapes.py` → `shapes.bin`; `tools/build_transit.py` → `transit.json` (komutlar dosya başlarında).
-3. Gömülü tarih damgalarını `data/Updater.kt` içindeki `BUNDLED` tablosunda güncelleyin.
+Paketler uygulama içinde kendini güncellese de gömülü kopyalar zamanla eskir. Her sürümde:
+1. `tools/capture_seed.sh` emülatörde ilk indirme bittikten sonra çalıştırılır; çıktı `seed.zip` olur.
+2. `tools/build_shapes.py` `shapes.bin`, `tools/build_transit.py` `transit.json` üretir. Komutlar dosya başlarındadır.
+3. Gömülü tarih damgaları `data/Updater.kt` içindeki `BUNDLED` tablosunda güncellenir.
 
 ## Kontrol listesi
+- Temiz kurulumda hat araması birkaç saniye içinde çalışır; durak sayfasında hat listesi dolar.
+- Ana ekranlar denenir: harita, hat, durak, favoriler, ayarlar; Türkçe ve İngilizce.
+- Konum ve bildirim izni verilmiş ve verilmemiş durumlar denenir.
+- Release APK'da çökme olmadığı ve imzanın doğrulandığı kontrol edilir.
 
-- Temiz kurulumda ilk açılış: hat araması birkaç saniyede çalışmalı.
-- Ana ekranlar: harita, hat, durak, favoriler, ayarlar; Türkçe ve İngilizce.
-- Konum izni verilmeden ve verilerek; bildirim izni.
-- Release APK'da çökme olmaması (R8 sonrası) ve imza doğrulaması.
+## Bilinen durumlar
+- Gradle JDK 25 ile çalışmaz; JDK 21 kullanılır.
+- Servis yanıt vermezse önbellekteki son veri gösterilir. Ayarlar'daki "Önbelleği temizle" son çaredir.
+- `Native` paket adı değişirse `UnsatisfiedLinkError` alınır.
 
-## Sık sorunlar
-
-- JDK 25 ile Gradle çalışmaz; JDK 21 kullanın.
-- Servis yanıt vermezse önbellekteki son veri gösterilir; ayarlardan "Önbelleği temizle" son çaredir.
-- `Native` paket adı değişirse JNI hatası (`UnsatisfiedLinkError`) alınır.
-
-## Yasal
-
-Gizlilik politikası ve kullanım koşulları `res/values*/strings.xml` içindedir (`privacy_text`, `terms_text`). İçerik değişirse `Legal.VERSION` artırılır; kullanıcıdan yeniden onay istenir.
+## Yasal metinler
+Gizlilik politikası ve kullanım koşulları `res/values*/strings.xml` içindedir: `privacy_text`, `terms_text`. İçerik değişirse `Legal.VERSION` artırılır ve kullanıcıdan yeniden onay istenir.

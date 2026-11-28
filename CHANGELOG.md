@@ -3,12 +3,12 @@
 Biçim: [Keep a Changelog](https://keepachangelog.com). Sürüm numarası her güncellemede artırılır (0.2.x).
 
 ## 0.2.6
-- Düzeltme: ilk açılışta duraktan geçen hat listesi boş kalabiliyordu (durak-hat indeksi, yükleme bitmeden diske boş yazılıyordu). İndeks artık yalnızca yüklendikten sonra kaydedilir; boş veya eski dosya otomatik yeniden oluşturulur.
-- Dayanıklılık (bağımsız kod incelemesine göre): bozuk, kısmi veya hata sayfası yanıtları artık önbelleğe yazılmıyor; bozuk önbellek dosyası tespit edilince silinip bir kez yeniden çekiliyor.
-- Eşzamanlılık: yerel (C++) durak/segment verisi okuma-yazma kilidiyle korunuyor; `City`/`Extra` önbellekleri eşzamanlı haritaya, `Shapes` verisi tek anlık görüntüye taşındı; sınır dışı ikili veri çökme yerine boş çizgi döndürüyor.
-- Hava durumu ve hava kalitesi önbelleği konuma göre tutuluyor (konum değişince eski bölgenin verisi gösterilmiyor).
-- Trafik geometrisi, bölümlerden biri indirilemezse eksik haliyle kaydedilmiyor; güncelleme ve duyuru işleri iptal edildiğinde duruyor (iptal artık yutulmuyor).
-- Küçük: tek User-Agent, kopya `.rename` sonuçları denetleniyor, ölü kod ve kesik açıklama temizlendi.
+- Düzeltme: ilk açılışta durak sayfasındaki hat listesi boş kalabiliyordu; durak-hat dizini yalnızca yüklendikten sonra kaydedilir, boş veya eski dosya yeniden oluşturulur.
+- Bozuk, eksik veya hata sayfası içeren servis yanıtları önbelleğe yazılmaz; okunamayan önbellek dosyası silinip yeniden indirilir.
+- Yerel durak ve segment verisine erişim okuma-yazma kilidiyle korunur; önbellekler eşzamanlı yapılara, güzergah verisi tek anlık görüntüye taşındı.
+- Hava durumu ve hava kalitesi önbelleği konuma göre tutulur.
+- Eksik indirilen trafik geometrisi kaydedilmez; güncelleme ve duyuru işleri iptal edildiğinde durur.
+- Tek User-Agent tanımı, dosya taşıma sonuçlarının denetimi, ölü kod ve eksik açıklama düzeltmeleri.
 
 ## 0.2.5
 - Trafik katmanı: yalnızca görünen bölge (kenar payıyla) çiziliyor; uzak zoomda tüm veri olan yollar, yakında sadece o bölge. Açılışta yumuşak belirme animasyonu.
