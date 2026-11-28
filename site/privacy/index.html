@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gizlilik Politikası | Vardı mı?</title>
+<meta name="description" content="Vardı mı? uygulamasının gizlilik politikası ve aydınlatma metni.">
+<link rel="canonical" href="https://vardimi.site/privacy/">
+<link rel="alternate" hreflang="tr" href="https://vardimi.site/privacy/">
+<link rel="alternate" hreflang="en" href="https://vardimi.site/privacy/en/">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
+<meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem("vm-theme");if(t)document.documentElement.setAttribute("data-theme",t);var h=parseInt(localStorage.getItem("vm-hue"),10);if(h)document.documentElement.style.setProperty("--h",h)}catch(e){}</script>
+<style>
+@font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(/assets/fonts/outfit-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(/assets/fonts/outfit-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F}
+:root{
+  --bg:#f5f6f3; --surface:#ffffff; --surface-2:#ebeee9; --ink:#131917; --muted:#58645e; --line:#dde2dc;
+  --h:18; --accent:hsl(var(--h) 76% 47%); --on-accent:#ffffff; --accent-soft:hsl(var(--h) 85% 92%); --ok:#1d8a5f;
+  --dl-bg:#161d1a; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2c3733;
+  --t-lime:#dcf5ae; --t-pink:#f7d6ec; --t-sand:#f6e7b0; --t-mint:#cdeedd;
+  --font-d:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-b:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --gut:max(16px,env(safe-area-inset-left,0px)); --gut-r:max(16px,env(safe-area-inset-right,0px));
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2724; --ink:#edf2ee; --muted:#9aa7a0; --line:#27312d;
+  --accent:hsl(var(--h) 100% 66%); --on-accent:#1a0c04; --accent-soft:hsl(var(--h) 45% 18%); --ok:#4fd08a;
+  --dl-bg:#1b2420; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2f3b36;
+  --t-lime:#2c4a17; --t-pink:#4d2340; --t-sand:#4a4015; --t-mint:#17402e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2724; --ink:#edf2ee; --muted:#9aa7a0; --line:#27312d;
+  --accent:hsl(var(--h) 100% 66%); --on-accent:#1a0c04; --accent-soft:hsl(var(--h) 45% 18%); --ok:#4fd08a;
+  --dl-bg:#1b2420; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2f3b36;
+  --t-lime:#2c4a17; --t-pink:#4d2340; --t-sand:#4a4015; --t-mint:#17402e; color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 var(--font-b);padding-top:env(safe-area-inset-top,0px)}
+a{color:var(--accent)}
+.wrap{max-width:760px;margin-inline:auto;padding-left:var(--gut);padding-right:var(--gut-r)}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 21px/1 var(--font-d);letter-spacing:-.03em}
+.brand img{width:34px;height:34px;border-radius:9px}
+nav{display:flex;gap:16px;font-weight:600;font-size:15px}
+nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--ink)}
+main{padding-block:clamp(28px,5vw,56px)}
+h1{font:800 clamp(30px,5vw,44px)/1.1 var(--font-d);letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
+h2{font:700 22px/1.2 var(--font-d);margin:32px 0 8px}
+p{margin:0 0 12px}
+.meta{color:var(--muted);font-size:15px;margin-bottom:20px}
+footer{border-top:1px solid var(--line);padding-block:24px calc(24px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><img src="/assets/img/icon-192.png" alt="" width="34" height="34">Vardı mı?</a><nav><a href="/">Ana sayfa</a><a href="/privacy/en/" hreflang="en">English</a></nav></div></header>
+<main><div class="wrap">
+<h1>Gizlilik Politikası ve Aydınlatma Metni</h1>
+<p>Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında hazırlanmıştır. Uygulama; hesap, kayıt veya giriş gerektirmez.</p>
+<h2>Toplanan veriler</h2>
+<p>Uygulama geliştirici tarafında kişisel veri toplamaz, sunucuya veri göndermez; reklam, izleme veya analiz aracı içermez.</p>
+<h2>Cihazda saklanan veriler</h2>
+<p>Favori hat ve duraklar, son aramalar, görünüm ve bildirim tercihleri ile hata kayıtları yalnızca cihazınızda saklanır. Hata kayıtları, siz paylaşmadıkça cihazdan çıkmaz.</p>
+<h2>Konum</h2>
+<p>Konum izni isteğe bağlıdır. Yakındaki durakları ve konuma göre sıralamayı göstermek için cihazda kullanılır. Şehir verileri ekranında hava durumu için yaklaşık konumunuz (üç ondalık basamak) Open-Meteo hizmetine iletilir; başka hiçbir hizmete konum gönderilmez.</p>
+<h2>Üçüncü taraf hizmetler</h2>
+<p>Uygulama; İBB Açık Veri Portalı, İETT, Metro İstanbul, İSPARK, İBB Trafik ve İBB Hava Kalitesi hizmetlerinden, AFAD deprem servisinden, Open-Meteo hava durumu servisinden ve OpenFreeMap harita karolarından veri alır. Ayarlar’daki güncelleme denetimi yalnızca siz başlattığınızda GitHub’a bağlanır. Bu isteklerde IP adresiniz ve istenen içerik (örneğin hat kodu) ilgili kuruluşa ulaşır; konumunuz yalnızca yukarıda belirtilen hava durumu isteğinde iletilir. Bu kuruluşların kendi gizlilik koşulları geçerlidir.</p>
+<h2>Yedekleme</h2>
+<p>Favoriler, ayarlar ve tema Android’in kendi yedekleme hizmetine (Google yedeği) dahildir. Yedekleme cihaz ayarlarından kapatılabilir.</p>
+<h2>Bildirimler</h2>
+<p>Favori hatlardaki yeni duyurular için bildirimler cihazda oluşturulur; izin vermek isteğe bağlıdır.</p>
+<h2>Haklarınız</h2>
+<p>Verileriniz yalnızca cihazınızdadır. Uygulama verilerini silerek veya uygulamayı kaldırarak tüm verileri silebilirsiniz.</p>
+<h2>İletişim</h2>
+<p>Geliştirici: mmetem55.</p>
+<h2>Web sitesi</h2>
+<p>Bu web sitesi çerez kullanmaz ve izleme aracı içermez. Dil, tema ve vurgu rengi tercihleri yalnızca tarayıcınızın yerel depolamasında tutulur. Sayfa; sürüm bilgisi için GitHub’a ve İstanbul’un genel hava durumu için Open-Meteo’ya bağlanır; bu isteklerde IP adresiniz ilgili hizmete ulaşır, konumunuz gönderilmez.</p>
+<p class="meta">Son güncelleme: 28 Kasım 2026</p>
+</div></main>
+<footer><div class="wrap">GNU GPL-3.0-or-later · <a href="https://github.com/mmetem55/vardi-mi" rel="noopener">GitHub</a></div></footer>
+</body>
+</html>

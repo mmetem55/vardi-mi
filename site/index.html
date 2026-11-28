@@ -391,7 +391,7 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 <footer>
   <div class="wrap">
     <p data-i18n="foot_p">Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı'ndan, harita © OpenStreetMap katkıcıları ve OpenFreeMap'tendir. GNU GPL-3.0-or-later lisansıyla, garanti verilmeden sunulur.</p>
-    <nav aria-label="Bağlantılar"><a href="https://github.com/mmetem55/vardi-mi" rel="noopener">GitHub</a><a href="https://github.com/mmetem55/vardi-mi/releases" rel="noopener" data-i18n="foot_rel">Sürüm notları</a><a href="https://github.com/mmetem55/vardi-mi/issues" rel="noopener" data-i18n="foot_issue">Sorun bildir</a><a href="https://github.com/mmetem55/vardi-mi/blob/main/SECURITY.md" rel="noopener" data-i18n="foot_sec">Güvenlik</a></nav>
+    <nav aria-label="Bağlantılar"><a href="https://github.com/mmetem55/vardi-mi" rel="noopener">GitHub</a><a href="https://github.com/mmetem55/vardi-mi/releases" rel="noopener" data-i18n="foot_rel">Sürüm notları</a><a href="https://github.com/mmetem55/vardi-mi/issues" rel="noopener" data-i18n="foot_issue">Sorun bildir</a><a id="foot-priv" href="privacy/" data-i18n="foot_priv">Gizlilik</a><a href="https://github.com/mmetem55/vardi-mi/blob/main/SECURITY.md" rel="noopener" data-i18n="foot_sec">Güvenlik</a></nav>
   </div>
 </footer>
 
@@ -422,7 +422,7 @@ q6:"Tahmini varışlar ne kadar doğru?",a6:"Tahmindir. Aracın konumu, durak s�
 q5:"Verilerim nereye gidiyor?",a5:"Hiçbir yere. Favoriler ve ayarlar yalnızca cihazınızda tutulur. Hava durumu için yaklaşık konumunuz Open-Meteo'ya gider; diğer servisler yalnızca IP adresinizi görür.",
 q3:"vardimi.com ile aynı mı?",a3:"Hayır. vardimi.com okul servisi takip uygulamasıdır. Bu proje İstanbul toplu ulaşımı içindir ve o siteyle ilgisi yoktur.",
 foot_p:"Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı'ndan, harita © OpenStreetMap katkıcıları ve OpenFreeMap'tendir. GNU GPL-3.0-or-later lisansıyla, garanti verilmeden sunulur.",
-foot_rel:"Sürüm notları",foot_issue:"Sorun bildir",foot_sec:"Güvenlik",
+foot_priv:"Gizlilik",foot_rel:"Sürüm notları",foot_issue:"Sorun bildir",foot_sec:"Güvenlik",
 ios:"Vardı mı? yalnızca Android için. Bağlantıyı Android telefonunuza gönderin veya aşağıdaki QR kodu tarayın.",desk:"Bu bir Android uygulaması. Telefonunuzdan açın veya aşağıdaki QR kodu tarayın.",
 no_res:"Eşleşen hat bulunamadı.",min:"dk",
 tabs:[["Otobüs","line","Otobüsün şu an nerede olduğunu görün",["Hattın canlı araçları haritada ve durak sırasında görünür.","Sıradaki sefer ve tüm sefer saatleri tek ekranda.","Duraktan geçen hatlar ve tahmini varış süresi."]],
@@ -454,7 +454,7 @@ q6:"How accurate are arrival times?",a6:"They are estimates, calculated from veh
 q5:"Where does my data go?",a5:"Nowhere. Favourites and settings stay on your device. For the weather your approximate location goes to Open-Meteo; other services only see your IP address.",
 q3:"Is it the same as vardimi.com?",a3:"No. vardimi.com is a school bus tracking app. This project is for Istanbul public transport and is unrelated to that site.",
 foot_p:"Vardı mı? is not an official İETT, İBB or Metro İstanbul application. Data comes from the İBB Open Data Portal; map © OpenStreetMap contributors and OpenFreeMap. Provided under GNU GPL-3.0-or-later, without warranty.",
-foot_rel:"Release notes",foot_issue:"Report an issue",foot_sec:"Security",
+foot_priv:"Privacy",foot_rel:"Release notes",foot_issue:"Report an issue",foot_sec:"Security",
 ios:"Vardı mı? is Android only. Send the link to your Android phone or scan the QR code below.",desk:"This is an Android app. Open this page on your phone or scan the QR code below.",
 no_res:"No matching line.",min:"min",
 tabs:[["Bus","line","See where the bus is right now",["The line's live vehicles appear on the map and along the stop list.","Next trip and all timetables on one screen.","Lines serving a stop and the estimated arrival."]],
@@ -473,7 +473,7 @@ var tabIx=0;
 function applyLang(){var d=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll("[data-i18n]").forEach(function(n){var k=n.getAttribute("data-i18n");if(d[k]!=null)n.textContent=d[k]});
   document.querySelectorAll("[data-i18n-ph]").forEach(function(n){n.setAttribute("placeholder",d[n.getAttribute("data-i18n-ph")])});
-  $("lang").textContent=lang==="tr"?"EN":"TR";
+  $("lang").textContent=lang==="tr"?"EN":"TR";$("foot-priv").setAttribute("href",lang==="tr"?"privacy/":"privacy/en/");
   document.title=lang==="tr"?"Vardı mı? | İstanbul toplu ulaşım uygulaması":"Vardı mı? | Istanbul public transport app";
   document.querySelectorAll("[data-i18n-al]").forEach(function(n){n.setAttribute("aria-label",d[n.getAttribute("data-i18n-al")])});
   renderLook();
