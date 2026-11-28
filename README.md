@@ -39,7 +39,7 @@ Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
 
 ## Belgeler
 
-[Mimari](docs/ARCHITECTURE.md) · [Veri paketleri](docs/DATA.md) · [Bakım](docs/MAINTENANCE.md) · [API kaynakları](docs/API.md) · [Katkı](CONTRIBUTING.md) · [Güvenlik](SECURITY.md) · [Sürüm notları](CHANGELOG.md)
+[Mimari](docs/ARCHITECTURE.md) · [Veri paketleri](docs/DATA.md) · [Bakım](docs/MAINTENANCE.md) · [API kaynakları](docs/API.md) · [Web sitesi](docs/SITE.md) · [Katkı](CONTRIBUTING.md) · [Güvenlik](SECURITY.md) · [Sürüm notları](CHANGELOG.md)
 
 ## Lisans
 

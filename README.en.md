@@ -27,7 +27,7 @@ Requirements: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
 
 The detailed documents are written in Turkish.
 
-[Architecture](docs/ARCHITECTURE.md) · [Data packs](docs/DATA.md) · [Maintenance](docs/MAINTENANCE.md) · [API sources](docs/API.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Architecture](docs/ARCHITECTURE.md) · [Data packs](docs/DATA.md) · [Maintenance](docs/MAINTENANCE.md) · [API sources](docs/API.md) · [Website](docs/SITE.md) (Turkish) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Licence
 
