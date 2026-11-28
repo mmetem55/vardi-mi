@@ -6,7 +6,8 @@
 - Sürüm numarası, tarih, sürüm notları, dosya boyutları ve toplam indirme sayısı GitHub API'sinden okunur; yeni sürümde site değişmez. Android cihazda işlemci mimarisine uygun dosya seçilir, bulunamazsa `universal` kullanılır. API yanıt vermezse düğme `releases/latest` sayfasına yönlendirir.
 - Hat rehberi ve sayılar `site/assets/data` altındaki dosyalardan gelir. Uygulama verisi değiştiğinde `python3 tools/build_site_data.py` ile yenilenir.
 - Masaüstünde QR kodu, iOS'ta yalnızca Android desteklendiğini belirten bir not gösterilir.
-- Dil (Türkçe, English) ve tema (sistem, açık, koyu) tarayıcıda saklanır.
+- Dil tarayıcı diline göre seçilir; arama motoru botları ve başsız tarayıcılar için Türkçe kullanılır. Dil, tema (sistem, açık, koyu) ve vurgu rengi tarayıcıda saklanır.
+- Sürüm notları `CHANGELOG.md` ve `CHANGELOG.en.md` dosyalarından okunur. Yeni sürümde ikisine de madde eklenir.
 - Yazı tipi (Outfit) ve QR kütüphanesi (qrcode-generator, MIT) depodadır. Dış istekler yalnızca GitHub API'sine ve İstanbul hava durumu için Open-Meteo'ya yapılır.
 
 ## Yayın

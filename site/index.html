@@ -3,23 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vardı mı? İstanbul toplu ulaşım uygulaması</title>
+<title>Vardı mı? | İstanbul toplu ulaşım uygulaması</title>
 <meta name="description" content="Vardı mı?, İstanbul'da otobüs, metro, metrobüs ve vapuru canlı gösteren ücretsiz Android uygulamasıdır. Reklamsız, hesapsız ve açık kaynaklıdır.">
 <link rel="canonical" href="https://vardimi.site/">
 <meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://vardimi.site/">
-<meta property="og:title" content="Vardı mı? İstanbul toplu ulaşım uygulaması">
+<meta property="og:title" content="Vardı mı? | İstanbul toplu ulaşım uygulaması">
+<meta property="og:site_name" content="Vardı mı?">
 <meta property="og:description" content="Otobüs, metro, metrobüs ve vapur canlı. Ücretsiz, reklamsız, hesapsız.">
 <meta property="og:image" content="https://vardimi.site/assets/img/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:locale" content="tr_TR"><meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/outfit-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Vardı mı?","alternateName":["Vardi mi","Vardı mı İstanbul"],"url":"https://vardimi.site/","inLanguage":["tr","en"]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vardı mı?","operatingSystem":"Android 8.0+","applicationCategory":"TravelApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://vardimi.site/","codeRepository":"https://github.com/mmetem55/vardi-mi","description":"İstanbul toplu ulaşımı için açık kaynak, hesapsız ve reklamsız Android uygulaması."}</script>
 <script>try{var t=localStorage.getItem("vm-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
@@ -27,7 +32,7 @@
 @font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(assets/fonts/outfit-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#f5f6f3; --surface:#ffffff; --surface-2:#ebeee9; --ink:#131917; --muted:#58645e; --line:#dde2dc;
-  --accent:#d9541a; --on-accent:#ffffff; --accent-soft:#fbe4d8; --ok:#1d8a5f;
+  --h:18; --accent:hsl(var(--h) 76% 47%); --on-accent:#ffffff; --accent-soft:hsl(var(--h) 85% 92%); --ok:#1d8a5f;
   --dl-bg:#161d1a; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2c3733;
   --t-lime:#dcf5ae; --t-pink:#f7d6ec; --t-sand:#f6e7b0; --t-mint:#cdeedd;
   --font-d:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -36,12 +41,12 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2724; --ink:#edf2ee; --muted:#9aa7a0; --line:#27312d;
-  --accent:#ff8148; --on-accent:#1a0c04; --accent-soft:#3a2216; --ok:#4fd08a;
+  --accent:hsl(var(--h) 100% 66%); --on-accent:#1a0c04; --accent-soft:hsl(var(--h) 45% 18%); --ok:#4fd08a;
   --dl-bg:#1b2420; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2f3b36;
   --t-lime:#2c4a17; --t-pink:#4d2340; --t-sand:#4a4015; --t-mint:#17402e; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0e1311; --surface:#161d1a; --surface-2:#1e2724; --ink:#edf2ee; --muted:#9aa7a0; --line:#27312d;
-  --accent:#ff8148; --on-accent:#1a0c04; --accent-soft:#3a2216; --ok:#4fd08a;
+  --accent:hsl(var(--h) 100% 66%); --on-accent:#1a0c04; --accent-soft:hsl(var(--h) 45% 18%); --ok:#4fd08a;
   --dl-bg:#1b2420; --dl-fg:#f2f5f2; --dl-muted:#a9b6af; --dl-line:#2f3b36;
   --t-lime:#2c4a17; --t-pink:#4d2340; --t-sand:#4a4015; --t-mint:#17402e; color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box}
@@ -206,6 +211,17 @@ footer a{font-weight:600;color:var(--ink)}
   .btn{width:100%;justify-content:center}
   .res .fare{display:none}
 }
+/* appearance menu */
+.menu{position:relative}
+.pop{position:absolute;right:0;top:46px;width:248px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 14px 38px rgba(0,0,0,.2);display:none;z-index:30}
+.pop.on{display:grid;gap:12px}
+.pop h4{margin:0 0 6px;font:700 13px var(--font-b);color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);padding:3px;border-radius:12px}
+.seg button{height:34px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:600 14px var(--font-b);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sw{display:flex;gap:10px}
+.sw button{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;background:hsl(var(--c) 76% 47%);outline-offset:2px}
+.sw button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
 /* touch and pointer polish */
 *{-webkit-tap-highlight-color:transparent}
 a,button,summary,input{touch-action:manipulation}
@@ -235,7 +251,13 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
     </nav>
     <div class="ctl">
       <button class="chip" id="lang" type="button" aria-label="Dil / Language">EN</button>
-      <button class="iconbtn" id="theme" type="button" aria-label="Tema"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <div class="menu">
+        <button class="iconbtn" id="look" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pop" aria-label="Görünüm" data-i18n-al="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button>
+        <div class="pop" id="pop" role="group" aria-label="Görünüm" data-i18n-al="look">
+          <div><h4 data-i18n="theme_h">Tema</h4><div class="seg" id="seg-theme"><button type="button" data-v="system" data-i18n="t_sys">Sistem</button><button type="button" data-v="light" data-i18n="t_light">Açık</button><button type="button" data-v="dark" data-i18n="t_dark">Koyu</button></div></div>
+          <div><h4 data-i18n="accent_h">Vurgu rengi</h4><div class="sw" id="sw"></div></div>
+        </div>
+      </div>
       <a class="iconbtn" href="https://github.com/mmetem55/vardi-mi" rel="noopener" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true" style="fill:currentColor;stroke:none"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.4-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg></a>
     </div>
   </div>
@@ -267,7 +289,7 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 
 <div class="badges"><div class="wrap"><ul aria-hidden="true">
   <li><span class="rz lime">25G</span></li><li><span class="rz sand">10B</span></li><li><span class="rz pink">11ÜS</span></li><li><span class="rz green">132</span></li><li><span class="rz mb">34</span></li>
-  <li><span class="rz m1">M1A</span></li><li><span class="rz m2">M2</span></li><li><span class="rz m3">M3</span></li><li><span class="rz m4">M4</span></li><li><span class="rz m5">M5</span></li><li><span class="rz m6">M6</span></li><li><span class="rz f1">F1</span></li><li><span class="rz sea">Vapur</span></li>
+  <li><span class="rz m1">M1A</span></li><li><span class="rz m2">M2</span></li><li><span class="rz m3">M3</span></li><li><span class="rz m4">M4</span></li><li><span class="rz m5">M5</span></li><li><span class="rz m6">M6</span></li><li><span class="rz f1">F1</span></li><li><span class="rz sea" data-i18n="badge_ferry">Vapur</span></li>
 </ul></div></div>
 
 <section id="ozellikler">
@@ -378,7 +400,7 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 (function(){
 "use strict";
 var REPO="mmetem55/vardi-mi", SITE="https://vardimi.site/#indir";
-var T={tr:{nav_features:"Özellikler",nav_lines:"Hat rehberi",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
+var T={tr:{look:"Görünüm",theme_h:"Tema",t_sys:"Sistem",t_light:"Açık",t_dark:"Koyu",accent_h:"Vurgu rengi",badge_ferry:"Vapur",nav_features:"Özellikler",nav_lines:"Hat rehberi",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
 eyebrow:"Ücretsiz · Reklamsız · Hesap gerektirmez",h1a:"İstanbul'da toplu ulaşım,",h1b:"canlı.",
 lead:"Otobüs, metro, metrobüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yolların durumunu anında görün.",
 dl_android:"Android için indir",try_lines:"Hat ara",req:"Android 8.0 ve üzeri",
@@ -410,7 +432,7 @@ tabs:[["Otobüs","line","Otobüsün şu an nerede olduğunu görün",["Hattın c
 ["Otopark","park","İSPARK'ta anlık boş yer",["Otoparkın kapasitesi ve boş yer sayısı.","Çalışma saati ve ücretsiz süre bilgisi.","Yalnızca boş yeri olanları listeleme."]],
 ["Şehir","city","Hava, hava kalitesi ve deprem",["Yedi günlük hava durumu.","Konumunuza en yakın istasyonun hava kalitesi.","Son depremler."]],
 ["Kişiselleştirme","colors","Uygulama sizin renginizde",["20 renk; açık, koyu ve saf siyah tema.","Türkçe ve English.","Mobil veride veri tasarrufu modu."]]]},
-en:{nav_features:"Features",nav_lines:"Line guide",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
+en:{look:"Appearance",theme_h:"Theme",t_sys:"System",t_light:"Light",t_dark:"Dark",accent_h:"Accent colour",badge_ferry:"Ferry",nav_features:"Features",nav_lines:"Line guide",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
 eyebrow:"Free · No ads · No account",h1a:"Istanbul public transport,",h1b:"live.",
 lead:"Bus, metro, metrobus and ferry in one app. See where the vehicle is, how many minutes are left and how the roads are doing, instantly.",
 dl_android:"Download for Android",try_lines:"Find a line",req:"Android 8.0 or later",
@@ -443,7 +465,8 @@ tabs:[["Bus","line","See where the bus is right now",["The line's live vehicles 
 ["City","city","Weather, air quality, earthquakes",["Seven-day forecast.","Air quality at the station nearest to you.","Recent earthquakes."]],
 ["Personalise","colors","The app in your colour",["20 colours; light, dark and pure black themes.","Turkish and English.","Data saver for mobile networks."]]]}};
 var lang="tr";
-try{var sv=localStorage.getItem("vm-lang");if(sv==="en"||sv==="tr")lang=sv;else if(!/^tr/i.test(navigator.language||"tr"))lang="en"}catch(e){}
+var bot=/bot|crawl|spider|slurp|lighthouse|googlebot|bingpreview|facebookexternalhit|twitterbot|headless/i.test(navigator.userAgent||"")||navigator.webdriver===true;
+try{var sv=localStorage.getItem("vm-lang");if(sv==="en"||sv==="tr")lang=sv;else if(!bot&&!/^tr/i.test(navigator.language||"tr"))lang="en"}catch(e){}
 function $(i){return document.getElementById(i)}
 function nf(n){return n.toLocaleString(lang==="tr"?"tr-TR":"en-GB")}
 var tabIx=0;
@@ -451,11 +474,25 @@ function applyLang(){var d=T[lang];document.documentElement.lang=lang;
   document.querySelectorAll("[data-i18n]").forEach(function(n){var k=n.getAttribute("data-i18n");if(d[k]!=null)n.textContent=d[k]});
   document.querySelectorAll("[data-i18n-ph]").forEach(function(n){n.setAttribute("placeholder",d[n.getAttribute("data-i18n-ph")])});
   $("lang").textContent=lang==="tr"?"EN":"TR";
-  document.title=lang==="tr"?"Vardı mı? İstanbul toplu ulaşım uygulaması":"Vardı mı? Istanbul public transport app";
-  renderTabs();renderRelease();renderNotes();renderNote();renderExamples();search();show()}
+  document.title=lang==="tr"?"Vardı mı? | İstanbul toplu ulaşım uygulaması":"Vardı mı? | Istanbul public transport app";
+  document.querySelectorAll("[data-i18n-al]").forEach(function(n){n.setAttribute("aria-label",d[n.getAttribute("data-i18n-al")])});
+  renderLook();
+  renderTabs();renderRelease();loadLog();renderNote();renderExamples();search();show()}
 $("lang").addEventListener("click",function(){lang=lang==="tr"?"en":"tr";try{localStorage.setItem("vm-lang",lang)}catch(e){}applyLang()});
-$("theme").addEventListener("click",function(){var r=document.documentElement,cur=r.getAttribute("data-theme");
-  var dark=cur?cur==="dark":matchMedia("(prefers-color-scheme: dark)").matches;var nx=dark?"light":"dark";r.setAttribute("data-theme",nx);try{localStorage.setItem("vm-theme",nx)}catch(e){}});
+var HUES=[18,350,285,170,140];
+function setHue(h){document.documentElement.style.setProperty("--h",h)}
+function curTheme(){try{return localStorage.getItem("vm-theme")||"system"}catch(e){return"system"}}
+function setTheme(v){var r=document.documentElement;if(v==="system")r.removeAttribute("data-theme");else r.setAttribute("data-theme",v);try{if(v==="system")localStorage.removeItem("vm-theme");else localStorage.setItem("vm-theme",v)}catch(e){}renderLook()}
+function curHue(){try{var h=parseInt(localStorage.getItem("vm-hue"),10);return HUES.indexOf(h)>-1?h:18}catch(e){return 18}}
+function renderLook(){var t=curTheme(),h=curHue();
+  document.querySelectorAll("#seg-theme button").forEach(function(b){b.setAttribute("aria-pressed",b.getAttribute("data-v")===t?"true":"false")});
+  var sw=$("sw");if(!sw.childNodes.length)HUES.forEach(function(x){var b=document.createElement("button");b.type="button";b.style.setProperty("--c",x);b.setAttribute("aria-label",String(x));b.addEventListener("click",function(){setHue(x);try{localStorage.setItem("vm-hue",x)}catch(e){}renderLook()});sw.appendChild(b)});
+  Array.prototype.forEach.call(sw.children,function(b,i){b.setAttribute("aria-pressed",HUES[i]===h?"true":"false")})}
+document.querySelectorAll("#seg-theme button").forEach(function(b){b.addEventListener("click",function(){setTheme(b.getAttribute("data-v"))})});
+$("look").addEventListener("click",function(e){e.stopPropagation();var on=!$("pop").classList.contains("on");$("pop").classList.toggle("on",on);$("look").setAttribute("aria-expanded",on?"true":"false")});
+document.addEventListener("click",function(e){if(!e.target.closest(".menu")){$("pop").classList.remove("on");$("look").setAttribute("aria-expanded","false")}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$("pop").classList.remove("on");$("look").setAttribute("aria-expanded","false")}});
+setHue(curHue());
 function renderTabs(){var d=T[lang].tabs,tb=$("tabs");tb.textContent="";
   d.forEach(function(t,i){var b=document.createElement("button");b.type="button";b.className="tab";b.setAttribute("role","tab");b.id="tab"+i;b.setAttribute("aria-selected",i===tabIx?"true":"false");b.setAttribute("aria-controls","panel");b.tabIndex=i===tabIx?0:-1;b.textContent=t[0];
     b.addEventListener("click",function(){tabIx=i;renderTabs()});
@@ -483,7 +520,7 @@ fetch("assets/data/stats.json").then(function(r){return r.json()}).then(function
 var WX={tr:["Açık","Bulutlu","Sisli","Çiseleme","Yağmurlu","Karlı","Sağanak","Fırtına"],en:["Clear","Cloudy","Fog","Drizzle","Rain","Snow","Showers","Thunderstorm"]};
 var wxd=null;
 function wxi(c){return c===0?0:c<=3?1:c<=48?2:c<=57?3:c<=67?4:c<=77?5:c<=86?6:7}
-function show(){if(!wxd)return;$("wx-t").textContent=wxd.t+"°";$("wx-d").textContent="İstanbul · "+WX[lang][wxi(wxd.c)];$("wx").classList.add("on")}
+function show(){if(!wxd)return;$("wx-t").textContent=wxd.t+"°";$("wx-d").textContent=(lang==="tr"?"İstanbul":"Istanbul")+" · "+WX[lang][wxi(wxd.c)];$("wx").classList.add("on")}
 fetch("https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul").then(function(r){return r.json()}).then(function(j){wxd={t:Math.round(j.current.temperature_2m),c:j.current.weather_code};show()}).catch(function(){});
 var ua=navigator.userAgent||"";var isAndroid=/Android/i.test(ua);var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
 var abi="arm64-v8a";
@@ -504,12 +541,12 @@ function renderRelease(){var d=T[lang],a=pick(),url=rel&&a?a.browser_download_ur
     $("nv-ver").textContent=d.version+" "+v;$("nv-date").textContent=rel.date;$("nv-dl").textContent=rel.total>0?nf(rel.total):"—";
     var vars=$("vars");vars.textContent="";apks().forEach(function(x){var k=kind(x.name),li=document.createElement("li"),c=document.createElement("div"),l=document.createElement("a");l.href=x.browser_download_url;l.rel="noopener";l.textContent=d["v_"+k];
       var s=document.createElement("small");s.textContent=d["v_"+k+"d"]+(a&&x.name===a.name&&isAndroid?" · "+d.rec:"");c.appendChild(l);c.appendChild(s);var z=document.createElement("span");z.className="sz";z.textContent=mb(x.size);li.appendChild(c);li.appendChild(z);vars.appendChild(li)})}renderNotes()}
-var cl=null;
+var clm={},cl=null;
 function clean(t){return t.replace(/\*\*|`|__/g,"").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").trim()}
 function parseLog(txt){var out=[],cur=null;txt.split(/\r?\n/).forEach(function(l){var h=l.match(/^##\s+v?(\d+\.\d+\.\d+)/);if(h){cur={v:h[1],n:[]};out.push(cur);return}var m=l.match(/^[-*]\s+(.*)$/);if(cur&&m&&clean(m[1]).length>3)cur.n.push(clean(m[1]))});return out}
-function loadLog(){fetch("https://raw.githubusercontent.com/"+REPO+"/main/CHANGELOG.md").then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){cl=parseLog(t);renderNotes()}).catch(function(){})}
+function loadLog(){var L=lang;if(clm[L]){renderNotes();return}fetch("https://raw.githubusercontent.com/"+REPO+"/main/"+(L==="en"?"CHANGELOG.en.md":"CHANGELOG.md")).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){clm[L]=parseLog(t);renderNotes()}).catch(function(){})}
 function renderNotes(){var nl=$("nv-notes"),d=T[lang],ent=null,v=rel?rel.tag.replace(/^v/,""):null;
-  if(cl&&cl.length){ent=cl.filter(function(e){return e.v===v})[0]||(rel?null:cl[0])}
+  cl=clm[lang]||clm.tr;if(cl&&cl.length){ent=cl.filter(function(e){return e.v===v})[0]||(rel?null:cl[0])}
   var notes=ent&&ent.n.length?ent.n:(rel?rel.notes:[]);
   if(!rel&&ent)$("nv-ver").textContent=d.version+" "+ent.v;
   if(!notes.length)return;nl.textContent="";notes.forEach(function(s){var li=document.createElement("li");li.textContent=s;nl.appendChild(li)})}
@@ -525,7 +562,7 @@ function loadRelease(){var key="vm-rel2";try{var c=JSON.parse(sessionStorage.get
     try{sessionStorage.setItem(key,JSON.stringify({t:Date.now(),d:rel}))}catch(e){}renderRelease()}).catch(function(){rel=null;renderRelease()})}
 try{var q=qrcode(0,"M");q.addData(SITE);q.make();$("qr").innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});var sv2=$("qr").querySelector("svg");if(sv2){sv2.setAttribute("role","img");sv2.setAttribute("aria-label","QR")}}catch(e){}
 detectAbi().then(function(a){abi=a;renderRelease()});
-applyLang();loadRelease();loadLog();loadHats().then(search);
+applyLang();loadRelease();loadHats().then(search);
 })();
 </script>
 </body>
