@@ -311,4 +311,24 @@
     <string name="tile_city">City</string>
     <string name="home_quake">Last quake</string>
     <string name="home_parks">Nearby car parks</string>
+    <string name="upd_title">App update</string>
+    <string name="upd_hint">The new version is downloaded from GitHub releases. After the SHA-256 checksum and signature are verified, the Android install screen opens.</string>
+    <string name="upd_check">Check for updates</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_latest">Up to date: %s</string>
+    <string name="upd_available">New version: %s</string>
+    <string name="upd_install">Download and install</string>
+    <string name="upd_downloading">Downloading: %%%d</string>
+    <string name="upd_verifying">Verifying…</string>
+    <string name="upd_installing">Installation started</string>
+    <string name="upd_need_perm">Allow this app to install unknown apps to continue.</string>
+    <string name="upd_open_settings">Open permission settings</string>
+    <string name="upd_err_network">Could not get release information. Check the connection.</string>
+    <string name="upd_err_noasset">No suitable file for this device.</string>
+    <string name="upd_err_nosum">The release has no SHA-256 checksum file, not installed.</string>
+    <string name="upd_err_sum">Checksum mismatch, the downloaded file was deleted.</string>
+    <string name="upd_err_sig">The file is signed with a different key, not installed.</string>
+    <string name="upd_err_pkg">The file does not belong to this app.</string>
+    <string name="upd_err_old">The file is not newer than the installed version.</string>
+    <string name="upd_err_install">Installation could not be completed.</string>
 </resources>

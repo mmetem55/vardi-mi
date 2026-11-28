@@ -17,7 +17,8 @@ zipalign -c -P 16 4 <dosya>.apk
 ```
 - `vardimi.jks` ve `keystore.properties` depoya eklenmez. Anahtar yedeklenmelidir; kaybolursa mevcut kurulumlar güncellenemez.
 - Örnek yapılandırma `keystore.properties.example` dosyasındadır.
-- Yayımlanan dosyaların SHA-256 özetleri `SHA256SUMS` dosyası olarak sürüme eklenir.
+- Yayımlanan dosyaların SHA-256 özetleri `SHA256SUMS` adıyla sürüme eklenir. Uygulama içi güncelleme bu dosya olmadan kurulum yapmaz.
+- APK adları `VardiMi-<sürüm>-<abi>.apk` biçimindedir; güncelleyici cihazın ABI listesine göre dosya seçer, bulamazsa `universal` kullanır.
 
 ## Veri paketlerini yenileme
 Paketler uygulama içinde kendini güncellese de gömülü kopyalar zamanla eskir. Her sürümde:

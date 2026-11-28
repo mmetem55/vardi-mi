@@ -26,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.Net
+import com.mmetem55.vardimi.system.AppUpdate
 import com.mmetem55.vardimi.data.Repo
 import com.mmetem55.vardimi.data.UiPrefs
 import com.mmetem55.vardimi.system.CrashLog
@@ -108,6 +109,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbou
                 Hint(stringResource(R.string.set_logs_sub))
                 SmallButton(stringResource(R.string.logs_open) + if (crashes > 0) " ($crashes)" else "", onLogs, Icons.Filled.BugReport, filled = crashes > 0)
             }
+            AppUpdateCard()
             SectionCard(stringResource(R.string.about_title)) {
                 Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.about_version) + " " + appVersion(ctx), style = MaterialTheme.typography.bodyLarge)
                 Hint(stringResource(R.string.about_developer) + ": mmetem55 · GPL-3.0-or-later")
@@ -184,6 +186,54 @@ private fun DataPacksCard() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SmallButton(stringResource(if (running) R.string.pack_updating else R.string.pack_update), { if (!running) scope.launch { com.mmetem55.vardimi.data.Updater.runAll(ctx.applicationContext, true) } }, Icons.Filled.Refresh, filled = !running)
             if (running) Hint(step)
+        }
+    }
+}
+
+@Composable
+private fun AppUpdateCard() {
+    val ctx = LocalContext.current
+    val st by AppUpdate.state.collectAsState()
+    SectionCard(stringResource(R.string.upd_title)) {
+        Hint(stringResource(R.string.upd_hint))
+        when (val s = st) {
+            is AppUpdate.State.Checking -> Hint(stringResource(R.string.upd_checking))
+            is AppUpdate.State.Latest -> Text(stringResource(R.string.upd_latest, s.version), style = MaterialTheme.typography.bodyMedium)
+            is AppUpdate.State.Available -> {
+                Text(stringResource(R.string.upd_available, s.version), style = MaterialTheme.typography.titleMedium)
+                if (s.notes.isNotBlank()) Hint(s.notes)
+            }
+            is AppUpdate.State.Downloading -> {
+                Text(stringResource(R.string.upd_downloading, s.percent), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(progress = { s.percent / 100f }, Modifier.fillMaxWidth())
+            }
+            is AppUpdate.State.Verifying -> Hint(stringResource(R.string.upd_verifying))
+            is AppUpdate.State.Installing -> Hint(stringResource(R.string.upd_installing))
+            is AppUpdate.State.NeedPermission -> Text(stringResource(R.string.upd_need_perm), style = MaterialTheme.typography.bodyMedium)
+            is AppUpdate.State.Failed -> Text(stringResource(when (s.reason) {
+                AppUpdate.Reason.Network -> R.string.upd_err_network
+                AppUpdate.Reason.NoAsset -> R.string.upd_err_noasset
+                AppUpdate.Reason.NoChecksum -> R.string.upd_err_nosum
+                AppUpdate.Reason.ChecksumMismatch -> R.string.upd_err_sum
+                AppUpdate.Reason.SignatureMismatch -> R.string.upd_err_sig
+                AppUpdate.Reason.WrongPackage -> R.string.upd_err_pkg
+                AppUpdate.Reason.NotNewer -> R.string.upd_err_old
+                AppUpdate.Reason.InstallFailed -> R.string.upd_err_install
+            }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            else -> {}
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (st) {
+                is AppUpdate.State.Available -> SmallButton(stringResource(R.string.upd_install), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
+                is AppUpdate.State.NeedPermission -> {
+                    SmallButton(stringResource(R.string.upd_open_settings), {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, Icons.Filled.Settings)
+                    SmallButton(stringResource(R.string.upd_install), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
+                }
+                is AppUpdate.State.Checking, is AppUpdate.State.Downloading, is AppUpdate.State.Verifying, is AppUpdate.State.Installing -> {}
+                else -> SmallButton(stringResource(R.string.upd_check), { AppUpdate.check(ctx) }, Icons.Filled.Refresh)
+            }
         }
     }
 }

@@ -311,4 +311,24 @@
     <string name="tile_city">Şehir</string>
     <string name="home_quake">Son deprem</string>
     <string name="home_parks">Yakındaki otoparklar</string>
+    <string name="upd_title">Uygulama güncellemesi</string>
+    <string name="upd_hint">Yeni sürüm GitHub sürümlerinden indirilir. SHA-256 özeti ve imza doğrulandıktan sonra Android kurulum ekranı açılır.</string>
+    <string name="upd_check">Güncellemeleri denetle</string>
+    <string name="upd_checking">Denetleniyor…</string>
+    <string name="upd_latest">Uygulama güncel: %s</string>
+    <string name="upd_available">Yeni sürüm: %s</string>
+    <string name="upd_install">İndir ve kur</string>
+    <string name="upd_downloading">İndiriliyor: %%%d</string>
+    <string name="upd_verifying">Doğrulanıyor…</string>
+    <string name="upd_installing">Kurulum başlatıldı</string>
+    <string name="upd_need_perm">Kurulum için bu uygulamaya "bilinmeyen uygulamaları yükleme" izni verilmelidir.</string>
+    <string name="upd_open_settings">İzin ayarlarını aç</string>
+    <string name="upd_err_network">Sürüm bilgisi alınamadı. Bağlantıyı kontrol edin.</string>
+    <string name="upd_err_noasset">Bu cihaz için uygun dosya bulunamadı.</string>
+    <string name="upd_err_nosum">Sürümde SHA-256 özet dosyası yok, kurulum yapılmadı.</string>
+    <string name="upd_err_sum">Dosya özeti eşleşmiyor, indirilen dosya silindi.</string>
+    <string name="upd_err_sig">Dosya farklı bir anahtarla imzalanmış, kurulum yapılmadı.</string>
+    <string name="upd_err_pkg">Dosya bu uygulamaya ait değil.</string>
+    <string name="upd_err_old">Dosya mevcut sürümden yeni değil.</string>
+    <string name="upd_err_install">Kurulum tamamlanamadı.</string>
 </resources>

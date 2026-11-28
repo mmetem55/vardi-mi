@@ -16,6 +16,8 @@ Kök paket `com.mmetem55.vardimi`.
 | `ui.map` | MapLibre katmanları, `MapScreen`, `MiniMap`, konum |
 | `ui.theme` | Material 3 teması ve palet üretimi |
 
+`system/AppUpdate` uygulama güncellemesini yürütür: son sürümü GitHub API'sinden okur, APK'yı indirir, `SHA256SUMS` özetini, paket adını, sürüm numarasını ve imza sertifikasını doğrular, ardından `PackageInstaller` oturumunu başlatır. Android son onayı kullanıcıdan ister; `REQUEST_INSTALL_PACKAGES` izni ve bilinmeyen kaynaklardan kurulum izni gerekir.
+
 `Native` sınıfı JNI adlarına bağlıdır. Paketi değişirse `cpp/vardi.cpp` içindeki `Java_...` adları da değiştirilmelidir.
 
 ## Veri akışı

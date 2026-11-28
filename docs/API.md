@@ -27,6 +27,7 @@ Canlı konum servisi saatte 100 istekle sınırlıdır. Uygulama 94 istekte duru
 | AFAD | `https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter` | Son depremler |
 | Open-Meteo | `https://api.open-meteo.com/v1/forecast` | Hava durumu; konum üç ondalık basamağa yuvarlanır |
 | OpenFreeMap | `https://tiles.openfreemap.org/styles` | `positron` ve `dark` harita stilleri |
+| GitHub | `https://api.github.com/repos/mmetem55/vardi-mi/releases/latest` | Uygulama güncellemesi: sürüm bilgisi, APK ve `SHA256SUMS` adresleri. Yalnızca kullanıcı denetimi başlattığında çağrılır |
 | İBB Açık Veri Portalı | `https://data.ibb.gov.tr/api/3/action/package_show?id=` | CKAN: veri seti `metadata_modified` değeri ve kaynak adresleri |
 
 Veri paketlerinin kaynak veri setleri `iett-hat-guzergahlari`, `public-transport-gtfs-data` ve `minibus-hatlari-verisi` adlarıyla yayımlanır. Metro İstanbul canlı tren konumu yayımlamaz.

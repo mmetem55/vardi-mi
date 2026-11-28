@@ -16,8 +16,8 @@ android {
         applicationId = "com.mmetem55.vardimi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.2.6"
+        versionCode = 10
+        versionName = "0.2.7"
         externalNativeBuild { cmake { abiFilters("arm64-v8a", "armeabi-v7a", "x86_64") } }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
