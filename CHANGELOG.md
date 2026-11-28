@@ -1,7 +1,5 @@
 # Sürüm Notları
 
-Biçim: [Keep a Changelog](https://keepachangelog.com). Sürüm numarası her güncellemede artırılır (0.2.x).
-
 ## 0.2.6
 - Düzeltme: ilk açılışta durak sayfasındaki hat listesi boş kalabiliyordu; durak-hat dizini yalnızca yüklendikten sonra kaydedilir, boş veya eski dosya yeniden oluşturulur.
 - Bozuk, eksik veya hata sayfası içeren servis yanıtları önbelleğe yazılmaz; okunamayan önbellek dosyası silinip yeniden indirilir.
