@@ -14,7 +14,7 @@ class UpdateJob : JobService() {
     private var job: kotlinx.coroutines.Job? = null
     override fun onStartJob(params: JobParameters): Boolean {
         Repo.init(applicationContext)
-        job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { com.mmetem55.vardimi.data.Updater.runAll(applicationContext, false) }; jobFinished(params, false) }
+        job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { try { com.mmetem55.vardimi.data.Updater.runAll(applicationContext, false) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("VardiUpdate", "job failed: $e") }; jobFinished(params, false) }
         return true
     }
     override fun onStopJob(params: JobParameters): Boolean { job?.cancel(); return true }

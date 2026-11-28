@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 /** İBB UYM traffic data (public, no key): segment geometry (static, cached once) + live segment speeds + city traffic index. */
 object Traffic {
     private const val BASE = "https://tkmservices.ibb.gov.tr/web/api/TrafficData"
-    private const val UA = "VardiMi/0.1 (open-source Android; data.ibb.gov.tr)"
 
     val index = MutableStateFlow<Int?>(null) // 0..100 city-wide
     val status = MutableStateFlow("") // geometry download state
@@ -57,7 +56,7 @@ object Traffic {
 
     private fun open(path: String, timeout: Int = 60_000): HttpURLConnection =
         (URL("$BASE/$path").openConnection() as HttpURLConnection).apply {
-            connectTimeout = timeout; readTimeout = timeout; setRequestProperty("User-Agent", UA); setRequestProperty("Accept", "application/json")
+            connectTimeout = timeout; readTimeout = timeout; setRequestProperty("User-Agent", Http.UA); setRequestProperty("Accept", "application/json")
         }
 
     /** Load segment geometry from disk, or download once (≈6 partitions, then compact binary cache). */
@@ -77,11 +76,11 @@ object Traffic {
         status.value = S(R.string.traffic_dl)
         val tmp = File(file.parentFile, "segments.tmp")
         return try {
-            val seg = LinkedHashMap<Int, FloatArray>()
+            val seg = LinkedHashMap<Int, FloatArray>(); var failed = 0
             for (part in 0..9) {
                 val c = open("v3/Segments/$part", 120_000)
                 try {
-                    if (c.responseCode != 200) continue
+                    if (c.responseCode != 200) { failed++; continue }
                     JsonReader(InputStreamReader(c.inputStream, Charsets.UTF_8).buffered(1 shl 16)).use { r ->
                         r.beginArray()
                         while (r.hasNext()) {
@@ -96,7 +95,7 @@ object Traffic {
                 } finally { c.disconnect() }
                 status.value = S(R.string.traffic_dl) + " ${seg.size}"
             }
-            if (seg.size < 1000) { status.value = S(R.string.traffic_fail); return false }
+            if (failed > 0 || seg.size < 1000) { status.value = S(R.string.traffic_fail); return false }
             DataOutputStream(BufferedOutputStream(FileOutputStream(tmp))).use { o ->
                 o.writeInt(seg.size)
                 seg.forEach { (id, f) -> o.writeInt(id); o.writeInt(f.size / 2); f.forEach { o.writeFloat(it) } }

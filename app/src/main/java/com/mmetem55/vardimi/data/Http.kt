@@ -6,7 +6,11 @@ import java.net.URL
 
 object Http {
     private const val NS = "http://tempuri.org/"
-    private const val UA = "VardiMi/0.1 (open-source Android; data.ibb.gov.tr)"
+    const val UA = "VardiMi/0.2.6 (open-source Android; github.com/mmetem55/vardi-mi)"
+    /** Cheap sanity check before a response is cached: well-formed JSON with at least [min] top-level items. */
+    fun looksJson(s: String, min: Int = 1): Boolean = runCatching {
+        when (val v = org.json.JSONTokener(s.trim()).nextValue()) { is org.json.JSONArray -> v.length() >= min; is org.json.JSONObject -> v.length() >= min; else -> false }
+    }.getOrDefault(false)
 
     /** Plain GET (or empty-body POST) returning the body text. */
     fun get(url: String, timeoutMs: Int = 25_000, post: Boolean = false): String {
@@ -89,5 +93,6 @@ class DiskCache(private val dir: File) {
     fun readAny(name: String): String? = f(name).takeIf { it.exists() }?.let { runCatching { it.readText() }.getOrNull() }
     fun write(name: String, text: String) { val t = File(dir, "$name.tmp"); t.writeText(text); t.renameTo(f(name)) }
     fun list(): List<String> = dir.list()?.filter { !it.endsWith(".tmp") } ?: emptyList()
+    fun delete(name: String) { f(name).delete() }
     fun clear() { dir.listFiles()?.forEach { it.delete() } }
 }

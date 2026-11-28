@@ -5,12 +5,14 @@
 #include <unordered_map>
 #include <algorithm>
 #include <cstdint>
+#include <shared_mutex>
 
 namespace {
 constexpr double kCell = 0.01; // ~1.1 km grid cell
 constexpr double kR = 6371000.0;
 constexpr double kRad = M_PI / 180.0;
 
+std::shared_mutex gMu; // readers (queries) share it, the init calls that rebuild the globals own it
 std::vector<double> gLat, gLon;
 std::unordered_map<int64_t, std::vector<int>> gGrid;
 
@@ -61,6 +63,7 @@ double legSpeed(double la1, double lo1, double la2, double lo2, const float* spd
 extern "C" {
 
 JNIEXPORT void JNICALL Java_com_mmetem55_vardimi_Native_initStops(JNIEnv* env, jobject, jdoubleArray lat, jdoubleArray lon) {
+    std::unique_lock<std::shared_mutex> lk(gMu);
     jsize n = env->GetArrayLength(lat);
     gLat.assign(n, 0); gLon.assign(n, 0); gGrid.clear();
     env->GetDoubleArrayRegion(lat, 0, n, gLat.data());
@@ -70,6 +73,7 @@ JNIEXPORT void JNICALL Java_com_mmetem55_vardimi_Native_initStops(JNIEnv* env, j
 
 // k nearest stop indices (ascending distance). Expands ring by ring.
 JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_nearest(JNIEnv* env, jobject, jdouble lat, jdouble lon, jint k) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     std::vector<std::pair<double, int>> c;
     int cx = cellOf(lat), cy = cellOf(lon);
     for (int r = 0; r <= 40; r++) {
@@ -97,6 +101,7 @@ JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_nearest(JNIEnv* env
 
 // stop indices inside viewport box, at most max (uniform thinning not needed: caller gates by zoom)
 JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_inBox(JNIEnv* env, jobject, jdouble s, jdouble w, jdouble n, jdouble e, jint max) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     std::vector<jint> out;
     for (int cx = cellOf(s); cx <= cellOf(n) && (int)out.size() < max; cx++)
         for (int cy = cellOf(w); cy <= cellOf(e) && (int)out.size() < max; cy++) {
@@ -117,6 +122,7 @@ JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_inBox(JNIEnv* env, 
 // Returns -1 when the vehicle already passed the stop. hint = index of nearest stop reported by API (or -1).
 JNIEXPORT jdouble JNICALL Java_com_mmetem55_vardimi_Native_routeDistance(JNIEnv* env, jobject, jdoubleArray rlat, jdoubleArray rlon,
                                                                           jint target, jdouble blat, jdouble blon, jint hint) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     jsize n = env->GetArrayLength(rlat);
     if (n < 2 || target < 0 || target >= n) return -1;
     std::vector<double> la(n), lo(n), cum(n, 0);
@@ -145,6 +151,7 @@ JNIEXPORT jdouble JNICALL Java_com_mmetem55_vardimi_Native_routeDistance(JNIEnv*
 
 
 JNIEXPORT void JNICALL Java_com_mmetem55_vardimi_Native_initSegments(JNIEnv* env, jobject, jintArray ids, jintArray offs, jfloatArray lat, jfloatArray lon) {
+    std::unique_lock<std::shared_mutex> lk(gMu);
     jsize n = env->GetArrayLength(ids), nv = env->GetArrayLength(lat);
     gSegId.assign(n, 0); gSegOff.assign(n + 1, 0); gVLat.assign(nv, 0); gVLon.assign(nv, 0); gVSeg.assign(nv, 0); gVGrid.clear();
     env->GetIntArrayRegion(ids, 0, n, gSegId.data());
@@ -157,6 +164,7 @@ JNIEXPORT void JNICALL Java_com_mmetem55_vardimi_Native_initSegments(JNIEnv* env
 
 // segment indices touching the box (deduplicated, capped)
 JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_segmentsInBox(JNIEnv* env, jobject, jdouble s, jdouble w, jdouble n, jdouble e, jint max) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     std::vector<jint> out; std::vector<char> seen(gSegId.size(), 0);
     for (int cx = vcell(s); cx <= vcell(n) && (int)out.size() < max; cx++)
         for (int cy = vcell(w); cy <= vcell(e) && (int)out.size() < max; cy++) {
@@ -172,6 +180,7 @@ JNIEXPORT jintArray JNICALL Java_com_mmetem55_vardimi_Native_segmentsInBox(JNIEn
 // ETA along the stop polyline using live traffic speeds.
 JNIEXPORT jint JNICALL Java_com_mmetem55_vardimi_Native_etaTraffic(JNIEnv* env, jobject, jdoubleArray rlat, jdoubleArray rlon, jint target, jdouble blat, jdouble blon,
                                                                     jint hint, jfloatArray speeds, jdouble schedMinPerKm, jdoubleArray out) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     jsize n = env->GetArrayLength(rlat);
     if (n < 2 || target < 1 || target >= n) return -1;
     std::vector<double> la(n), lo(n), cum(n, 0);
@@ -214,6 +223,7 @@ JNIEXPORT jint JNICALL Java_com_mmetem55_vardimi_Native_etaTraffic(JNIEnv* env, 
 
 // Position of a vehicle along the stop polyline as leg + fraction (e.g.
 JNIEXPORT jdouble JNICALL Java_com_mmetem55_vardimi_Native_locateOnRoute(JNIEnv* env, jobject, jdoubleArray rlat, jdoubleArray rlon, jdouble blat, jdouble blon, jint hint) {
+    std::shared_lock<std::shared_mutex> lk(gMu);
     jsize n = env->GetArrayLength(rlat);
     if (n < 2) return -1;
     std::vector<double> la(n), lo(n);

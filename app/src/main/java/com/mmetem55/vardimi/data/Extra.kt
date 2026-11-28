@@ -22,7 +22,7 @@ object Extra {
 
     private suspend fun cached(name: String, maxAge: Long, force: Boolean, fetch: () -> String): String? = withContext(Dispatchers.IO) {
         if (!force) disk.read(name, maxAge)?.let { return@withContext it }
-        runCatching { fetch().also { if (it.length > 5) disk.write(name, it) } }.getOrNull() ?: disk.readAny(name)
+        runCatching { fetch().takeIf { it.length > 5 && (!name.endsWith(".json") || Http.looksJson(it)) }?.also { disk.write(name, it) } }.getOrNull() ?: disk.readAny(name)
     }
 
     /** Live occupancy: İSPARK updates every few minutes, so 4 min cache. */
@@ -62,7 +62,7 @@ object Extra {
                 val c = o.optJSONObject("Color")
                 val rgb = (0xFF shl 24) or ((c?.optString("Color_R")?.toIntOrNull() ?: 90) shl 16) or ((c?.optString("Color_G")?.toIntOrNull() ?: 90) shl 8) or (c?.optString("Color_B")?.toIntOrNull() ?: 90)
                 RailLine(o.optInt("Id"), o.optString("Name"), o.optString("LongDescription").ifBlank { o.optString("ShortDescription") }, rgb, o.optString("FirstTime"), o.optString("LastTime"))
-            } }.filter { true }
+            } }
         }.getOrNull()
     }
 
@@ -74,7 +74,7 @@ object Extra {
         return runCatching { val a = data(j); (0 until a.length()).map { a.getJSONObject(it).let { o -> RailDirection(o.optInt("DirectionId"), o.optString("DirectionName"), o.optInt("DirectionValue")) } } }.getOrDefault(emptyList())
     }
 
-    private val timesMem = HashMap<String, Pair<Long, RailTimes?>>()
+    private val timesMem = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, RailTimes?>>()
     /** Next departures from a station in one direction (Metro İstanbul timetable service). 1 minute memory cache. */
     suspend fun railTimes(stationId: Int, dir: RailDirection, force: Boolean = false): RailTimes? = withContext(Dispatchers.IO) {
         val k = "$stationId/${dir.id}"

@@ -86,7 +86,7 @@ object Notifier {
 class AnnouncementJob : JobService() {
     private var job: Job? = null
     override fun onStartJob(params: JobParameters): Boolean {
-        job = CoroutineScope(Dispatchers.IO).launch { runCatching { Notifier.check(applicationContext) }; jobFinished(params, false) }
+        job = CoroutineScope(Dispatchers.IO).launch { try { Notifier.check(applicationContext) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("VardiNotify", "check failed: $e") }; jobFinished(params, false) }
         return true
     }
     override fun onStopJob(params: JobParameters): Boolean { job?.cancel(); return true }

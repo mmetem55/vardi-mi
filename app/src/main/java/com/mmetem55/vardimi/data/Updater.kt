@@ -46,7 +46,7 @@ object Updater {
                 "transit" to { updateMinibus(ctx, force) }, "segments" to { updateSegments(ctx, force) }, "shapes" to { updateShapes(ctx, force) })) {
                 step.value = k
                 val t0 = System.currentTimeMillis()
-                runCatching { f() }.onFailure { android.util.Log.w("VardiUpdate", "$k failed: $it") }.onSuccess { android.util.Log.i("VardiUpdate", "$k done in ${(System.currentTimeMillis() - t0) / 1000} s") }
+                try { f(); android.util.Log.i("VardiUpdate", "$k done in ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { android.util.Log.w("VardiUpdate", "$k failed: $e") }
             }
             prefs(ctx).edit().putLong("check", System.currentTimeMillis()).apply()
         } finally { step.value = ""; running.value = false; lock.unlock() }
@@ -84,7 +84,7 @@ object Updater {
         try {
             Http.download(url, tmp, 600_000)
             val n = convertShapes(tmp, File(ctx.filesDir, "shapes.tmp"))
-            if (n > 1000) { File(ctx.filesDir, "shapes.tmp").renameTo(out); p.edit().putString("shapes_mod", pk.modified).putLong("shapes_at", System.currentTimeMillis()).apply(); Shapes.load(ctx) }
+            if (n > 1000 && File(ctx.filesDir, "shapes.tmp").renameTo(out)) { p.edit().putString("shapes_mod", pk.modified).putLong("shapes_at", System.currentTimeMillis()).apply(); Shapes.load(ctx) }
         } finally { tmp.delete(); File(ctx.filesDir, "shapes.tmp").delete() }
     }
 
@@ -177,7 +177,7 @@ object Updater {
             Http.download(l.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return, File(dir, "lines.geojson"))
             val json = buildMinibus(dir) ?: return
             val tmp = File(ctx.filesDir, "minibus.tmp"); tmp.writeText(json)
-            tmp.renameTo(File(ctx.filesDir, "transit.json"))
+            if (!tmp.renameTo(File(ctx.filesDir, "transit.json"))) return
             p.edit().putString("transit_mod", stamp).putLong("transit_at", System.currentTimeMillis()).apply()
             Transit.reload(ctx)
         } finally { dir.deleteRecursively() }

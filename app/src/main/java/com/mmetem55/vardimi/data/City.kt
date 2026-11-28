@@ -17,7 +17,9 @@ object City {
     data class Air(val station: String, val district: String, val lat: Double, val lon: Double, val index: Int?, val pollutant: String?, val time: String?, val km: Double = 0.0)
     data class Quake(val id: String, val mag: Double, val place: String, val time: Long, val depth: Double, val lat: Double, val lon: Double)
 
-    private val cache = HashMap<String, Pair<Long, Any?>>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Any?>>()
+    /** Cache key that changes with the place (about 1 km), so a moved user never sees another district. */
+    private fun key(p: String, lat: Double, lon: Double) = "$p:${Math.round(lat * 100)}:${Math.round(lon * 100)}"
     private suspend fun <T> cached(key: String, ttlMs: Long, force: Boolean, load: () -> T?): T? = withContext(Dispatchers.IO) {
         @Suppress("UNCHECKED_CAST")
         if (!force) cache[key]?.takeIf { System.currentTimeMillis() - it.first < Net.ttl(ttlMs) }?.let { return@withContext it.second as T? }
@@ -26,7 +28,7 @@ object City {
         @Suppress("UNCHECKED_CAST") (r ?: cache[key]?.second as T?)
     }
 
-    suspend fun weather(lat: Double, lon: Double, force: Boolean = false): Weather? = cached("w", 10 * 60_000L, force) {
+    suspend fun weather(lat: Double, lon: Double, force: Boolean = false): Weather? = cached(key("w", lat, lon), 10 * 60_000L, force) {
         val j = JSONObject(Http.get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%%2FIstanbul&forecast_days=4".format(Locale.US, lat, lon)))
         val c = j.getJSONObject("current"); val d = j.getJSONObject("daily")
         val t = d.getJSONArray("time"); val wc = d.getJSONArray("weather_code"); val mx = d.getJSONArray("temperature_2m_max"); val mn = d.getJSONArray("temperature_2m_min"); val pr = d.getJSONArray("precipitation_probability_max")
@@ -37,7 +39,7 @@ object City {
     private fun dist(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double { val x = Math.toRadians(bLon - aLon) * Math.cos(Math.toRadians((aLat + bLat) / 2)); val y = Math.toRadians(bLat - aLat); return Math.sqrt(x * x + y * y) * 6371.0 }
 
     /** The three stations nearest to ([lat],[lon]) with their latest reading of today. */
-    suspend fun air(lat: Double, lon: Double, force: Boolean = false): List<Air>? = cached("aq", 15 * 60_000L, force) {
+    suspend fun air(lat: Double, lon: Double, force: Boolean = false): List<Air>? = cached(key("aq", lat, lon), 15 * 60_000L, force) {
         val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
         val st = JSONArray(Http.get("$base/GetAQIStations"))
         val list = (0 until st.length()).mapNotNull { i -> val o = st.getJSONObject(i); Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)").find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) } }

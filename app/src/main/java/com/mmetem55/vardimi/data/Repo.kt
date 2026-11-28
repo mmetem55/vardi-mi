@@ -187,8 +187,8 @@ object Repo {
     @Volatile private var durakHash = 0
     private suspend fun loadStatic(force: Boolean = false) {
         status.value = "Hat listesi…"
-        val hatJson = fetchCached("hat.json", force) { Http.soap(HDG, "GetHat_json", mapOf("HatKodu" to "")) }
-        if (hatJson != null) {
+        val hatJson = fetchCached("hat.json", force, 300) { Http.soap(HDG, "GetHat_json", mapOf("HatKodu" to "")) }
+        if (hatJson != null) try {
             val a = JSONArray(hatJson)
             val list = ArrayList<Hat>(a.length())
             for (i in 0 until a.length()) a.getJSONObject(i).let {
@@ -197,21 +197,21 @@ object Repo {
             list.sortWith(compareBy({ it.code.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: Int.MAX_VALUE }, { it.code }))
             list.forEach { hatByCode[it.code] = it }
             hats.value = list
-        }
+        } catch (e: org.json.JSONException) { disk.delete("hat.json"); if (!force) { loadStatic(true); return } } // poisoned cache: drop it and fetch again once
         status.value = "Durak listesi…"
-        val durakJson = fetchCached("durak.json", force) { Http.soap(HDG, "GetDurak_json", mapOf("DurakKodu" to ""), 90_000) }
+        val durakJson = fetchCached("durak.json", force, 3000) { Http.soap(HDG, "GetDurak_json", mapOf("DurakKodu" to ""), 90_000) }
         if (durakJson != null && !(stops.value != null && durakJson.hashCode() == durakHash)) {
             durakHash = durakJson.hashCode()
-            val db = withContext(Dispatchers.Default) { parseStops(durakJson) }
-            Native.initStops(db.lat, db.lon)
-            stops.value = db
+            val db = try { withContext(Dispatchers.Default) { parseStops(durakJson) } } catch (e: org.json.JSONException) { disk.delete("durak.json"); durakHash = 0; if (!force) loadStatic(true); null }
+            if (db != null) { Native.initStops(db.lat, db.lon); stops.value = db }
         }
         status.value = if (hats.value.isEmpty() || stops.value == null) com.mmetem55.vardimi.system.S(com.mmetem55.vardimi.R.string.data_fail) else ""
     }
 
-    private suspend fun fetchCached(name: String, force: Boolean, load: () -> String): String? {
+    private suspend fun fetchCached(name: String, force: Boolean, minItems: Int = 1, load: () -> String): String? {
         if (!force) disk.read(name, WEEK)?.let { return it }
-        return try { load().takeIf { it.length > 10 }?.also { disk.write(name, it) } ?: disk.readAny(name) }
+        // a SOAP fault, maintenance page or truncated body must never replace a good file
+        return try { load().takeIf { it.length > 10 && Http.looksJson(it, minItems) }?.also { disk.write(name, it) } ?: disk.readAny(name) }
         catch (e: Exception) { disk.readAny(name) } // offline: stale beats nothing
     }
 
@@ -280,14 +280,17 @@ object Repo {
         val header = f?.lineSequence()?.firstOrNull()?.removePrefix("#")?.toIntOrNull()
         if (f != null && header == files) { // index matches the route files on disk
             for (line in f.lineSequence().drop(1)) { val p = line.split('\t'); if (p.size == 2) p[0].toIntOrNull()?.let { c -> stopLines[c] = ConcurrentHashMap.newKeySet<String>().also { it.addAll(p[1].split(',')) } } }
-        } else { // missing or stale (e.g.
-            stopLines.clear()
-            for (h in hats.value) routeDisk.readAny(fname(h.code))?.let { deserialize(h.code, it) }?.let { r -> r.dirs.values.forEach { l -> l.forEach { stopLines.getOrPut(it.code) { ConcurrentHashMap.newKeySet() }.add(r.hat) } } }
-            saveStopLines()
         }
+        if (stopLines.isEmpty()) { // file missing, stale or empty: rebuild from the route files
+            for (h in hats.value) routeDisk.readAny(fname(h.code))?.let { deserialize(h.code, it) }?.let { r -> r.dirs.values.forEach { l -> l.forEach { stopLines.getOrPut(it.code) { ConcurrentHashMap.newKeySet() }.add(r.hat) } } }
+            stopLinesReady = true; saveStopLines()
+        }
+        stopLinesReady = true
         stopLinesVersion.value++
     }
-    private fun saveStopLines() { disk.write("stoplines.txt", "#" + routeDisk.list().size + "\n" + stopLines.entries.joinToString("\n") { it.key.toString() + "\t" + it.value.joinToString(",") }) }
+    // Never persist before the index is loaded: a concurrent prefetch used to overwrite the seeded file with an empty one.
+    @Volatile private var stopLinesReady = false
+    private fun saveStopLines() { if (!stopLinesReady || stopLines.isEmpty()) return; disk.write("stoplines.txt", "#" + routeDisk.list().size + "\n" + stopLines.entries.joinToString("\n") { it.key.toString() + "\t" + it.value.joinToString(",") }) }
 
     /** Route for a line: memory → disk → network. */
     suspend fun route(hat: String): Route? {
