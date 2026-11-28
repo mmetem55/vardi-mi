@@ -3,11 +3,11 @@
 `site/` klasörü, `vardimi.site` adresinde GitHub Pages ile yayımlanan statik sitedir. Derleme adımı yoktur.
 
 ## İşleyiş
-- Sürüm bilgisi GitHub API'sinin `releases/latest` yanıtından okunur: sürüm etiketi, APK adları, boyutları ve SHA-256 özetleri. Android cihazda işlemci mimarisine uygun dosya seçilir, bulunamazsa `universal` kullanılır. API yanıt vermezse düğme `releases/latest` sayfasına yönlendirir.
+- Sürüm numarası, tarih, sürüm notları, dosya boyutları ve toplam indirme sayısı GitHub API'sinden okunur; yeni sürümde site değişmez. Android cihazda işlemci mimarisine uygun dosya seçilir, bulunamazsa `universal` kullanılır. API yanıt vermezse düğme `releases/latest` sayfasına yönlendirir.
+- Hat rehberi ve sayılar `site/assets/data` altındaki dosyalardan gelir. Uygulama verisi değiştiğinde `python3 tools/build_site_data.py` ile yenilenir.
 - Masaüstünde QR kodu, iOS'ta yalnızca Android desteklendiğini belirten bir not gösterilir.
 - Dil (Türkçe, English) ve tema (sistem, açık, koyu) tarayıcıda saklanır.
-- Dış kaynak yüklenmez. Yazı tipi (Outfit) ve QR kütüphanesi (qrcode-generator, MIT) depodadır; tek dış istek GitHub API'sine yapılır.
-- İmza sertifikasının SHA-256 parmak izi `index.html` içinde sabittir. İmza anahtarı değişirse güncellenmelidir.
+- Yazı tipi (Outfit) ve QR kütüphanesi (qrcode-generator, MIT) depodadır. Dış istekler yalnızca GitHub API'sine ve İstanbul hava durumu için Open-Meteo'ya yapılır.
 
 ## Yayın
 `.github/workflows/site.yml`, `main` dalında `site/` değiştiğinde siteyi yayımlar. Depo ayarlarında Pages kaynağı `GitHub Actions` olmalıdır. Özel alan adı `site/CNAME` dosyasında tanımlıdır; HTTPS GitHub tarafından sağlanır.
