@@ -23,7 +23,9 @@ class MainActivity : ComponentActivity() {
         MapLibre.getInstance(this)
         Repo.init(applicationContext)
         com.mmetem55.vardimi.ui.screens.Legal.init(applicationContext)
-        Notifier.ensureChannel(this); Notifier.schedule(this); Backup.scheduleWeekly(this); UpdateJob.schedule(this)
+        Notifier.ensureChannel(this); Notifier.schedule(this); Backup.scheduleWeekly(this); UpdateJob.schedule(this); com.mmetem55.vardimi.system.AppUpdateJob.schedule(this)
+        com.mmetem55.vardimi.system.AppUpdate.restore(this); handleUpdate(intent)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { kotlinx.coroutines.delay(4_000); if (!com.mmetem55.vardimi.data.Net.isSaver) com.mmetem55.vardimi.system.AppUpdate.check(applicationContext) }
         intent?.getStringExtra("line")?.let { Nav.openLine.value = it }
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { kotlinx.coroutines.delay(20_000); runCatching { com.mmetem55.vardimi.data.Updater.maybeRun(applicationContext) } }
         setContent { VardiTheme { App() } }
@@ -32,5 +34,14 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("line")?.let { Nav.openLine.value = it }
+        handleUpdate(intent)
+    }
+
+    /** Tap on the "update ready" notification: start the installation. */
+    private fun handleUpdate(i: android.content.Intent?) {
+        if (i?.getBooleanExtra(com.mmetem55.vardimi.system.UpdateNotice.EXTRA, false) != true) return
+        i.removeExtra(com.mmetem55.vardimi.system.UpdateNotice.EXTRA)
+        com.mmetem55.vardimi.system.UpdateNotice.cancel(this)
+        com.mmetem55.vardimi.system.AppUpdate.restore(this); com.mmetem55.vardimi.system.AppUpdate.install(this)
     }
 }

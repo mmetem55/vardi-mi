@@ -42,6 +42,7 @@ object AppUpdate {
         class Downloading(val version: String, val percent: Int) : State
         object Verifying : State
         object Installing : State
+        class Ready(val update: Available) : State
         class NeedPermission(val update: Available) : State
         class Failed(val reason: Reason) : State
     }
@@ -52,9 +53,35 @@ object AppUpdate {
 
     private fun busy() = state.value.let { it is State.Checking || it is State.Downloading || it is State.Verifying || it is State.Installing }
 
+    private fun prefs(app: Context) = app.getSharedPreferences("appupdate", Context.MODE_PRIVATE)
+    private fun updDir(app: Context) = File(app.filesDir, "update")
+
+    /** Nightly download on an unmetered network; user can turn it off. */
+    fun autoOn(ctx: Context) = prefs(ctx.applicationContext).getBoolean("auto", true)
+    fun setAuto(ctx: Context, on: Boolean) { prefs(ctx.applicationContext).edit().putBoolean("auto", on).apply(); AppUpdateJob.schedule(ctx.applicationContext) }
+
+    /** A verified APK left by the nightly job that is still newer than the installed app, or null. */
+    private fun staged(app: Context): State.Available? {
+        val p = prefs(app); val name = p.getString("name", null) ?: return null; val ver = p.getString("ver", null) ?: return null
+        val f = File(updDir(app), name)
+        val ok = f.isFile && runCatching { newer(ver, installed(app).versionName ?: "0") }.getOrDefault(false)
+        if (!ok) { clearStaged(app); return null }
+        return State.Available(ver, p.getString("notes", "") ?: "", Asset(name, "", f.length()), null)
+    }
+    private fun clearStaged(app: Context) { updDir(app).deleteRecursively(); prefs(app).edit().remove("name").remove("ver").remove("notes").apply() }
+
+    /** Called on launch: shows an already downloaded update as ready. */
+    fun restore(ctx: Context) {
+        val app = ctx.applicationContext
+        if (busy()) return
+        val s = staged(app)
+        if (s != null) state.value = State.Ready(s) else if (state.value is State.Ready) state.value = State.Idle
+    }
+
     fun check(ctx: Context) {
         if (busy()) return
         val app = ctx.applicationContext
+        staged(app)?.let { state.value = State.Ready(it); return }
         state.value = State.Checking
         job = scope.launch {
             state.value = try { fetch(app) } catch (e: CancellationException) { throw e } catch (e: Exception) { State.Failed(Reason.Network) }
@@ -63,7 +90,7 @@ object AppUpdate {
 
     fun install(ctx: Context) {
         val app = ctx.applicationContext
-        val a = when (val s = state.value) { is State.Available -> s; is State.NeedPermission -> s.update; else -> return }
+        val a = when (val s = state.value) { is State.Available -> s; is State.Ready -> s.update; is State.NeedPermission -> s.update; else -> return }
         if (!app.packageManager.canRequestPackageInstalls()) { state.value = State.NeedPermission(a); return }
         job = scope.launch {
             state.value = try { doInstall(app, a) } catch (e: CancellationException) { throw e } catch (e: Exception) { State.Failed(Reason.Network) }
@@ -71,7 +98,7 @@ object AppUpdate {
     }
 
     internal fun finished(ctx: Context, ok: Boolean, aborted: Boolean) {
-        if (ok) File(ctx.cacheDir, "update").deleteRecursively()
+        if (ok) clearStaged(ctx.applicationContext)
         state.value = if (ok || aborted) State.Idle else State.Failed(Reason.InstallFailed)
     }
 
@@ -101,15 +128,18 @@ object AppUpdate {
 
     // ---- download, verify, install ----
 
-    private fun doInstall(app: Context, a: State.Available): State {
-        val sums = a.sums ?: return State.Failed(Reason.NoChecksum)
+    private class Dl(val file: File?, val fail: State?)
+
+    /** Downloads the APK, compares SHA-256 with the release checksums and checks package, version and signer. */
+    private fun download(app: Context, a: State.Available, report: Boolean): Dl {
+        val sums = a.sums ?: return Dl(null, State.Failed(Reason.NoChecksum))
         val expected = Http.get(sums.url).lineSequence().map { it.trim().split(Regex("\\s+"), 2) }
             .firstOrNull { it.size == 2 && it[1].removePrefix("*") == a.apk.name }?.get(0)?.lowercase()
-        if (expected == null || expected.length != 64) return State.Failed(Reason.NoChecksum)
+        if (expected == null || expected.length != 64) return Dl(null, State.Failed(Reason.NoChecksum))
 
-        val dir = File(app.cacheDir, "update").apply { deleteRecursively(); mkdirs() }
+        val dir = updDir(app).apply { deleteRecursively(); mkdirs() }
         val file = File(dir, a.apk.name)
-        state.value = State.Downloading(a.version, 0)
+        if (report) state.value = State.Downloading(a.version, 0)
         val md = MessageDigest.getInstance("SHA-256")
         val c = URL(a.apk.url).openConnection() as HttpURLConnection
         try {
@@ -123,20 +153,39 @@ object AppUpdate {
                     val n = i.read(buf); if (n < 0) break
                     o.write(buf, 0, n); md.update(buf, 0, n); done += n
                     val p = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
-                    if (p != last) { last = p; state.value = State.Downloading(a.version, p) }
+                    if (report && p != last) { last = p; state.value = State.Downloading(a.version, p) }
                 }
             } }
         } finally { c.disconnect() }
 
-        state.value = State.Verifying
-        if (hex(md.digest()) != expected) { file.delete(); return State.Failed(Reason.ChecksumMismatch) }
-        val pm = app.packageManager
-        val info = archive(pm, file) ?: run { file.delete(); return State.Failed(Reason.InstallFailed) }
-        if (info.packageName != app.packageName) { file.delete(); return State.Failed(Reason.WrongPackage) }
+        if (report) state.value = State.Verifying
+        fun bad(r: Reason): Dl { file.delete(); return Dl(null, State.Failed(r)) }
+        if (hex(md.digest()) != expected) return bad(Reason.ChecksumMismatch)
+        val info = archive(app.packageManager, file) ?: return bad(Reason.InstallFailed)
+        if (info.packageName != app.packageName) return bad(Reason.WrongPackage)
         val cur = installed(app)
-        if (code(info) <= code(cur)) { file.delete(); return State.Failed(Reason.NotNewer) }
-        if (signers(info).intersect(signers(cur)).isEmpty()) { file.delete(); return State.Failed(Reason.SignatureMismatch) }
+        if (code(info) <= code(cur)) return bad(Reason.NotNewer)
+        if (signers(info).intersect(signers(cur)).isEmpty()) return bad(Reason.SignatureMismatch)
+        return Dl(file, null)
+    }
 
+    /** Night job: fetch and verify a newer release, keep it, tell the user. Returns false when it should be retried. */
+    fun nightly(app: Context): Boolean {
+        if (!autoOn(app)) return true
+        if (staged(app) != null) return true
+        val s = fetch(app) as? State.Available ?: return true
+        val d = download(app, s, false)
+        val f = d.file ?: return d.fail !is State.Failed || (d.fail as State.Failed).reason != Reason.Network
+        prefs(app).edit().putString("ver", s.version).putString("name", f.name).putString("notes", s.notes).apply()
+        state.value = State.Ready(staged(app) ?: return true)
+        UpdateNotice.post(app, s.version)
+        return true
+    }
+
+    private fun doInstall(app: Context, a: State.Available): State {
+        val pm = app.packageManager
+        val ready = staged(app)?.takeIf { it.version == a.version }?.let { File(updDir(app), it.apk.name) }
+        val file = ready ?: download(app, a, true).let { it.file ?: return it.fail!! }
         val pi = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)

@@ -122,6 +122,9 @@ object Repo {
         MbDirs(order.mapValues { (_, ord) -> ord.map { info[it]!!.copy(lines = on[it].orEmpty()) } }, labels).also { if (it.stops.isNotEmpty()) mbCache = it }
     }
 
+    /** Read-only view of the routes loaded so far. */
+    fun loadedRoutes(): Map<String, Route> = routes
+
     /** Loads every cached route file into memory (needed once per process by the planner). */
     suspend fun loadAllRoutes() = withContext(Dispatchers.IO) {
         for (h in hats.value) if (routes[h.code] == null) routeDisk.readAny(fname(h.code))?.let { deserialize(h.code, it) }?.let { routes[h.code] = it }
@@ -175,13 +178,16 @@ object Repo {
         quota.value = limiter.used()
         Traffic.init(ctx.filesDir, ctx.assets); Extra.init(ctx.cacheDir); Shapes.init(ctx, scope)
         scope.launch { Traffic.ensureGeometry(); Traffic.refreshIndex(); Traffic.speeds() }
-        scope.launch { Seed.install(ctx); loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() } }
+        scope.launch { Seed.install(ctx); runCatching { com.mmetem55.vardimi.system.Integrity.verifyDb(ctx, false) }; loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() } }
         // saver turned off later (Wi-Fi connected): finish the heavy downloads then
         scope.launch { Net.saver.collect { sv -> if (!sv && hats.value.isNotEmpty()) { prefetchRoutes(); Traffic.ensureGeometry() } } }
     }
 
-    fun refreshAll() { scope.launch { disk.clear(); loadStatic(true); prefetchRoutes() } }
-    fun clearCaches() { mbCache = null; disk.clear(); routeDisk.clear(); routes.clear(); stopLines.clear(); stopLinesVersion.value++ }
+    /** Lists, routes and the stop index are never deleted before their replacement is complete: only derived caches are dropped. */
+    private val CORE = setOf("hat.json", "durak.json", "stoplines.txt")
+    private fun dropDerived() { mbCache = null; disk.list().filter { it !in CORE }.forEach { disk.delete(it) } }
+    fun refreshAll() { scope.launch { dropDerived(); loadStatic(true); prefetchRoutes() } }
+    fun clearCaches() { dropDerived() }
 
     // ---------- static database ----------
     @Volatile private var durakHash = 0
@@ -211,7 +217,7 @@ object Repo {
     private suspend fun fetchCached(name: String, force: Boolean, minItems: Int = 1, load: () -> String): String? {
         if (!force) disk.read(name, WEEK)?.let { return it }
         // a SOAP fault, maintenance page or truncated body must never replace a good file
-        return try { load().takeIf { it.length > 10 && Http.looksJson(it, minItems) }?.also { disk.write(name, it) } ?: disk.readAny(name) }
+        return try { load().takeIf { it.length > 10 && Http.looksJson(it, minItems) }?.also { disk.write(name, it); com.mmetem55.vardimi.system.Integrity.recordDb(disk.file(name)) } ?: disk.readAny(name) }
         catch (e: Exception) { disk.readAny(name) } // offline: stale beats nothing
     }
 
@@ -330,7 +336,14 @@ object Repo {
     }
 
     /** Polite background download of every line's route (3 parallel, small pause) so stop→lines works offline. */
+    private val prefetchLock = kotlinx.coroutines.sync.Mutex()
+    /** Downloads the routes that are missing on disk. */
+    suspend fun fillRoutes() = prefetchRoutes()
     private suspend fun prefetchRoutes() {
+        if (!prefetchLock.tryLock()) return
+        try { prefetchRoutes0() } finally { prefetchLock.unlock() }
+    }
+    private suspend fun prefetchRoutes0() {
         val onDisk = routeDisk.list().toSet()
         val todo = hats.value.filter { fname(it.code) !in onDisk }
         val total = hats.value.size

@@ -1,5 +1,8 @@
 package com.mmetem55.vardimi.ui.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.alpha
@@ -31,10 +34,20 @@ import androidx.compose.ui.unit.sp
 import com.mmetem55.vardimi.ui.theme.LocalDark
 
 /** Tonal card, no elevation, no border (Prytinq SectionCard). */
+/** Tiny spring scale while a control is pressed. */
+@Composable
+fun Modifier.pressScale(src: androidx.compose.foundation.interaction.MutableInteractionSource, to: Float = 0.94f): Modifier {
+    val pressed by src.collectIsPressedAsState()
+    val sc by androidx.compose.animation.core.animateFloatAsState(if (pressed) to else 1f, androidx.compose.animation.core.spring(stiffness = 700f), label = "press")
+    return this.graphicsLayer { scaleX = sc; scaleY = sc }
+}
+
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, extraLarge: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val enter = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { enter.animateTo(1f, androidx.compose.animation.core.tween(260)) }
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().animateContentSize().graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 14.dp.toPx() },
         shape = if (extraLarge) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
@@ -212,8 +225,9 @@ fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selec
 @Composable
 fun MapButton(icon: ImageVector, desc: String?, onClick: () -> Unit, accent: Boolean = false, busy: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        Modifier.size(44.dp).shadow(4.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(if (accent) cs.primary else cs.surface).clickable(onClick = onClick),
+        Modifier.pressScale(src).size(44.dp).shadow(4.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(if (accent) cs.primary else cs.surface).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = if (accent) cs.onPrimary else cs.primary)
@@ -225,8 +239,9 @@ fun MapButton(icon: ImageVector, desc: String?, onClick: () -> Unit, accent: Boo
 @Composable
 fun SmallButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, filled: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        Modifier.height(36.dp).clip(CircleShape).background(if (filled) cs.primary else cs.secondaryContainer).clickable(onClick = onClick).padding(horizontal = 14.dp),
+        Modifier.pressScale(src).height(36.dp).clip(CircleShape).background(if (filled) cs.primary else cs.secondaryContainer).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = if (filled) cs.onPrimary else cs.onSecondaryContainer)

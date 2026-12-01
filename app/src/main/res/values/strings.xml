@@ -29,7 +29,7 @@
     <string name="quota_label">Canlı konum kotası (saatlik)</string>
     <string name="quota_hint">Saatlik sınır 100 istektir. Uygulama 94’te durur.</string>
     <string name="db_title">Veritabanı</string>
-    <string name="db_refresh">Veritabanını yenile</string>
+    <string name="db_refresh">Veritabanını güncelle</string>
     <string name="db_clear">Önbelleği temizle</string>
     <string name="about_title">Hakkında</string>
     <string name="attribution">Veri kaynağı: İstanbul Büyükşehir Belediyesi (İBB) Açık Veri Portalı — data.ibb.gov.tr. Harita: © OpenStreetMap katkıda bulunanlar. Resmî İETT uygulaması değildir.</string>
@@ -64,13 +64,13 @@
     <string name="tile_plan">Nasıl giderim?</string>
     <string name="recent">Son aramalar</string>
     <string name="show_all_short">Tümü</string>
-    <string name="plan_sub">Aktarmasız hatları bul</string>
+    <string name="plan_sub">En iyi güzergahı bul</string>
     <string name="from_where">Nereden</string>
     <string name="to_where">Nereye</string>
     <string name="swap">Yer değiştir</string>
     <string name="plan_loading">Güzergahlar indiriliyor %1$d/%2$d</string>
     <string name="plan_empty">Başlangıç ve varış noktasını seç.</string>
-    <string name="plan_none">Aktarmasız hat bulunamadı. Başka bir durak dene.</string>
+    <string name="plan_none">Bağlantı bulunamadı. Başka bir yer dene.</string>
     <string name="stop_count">durak</string>
     <string name="walk">yürüyüş</string>
     <string name="fav_empty">Henüz favori yok. Hat veya durağın yıldızına dokun.</string>
@@ -143,7 +143,7 @@
     <string name="next_trains">Sonraki trenler</string>
     <string name="no_more_trains">Bu yönde bugün başka sefer görünmüyor.</string>
     <string name="timetable_based">Saatler Metro İstanbul tarifesine göredir.</string>
-    <string name="metrobus_live">Canlı metrobüs (34)</string>
+    <string name="metrobus_live">Canlı metrobüs (34G)</string>
     <string name="last_backup">Son yedekleme isteği: %1$s</string>
     <string name="backup_requested">Yedekleme isteği gönderildi.</string>
     <string name="auto_backup">Haftalık otomatik yedekleme</string>
@@ -198,8 +198,8 @@
         <item>Kahve</item>
         <item>Grafit</item>
     </string-array>
-    <string name="privacy_text"># Gizlilik Politikası ve Aydınlatma Metni\n\nBu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında hazırlanmıştır. Uygulama; hesap, kayıt veya giriş gerektirmez.\n\n# Toplanan veriler\nUygulama geliştirici tarafında kişisel veri toplamaz, sunucuya veri göndermez; reklam, izleme veya analiz aracı içermez.\n\n# Cihazda saklanan veriler\nFavori hat ve duraklar, son aramalar, görünüm ve bildirim tercihleri ile hata kayıtları yalnızca cihazınızda saklanır. Hata kayıtları, siz paylaşmadıkça cihazdan çıkmaz.\n\n# Konum\nKonum izni isteğe bağlıdır. Yakındaki durakları ve konuma göre sıralamayı göstermek için cihazda kullanılır. Şehir verileri ekranında hava durumu için yaklaşık konumunuz (üç ondalık basamak) Open-Meteo hizmetine iletilir; başka hiçbir hizmete konum gönderilmez.\n\n# Üçüncü taraf hizmetler\nUygulama; İBB Açık Veri Portalı, İETT, Metro İstanbul, İSPARK, İBB Trafik ve İBB Hava Kalitesi hizmetlerinden, AFAD deprem servisinden, Open-Meteo hava durumu servisinden ve OpenFreeMap harita karolarından veri alır. Ayarlar’daki güncelleme denetimi yalnızca siz başlattığınızda GitHub’a bağlanır. Bu isteklerde IP adresiniz ve istenen içerik (örneğin hat kodu) ilgili kuruluşa ulaşır; konumunuz yalnızca yukarıda belirtilen hava durumu isteğinde iletilir. Bu kuruluşların kendi gizlilik koşulları geçerlidir.\n\n# Yedekleme\nFavoriler, ayarlar ve tema Android’in kendi yedekleme hizmetine (Google yedeği) dahildir. Yedekleme cihaz ayarlarından kapatılabilir.\n\n# Bildirimler\nFavori hatlardaki yeni duyurular için bildirimler cihazda oluşturulur; izin vermek isteğe bağlıdır.\n\n# Haklarınız\nVerileriniz yalnızca cihazınızdadır. Uygulama verilerini silerek veya uygulamayı kaldırarak tüm verileri silebilirsiniz.\n\n# İletişim\nGeliştirici: mmetem55.</string>
-    <string name="terms_text"># Kullanım Koşulları\n\n# Resmî uygulama değildir\nVardı mı?, İETT, İBB, Metro İstanbul, İSPARK veya başka bir kamu kurumunun resmî uygulaması değildir; bu kuruluşlarla bağlantısı veya onayı yoktur. Adlar ve markalar ilgili sahiplerine aittir.\n\n# Veriler\nVeriler kamuya açık kaynaklardan olduğu gibi alınır. Doğruluk, güncellik ve kesintisiz erişim garanti edilmez. Varış süreleri ve rötar bilgisi tahmindir; sefer saatleri değişebilir.\n\n# Kullanım\nUygulamayı araç kullanırken kullanmayın. Yolculuk kararlarının sorumluluğu kullanıcıya aittir. Kaynak hizmetlere aşırı yük bindirecek kullanım yapılamaz.\n\n# Lisans\nYazılım GNU GPL-3.0-or-later lisansıyla sunulur ve herhangi bir garanti vermez. Uygulamanın kullanımından doğan doğrudan veya dolaylı zararlardan geliştirici sorumlu tutulamaz.\n\n# Kaynak koşulları\nÜçüncü taraf verilerin lisans ve kullanım koşulları geçerlidir: İBB Açık Veri Lisansı, OpenStreetMap (ODbL) ve OpenFreeMap.\n\n# Değişiklikler\nKoşullar güncellenirse uygulama yeni sürümde yeniden onay isteyebilir.</string>
+    <string name="privacy_text"># Gizlilik Politikası ve Aydınlatma Metni\nBu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki aydınlatma yükümlülüğü uyarınca hazırlanmıştır. Son güncelleme: 1 Aralık 2026.\n# Veri sorumlusu\nGeliştirici: mmetem55\n# Kişisel veri toplanıyor mu?\nGeliştirici, kullanıcıya ait hiçbir kişisel veriyi toplamaz, kaydetmez, saklamaz veya kendi sunucusuna aktarmaz. Uygulama hesap, üyelik veya giriş gerektirmez; reklam, izleme ve analiz aracı içermez. Uygulamanın işlevleri için gereken bilgiler yalnızca kullanıcının cihazında işlenir. Üçüncü taraf hizmetlerle kurulan bağlantılar aşağıda açıklanmıştır.\n# Cihazda saklanan bilgiler\nFavori hat ve duraklar, son aramalar, görünüm ve bildirim tercihleri ile hata kayıtları yalnızca kullanıcının cihazında saklanır. Hata kayıtları kullanıcı paylaşmadıkça cihazdan çıkmaz.\n# Konum bilgisi\nKonum izni isteğe bağlıdır ve kullanıcının açık rızasına dayanır. İzin, cihaz ayarlarından dilendiği zaman geri alınabilir. Konum bilgisi; yakın durakların gösterilmesi, mesafeye göre sıralama yapılması ve haritada konum, yön ve hızın gösterilmesi amacıyla yalnızca cihazda işlenir ve hiçbir sunucuya gönderilmez. Tek istisna, Şehir verileri ekranında hava durumunun gösterilebilmesi için yaklaşık konumun, üç ondalık basamağa yuvarlanarak Open-Meteo hizmetine iletilmesidir.\n# Üçüncü taraf hizmetler\nUygulama, hizmetin sunulabilmesi için cihazdan doğrudan şu hizmetlere bağlanır: İBB Açık Veri Portalı, İETT, Metro İstanbul, İSPARK, İBB Trafik ve Hava Kalitesi hizmetleri, AFAD deprem servisi, Open-Meteo, OpenFreeMap harita karoları, dolulukorani.com baraj verileri, Photon yer arama hizmeti ve GitHub. Bu bağlantılarda kullanıcının IP adresi ile istenen içerik, örneğin hat kodu veya aranan yer adı, ilgili hizmet sağlayıcıya ulaşır. Yer arama yalnızca yazılan metni iletir, konumu iletmez. GitHub bağlantısı yalnızca sürüm denetimi yapıldığında veya otomatik güncelleme açıkken yeni sürüm denetlenirken kurulur. Bu hizmet sağlayıcılar kendi gizlilik koşullarına tabi, ayrı veri sorumlularıdır ve bir kısmı yurt dışında bulunur. Geliştirici bu bilgilere erişemez.\n# İşleme amacı ve hukuki sebep\nYukarıda açıklanan bilgiler, hizmetin sunulması amacıyla ve otomatik yollarla cihazda işlenir. Hukuki sebep, Kanun’un 5. maddesinin ikinci fıkrasındaki sözleşmenin ifası ve ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaattir. Konum bilgisi için hukuki sebep açık rızadır.\n# Yedekleme\nFavoriler, ayarlar ve tema, Android işletim sisteminin yedekleme hizmetine dahildir. Yedekleme, cihaz ayarlarından kapatılabilir.\n# Bildirimler\nFavori hatlardaki duyurular ve yeni sürüm bildirimleri cihazda oluşturulur. Bildirim izni isteğe bağlıdır.\n# Saklama süresi\nBilgiler yalnızca kullanıcının cihazında tutulur. Uygulama verileri silindiğinde veya uygulama kaldırıldığında tamamı silinir.\n# Güvenlik\nHizmetlere bağlantılar şifreli kanaldan yapılır. Uygulama güncellemeleri kurulmadan önce özet değeri, paket adı ve imzası doğrulanır. Kurulum her zaman kullanıcı onayıyla yapılır.\n# Haklarınız\nKanun’un 11. maddesi uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz. Geliştirici kişisel veri işlemediğinden bu haklar, cihazdaki verilerin silinmesiyle kullanılır. Başvurular İletişim bölümündeki adrese yapılabilir. Kişisel Verileri Koruma Kurulu’na şikâyet hakkı saklıdır.\n# İletişim\nE-posta: mete.menderes34@gmail.com</string>
+    <string name="terms_text"># Kullanım Koşulları\nBu koşullar, Vardı mı? uygulamasının kullanımına ilişkindir. Uygulamayı kullanan kişi bu koşulları kabul etmiş sayılır. Son güncelleme: 1 Aralık 2026.\n# Geliştirici\nGeliştirici: mmetem55\n# Resmi uygulama değildir\nVardı mı?; İETT, İBB, Metro İstanbul, İSPARK, AFAD veya başka bir kamu kurumunun resmi uygulaması değildir. Bu kuruluşlarla bağlantısı veya onayı yoktur. Ad ve markalar ilgili sahiplerine aittir.\n# Hizmetin niteliği\nUygulama ücretsizdir ve bağımsız bir geliştirici tarafından açık kaynak olarak sunulur. Hizmet olduğu gibi sağlanır; kesintisiz veya hatasız çalışacağı taahhüt edilmez.\n# Veriler\nVeriler kamuya açık kaynaklardan olduğu gibi alınır. Doğruluk, güncellik ve kesintisiz erişim garanti edilmez. Varış süreleri, rötar bilgisi ve trafik durumu tahmindir; sefer saatleri değişebilir. Kaynak hizmetlerde yapılan değişiklik veya kesintilerden geliştirici sorumlu değildir.\n# Kullanıcı yükümlülükleri\nUygulama araç kullanırken kullanılmamalıdır. Yolculuk ve diğer kararların sorumluluğu kullanıcıya aittir. Uygulamanın veya kaynak hizmetlerin işleyişini bozacak, bunlara aşırı yük bindirecek ya da hukuka aykırı biçimde kullanılması yasaktır.\n# Fikri mülkiyet ve lisans\nYazılım, GNU GPL-3.0 veya sonraki sürümleri lisansıyla sunulur. Lisans koşulları geçerlidir. Kaynak koduna uygulamanın GitHub sayfasından erişilebilir.\n# Üçüncü taraf veri kaynakları\nÜçüncü taraf verilerin lisans ve kullanım koşulları geçerlidir. İBB ve İETT verileri İBB Açık Veri Lisansı kapsamındadır. Harita verisi OpenStreetMap katkıcılarına aittir ve ODbL lisansıyla sunulur. Harita karoları OpenFreeMap tarafından sağlanır. Hava durumu verisi Open-Meteo hizmetinden alınır ve CC BY 4.0 lisanslıdır. Baraj doluluk verisi dolulukorani.com hizmetinden alınır ve CC BY 4.0 lisanslıdır; ham ölçümlerin sahibi ilgili su idareleridir. Yer arama Photon hizmetiyle yapılır.\n# Güncellemeler\nUygulama, kullanıcı izin verdiğinde yeni sürümleri indirebilir. Kurulum her zaman kullanıcı onayıyla yapılır. Otomatik indirme ayarlardan kapatılabilir.\n# Sorumluluğun sınırlandırılması\nYürürlükteki mevzuatın izin verdiği ölçüde, uygulamanın kullanımından veya kullanılamamasından doğan doğrudan ya da dolaylı zararlardan geliştirici sorumlu tutulamaz. Kasıt ve ağır kusur hâlleri ile kanunen sorumluluğun sınırlandırılamadığı diğer durumlarda bu sınırlama uygulanmaz.\n# Kişisel verilerin korunması\nKişisel verilerin korunmasına ilişkin esaslar Gizlilik Politikası ve Aydınlatma Metni’nde düzenlenmiştir.\n# Uygulanacak hukuk ve yetki\nBu koşullara Türk hukuku uygulanır. Tüketici mevzuatından doğan yetkili merci ve mahkemelerin yetkisi saklı kalmak üzere, uyuşmazlıklarda İstanbul Mahkemeleri ve İcra Daireleri yetkilidir.\n# Değişiklikler\nKoşullar güncellenebilir. Güncel metin uygulamada ve vardimi.site adresinde yayımlanır. Önemli değişikliklerde uygulama yeniden onay isteyebilir.\n# İletişim\nE-posta: mete.menderes34@gmail.com</string>
     <string name="privacy_title">Gizlilik Politikası</string>
     <string name="terms_title">Kullanım Koşulları</string>
     <string name="consent_title">Hoş geldiniz</string>
@@ -331,4 +331,45 @@
     <string name="upd_err_pkg">Dosya bu uygulamaya ait değil.</string>
     <string name="upd_err_old">Dosya mevcut sürümden yeni değil.</string>
     <string name="upd_err_install">Kurulum tamamlanamadı.</string>
+    <string name="upd_channel">Veri güncellemesi</string>
+    <string name="north_up">Kuzey yukarı</string>
+    <string name="place_search">Yer ara</string>
+    <string name="place_popular">Popüler yerler</string>
+    <string name="place_none">Sonuç bulunamadı.</string>
+    <string name="place_nearest_stop">En yakın durak: %1$s · %2$d m</string>
+    <string name="place_attr">Arama: Photon · © OpenStreetMap katkıcıları</string>
+    <string name="city_dams">Baraj doluluk</string>
+    <string name="dams_week">7 günde %1$s puan</string>
+    <string name="about_contact">İletişim: mete.menderes34@gmail.com</string>
+    <string name="pack_verified">Veri bütünlüğü doğrulandı: %1$s</string>
+    <string name="pack_repaired">Hasarlı veri paketi onarıldı: %1$s</string>
+    <string name="legal_version">Yasal metin sürümü %1$d</string>
+    <string name="src_dams">Baraj doluluk verisi: dolulukorani.com API (api/v1/provinces/istanbul), CC BY 4.0. Ham ölçümleri İSKİ ve ilgili su idareleri yayımlar.</string>
+    <string name="upd_notif_channel">Uygulama güncellemesi</string>
+    <string name="upd_notif_title">Yeni sürüm hazır: %1$s</string>
+    <string name="upd_notif_text">Kurmak için dokunun.</string>
+    <string name="upd_banner_new">Yeni sürüm mevcut: %1$s</string>
+    <string name="upd_banner_ready">Sürüm %1$s kuruluma hazır</string>
+    <string name="upd_banner_sub">İmza ve SHA-256 doğrulaması kurulumdan önce yapılır.</string>
+    <string name="upd_install_now">Şimdi kur</string>
+    <string name="upd_auto">Gece otomatik indir</string>
+    <string name="upd_auto_sub">Wi-Fi bağlıyken 01:00–06:00 arasında yeni sürüm indirilir; kurulum için onayınız istenir.</string>
+    <string name="map_layers">Katmanlar</string>
+    <string name="layer_ferry">İskeleler</string>
+    <string name="layer_failed">Veri yüklenemedi. Bağlantıyı kontrol edin.</string>
+    <string name="db_sub">Hat listesi, durak listesi ve durak sıraları. Veri paketlerinden ayrı güncellenir; haftalık otomatik güncellemede önce veritabanı, sonra veri paketleri güncellenir.</string>
+    <string name="db_verified">Veritabanı bütünlüğü doğrulandı: %1$s</string>
+    <string name="db_repaired">Hasarlı veritabanı dosyası onarıldı: %1$s</string>
+    <string name="layer_bus">Otobüs durakları</string>
+    <string name="layer_air">Hava kalitesi istasyonları</string>
+    <string name="layer_quake">Son depremler</string>
+    <string name="plan_building">Ulaşım ağı hazırlanıyor…</string>
+    <string name="plan_direct">Aktarmasız</string>
+    <string name="plan_transfers">%1$d aktarma</string>
+    <string name="plan_walk_to">%1$s yürü, %2$d dk · %3$s</string>
+    <string name="plan_toward">%1$s yönü</string>
+    <string name="plan_board">Bin: %1$s</string>
+    <string name="plan_alight">İn: %1$s</string>
+    <string name="plan_wait">yaklaşık %1$d dk bekleme</string>
+    <string name="plan_transfer_one">1 aktarma</string>
 </resources>

@@ -27,6 +27,9 @@
 cd site && python3 -m http.server 8090
 ```
 
+## Hukuki sayfalar
+`site/privacy` ve `site/terms` (Türkçe ve `en/` altında İngilizce) uygulamadaki metinlerden üretilir: `python3 tools/build_legal_pages.py`. Metin `app/src/main/res/values*/strings.xml` içinde değiştirilir.
+
 ## Dosyalar
 | Yol | İçerik |
 |---|---|

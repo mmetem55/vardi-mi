@@ -96,14 +96,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbou
                 Text("$quota / ${Repo.limiter.limit}", style = MaterialTheme.typography.titleMedium)
                 Hint(stringResource(R.string.quota_hint))
             }
-            SectionCard(stringResource(R.string.db_title)) {
-                Text(stringResource(R.string.set_db_line, hats.size, db?.size ?: 0, prog.first, prog.second), style = MaterialTheme.typography.bodyLarge)
-                if (prog.second > 0 && prog.first < prog.second) LinearProgressIndicator(progress = { prog.first / prog.second.toFloat() }, Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallButton(stringResource(R.string.db_refresh), { Repo.refreshAll() }, Icons.Filled.Refresh)
-                    SmallButton(stringResource(R.string.db_clear), { Repo.clearCaches() }, Icons.Filled.DeleteSweep)
-                }
-            }
+            DatabaseCard(hats.size, db?.size ?: 0, prog)
             SectionCard(stringResource(R.string.set_logs)) {
                 if (crashes > 0) Text(stringResource(R.string.crash_banner), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 Hint(stringResource(R.string.set_logs_sub))
@@ -114,6 +107,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbou
                 Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.about_version) + " " + appVersion(ctx), style = MaterialTheme.typography.bodyLarge)
                 Hint(stringResource(R.string.about_developer) + ": mmetem55 · GPL-3.0-or-later")
                 Hint(stringResource(R.string.about_not_official))
+                Hint(stringResource(R.string.about_contact))
                 SmallButton(stringResource(R.string.about_more), onAbout, Icons.Filled.Info)
             }
         }
@@ -179,12 +173,16 @@ private fun DataPacksCard() {
     SectionCard(stringResource(R.string.set_packs)) {
         key(tick) {
             Hint(stringResource(R.string.set_packs_sub))
-            listOf("static" to R.string.pack_static, "routes" to R.string.pack_routes, "shapes" to R.string.pack_shapes, "segments" to R.string.pack_segments, "transit" to R.string.pack_minibus, "city" to R.string.pack_city).forEach { (k, label) ->
+            listOf("shapes" to R.string.pack_shapes, "segments" to R.string.pack_segments, "transit" to R.string.pack_minibus, "city" to R.string.pack_city).forEach { (k, label) ->
                 Row { Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(date(k), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
+        key(tick) {
+            val at = com.mmetem55.vardimi.system.Integrity.verifiedAt(ctx)
+            if (at > 0) Hint(stringResource(if (com.mmetem55.vardimi.system.Integrity.lastResult(ctx) == "ok") R.string.pack_verified else R.string.pack_repaired, CrashLog.fmt(at).substringBefore(' ')))
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SmallButton(stringResource(if (running) R.string.pack_updating else R.string.pack_update), { if (!running) scope.launch { com.mmetem55.vardimi.data.Updater.runAll(ctx.applicationContext, true) } }, Icons.Filled.Refresh, filled = !running)
+            SmallButton(stringResource(if (running) R.string.pack_updating else R.string.pack_update), { if (!running) com.mmetem55.vardimi.system.UpdateService.start(ctx.applicationContext, "packs") }, Icons.Filled.Refresh, filled = !running)
             if (running) Hint(step)
         }
     }
@@ -196,7 +194,13 @@ private fun AppUpdateCard() {
     val st by AppUpdate.state.collectAsState()
     SectionCard(stringResource(R.string.upd_title)) {
         Hint(stringResource(R.string.upd_hint))
+        var auto by remember { mutableStateOf(AppUpdate.autoOn(ctx)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(stringResource(R.string.upd_auto), style = MaterialTheme.typography.titleSmall); Hint(stringResource(R.string.upd_auto_sub)) }
+            Switch(auto, { auto = it; AppUpdate.setAuto(ctx, it) })
+        }
         when (val s = st) {
+            is AppUpdate.State.Ready -> Text(stringResource(R.string.upd_banner_ready, s.update.version), style = MaterialTheme.typography.titleMedium)
             is AppUpdate.State.Checking -> Hint(stringResource(R.string.upd_checking))
             is AppUpdate.State.Latest -> Text(stringResource(R.string.upd_latest, s.version), style = MaterialTheme.typography.bodyMedium)
             is AppUpdate.State.Available -> {
@@ -225,6 +229,7 @@ private fun AppUpdateCard() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when (st) {
                 is AppUpdate.State.Available -> SmallButton(stringResource(R.string.upd_install), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
+                is AppUpdate.State.Ready -> SmallButton(stringResource(R.string.upd_install_now), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
                 is AppUpdate.State.NeedPermission -> {
                     SmallButton(stringResource(R.string.upd_open_settings), {
                         ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -234,6 +239,32 @@ private fun AppUpdateCard() {
                 is AppUpdate.State.Checking, is AppUpdate.State.Downloading, is AppUpdate.State.Verifying, is AppUpdate.State.Installing -> {}
                 else -> SmallButton(stringResource(R.string.upd_check), { AppUpdate.check(ctx) }, Icons.Filled.Refresh)
             }
+        }
+    }
+}
+
+@Composable
+private fun DatabaseCard(hats: Int, stops: Int, prog: Pair<Int, Int>) {
+    val ctx = LocalContext.current
+    val running by com.mmetem55.vardimi.data.Updater.dbRunning.collectAsState()
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(running) { tick++ }
+    SectionCard(stringResource(R.string.db_title)) {
+        Text(stringResource(R.string.set_db_line, hats, stops, prog.first, prog.second), style = MaterialTheme.typography.bodyLarge)
+        if (prog.second > 0 && prog.first < prog.second) LinearProgressIndicator(progress = { prog.first / prog.second.toFloat() }, Modifier.fillMaxWidth())
+        Hint(stringResource(R.string.db_sub))
+        key(tick) {
+            val bundled = stringResource(R.string.pack_bundled)
+            listOf("static" to R.string.pack_static, "routes" to R.string.pack_routes).forEach { (k, label) ->
+                val at = com.mmetem55.vardimi.data.Updater.updatedAt(ctx, k)
+                Row { Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium); Text(if (at > 0) CrashLog.fmt(at).substringBefore(' ') else bundled, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            val at = com.mmetem55.vardimi.system.Integrity.dbVerifiedAt(ctx)
+            if (at > 0) Hint(stringResource(if (com.mmetem55.vardimi.system.Integrity.dbResult(ctx) == "ok") R.string.db_verified else R.string.db_repaired, CrashLog.fmt(at).substringBefore(' ')))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmallButton(stringResource(if (running) R.string.pack_updating else R.string.db_refresh), { if (!running) com.mmetem55.vardimi.system.UpdateService.start(ctx.applicationContext, "db") }, Icons.Filled.Refresh, filled = !running)
+            SmallButton(stringResource(R.string.db_clear), { Repo.clearCaches() }, Icons.Filled.DeleteSweep)
         }
     }
 }

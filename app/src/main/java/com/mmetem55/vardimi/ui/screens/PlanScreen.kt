@@ -2,6 +2,15 @@ package com.mmetem55.vardimi.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.Color
+import com.mmetem55.vardimi.data.Planner
+import com.mmetem55.vardimi.ui.components.SmallButton
+import com.mmetem55.vardimi.ui.map.Poi
+import com.mmetem55.vardimi.ui.map.PoiSet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,20 +43,33 @@ import kotlinx.coroutines.withContext
 
 data class Place(val name: String, val lat: Double, val lon: Double)
 
-/** Direct-connection planner: pick two places, get every line that runs from one to the other without a transfer. */
+private fun modeIcon(m: Planner.Mode) = when (m) {
+    Planner.Mode.Bus -> Icons.Filled.DirectionsBus; Planner.Mode.Metrobus -> Icons.Filled.Train; Planner.Mode.Rail -> Icons.Filled.Subway
+    Planner.Mode.Minibus -> Icons.Filled.AirportShuttle; Planner.Mode.Ferry -> Icons.Filled.DirectionsBoat
+}
+private fun modeColor(m: Planner.Mode, primary: Color) = when (m) {
+    Planner.Mode.Bus -> primary; Planner.Mode.Metrobus -> Color(0xFFD32F2F); Planner.Mode.Rail -> Color(0xFF3D6FE0)
+    Planner.Mode.Minibus -> Color(0xFFB26A00); Planner.Mode.Ferry -> Color(0xFF00838F)
+}
+
+/** Journey planner: the native engine (cpp/router.cpp) weighs every connection of every mode, with transfers, and returns the best options. */
 @Composable
-fun PlanScreen(ms: MapState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit) {
+fun PlanScreen(ms: MapState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit = {}, onOpenRail: (Int) -> Unit = {}, onPoi: (PoiSet) -> Unit = {}) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
     var from by remember { mutableStateOf<Place?>(null) }
     var to by remember { mutableStateOf<Place?>(null) }
     var picking by remember { mutableIntStateOf(0) } // 0 none, 1 from, 2 to
     val prog by Repo.routeProgress.collectAsState()
-    var trips by remember { mutableStateOf<List<Repo.Trip>?>(null) }
-    LaunchedEffect(from, to, prog.first / 50) {
+    var plans by remember { mutableStateOf<List<Planner.Itinerary>?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var open by remember { mutableIntStateOf(0) }
+    LaunchedEffect(from, to, prog.first / 100) {
         val f = from; val t = to
-        if (f == null || t == null) { trips = null; return@LaunchedEffect }
-        Repo.loadAllRoutes()
-        trips = withContext(Dispatchers.Default) { Repo.trips(f.lat, f.lon, t.lat, t.lon) }
+        if (f == null || t == null) { plans = null; return@LaunchedEffect }
+        busy = true
+        val ready = Planner.ensure(ctx)
+        plans = if (!ready) emptyList() else withContext(Dispatchers.Default) { Planner.plan(f.name, f.lat, f.lon, t.name, t.lat, t.lon) }
+        open = 0; busy = false
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.tile_plan), stringResource(R.string.plan_sub), Modifier.padding(top = 8.dp), onBack)
@@ -63,32 +85,75 @@ fun PlanScreen(ms: MapState, onBack: () -> Unit, onOpenLine: (String, Int?) -> U
         if (prog.second > 0 && prog.first < prog.second) Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); Hint(stringResource(R.string.plan_loading, prog.first, prog.second))
         }
-        val list = trips
+        val list = plans
         when {
+            busy && list == null -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Hint(stringResource(R.string.plan_building)) }
             list == null -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_empty)) }
             list.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_none)) }
-            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(list, key = { it.hat + it.dir }) { t ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).clickable { onOpenLine(t.hat, t.from.code) }.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Monogram(t.hat, large = false)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(t.from.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("→ ${t.to.name}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Hint("${t.stops} ${stringResource(R.string.stop_count)} · ${stringResource(R.string.walk)} ${fmtDist(t.walkMeters)}")
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("~${t.minutes}", style = MaterialTheme.typography.titleLarge, color = cs.primary)
-                            Hint(stringResource(R.string.min_short))
-                        }
+            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(list, key = { i, it -> i.toString() + it.minutes + it.legs.size }) { i, it ->
+                    ItineraryCard(it, i == 0, open == i, { open = if (open == i) -1 else i }, onOpenLine, onOpenTransit, onOpenRail) {
+                        val pts = ArrayList<Poi>(); val line = ArrayList<Pair<Double, Double>>()
+                        pts += Poi("o", from!!.lat, from!!.lon, from!!.name, null, 0xFF2E7D32.toInt()); line += from!!.lat to from!!.lon
+                        it.legs.forEachIndexed { n, leg -> if (leg is Planner.Ride) { line += leg.path; pts += Poi("b$n", leg.path.first().first, leg.path.first().second, leg.from, leg.pattern.badge, 0xFF3D6FE0.toInt(), kind = "stop"); pts += Poi("a$n", leg.path.last().first, leg.path.last().second, leg.to, leg.pattern.badge, 0xFF3D6FE0.toInt(), kind = "stop") } }
+                        line += to!!.lat to to!!.lon; pts += Poi("d", to!!.lat, to!!.lon, to!!.name, null, 0xFFC62828.toInt())
+                        onPoi(PoiSet(ctx.getString(R.string.tile_plan), pts, line, 0xFF3D6FE0.toInt()))
                     }
                 }
             }
         }
     }
     if (picking != 0) PlacePicker(ms, onDismiss = { picking = 0 }) { p -> if (picking == 1) from = p else to = p; picking = 0 }
+}
+
+@Composable
+private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolean, onToggle: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit, onOpenRail: (Int) -> Unit, onMap: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(if (best) cs.primaryContainer.copy(alpha = .55f) else cs.surfaceContainerLow).clickable(onClick = onToggle).animateContentSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                it.legs.forEachIndexed { n, leg ->
+                    if (n > 0) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = cs.onSurfaceVariant)
+                    when (leg) {
+                        is Planner.Walk -> Row(Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(Icons.Filled.DirectionsWalk, null, Modifier.size(16.dp)); Text("${leg.minutes}", style = MaterialTheme.typography.labelMedium)
+                        }
+                        is Planner.Ride -> Row(Modifier.clip(RoundedCornerShape(50)).background(modeColor(leg.pattern.mode, cs.primary)).padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(modeIcon(leg.pattern.mode), null, Modifier.size(15.dp), tint = Color.White); Text(leg.pattern.badge, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
+                        }
+                    }
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("${it.minutes} ${stringResource(R.string.min_short)}", style = MaterialTheme.typography.titleLarge, color = cs.primary)
+                Hint(when (it.transfers) { 0 -> stringResource(R.string.plan_direct); 1 -> stringResource(R.string.plan_transfer_one); else -> stringResource(R.string.plan_transfers, it.transfers) })
+            }
+        }
+        if (expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                it.legs.forEach { leg ->
+                    when (leg) {
+                        is Planner.Walk -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.DirectionsWalk, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                            Text(stringResource(R.string.plan_walk_to, fmtDist(leg.meters), leg.minutes, leg.to ?: ""), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        is Planner.Ride -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
+                            when (leg.pattern.mode) { Planner.Mode.Bus, Planner.Mode.Metrobus -> onOpenLine(leg.pattern.key, null); Planner.Mode.Rail -> leg.pattern.key.toIntOrNull()?.let(onOpenRail); else -> onOpenTransit(leg.pattern.key) }
+                        }.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                            Icon(modeIcon(leg.pattern.mode), null, Modifier.size(22.dp), tint = modeColor(leg.pattern.mode, cs.primary))
+                            Column(Modifier.weight(1f)) {
+                                Text("${leg.pattern.badge} · ${stringResource(R.string.plan_toward, leg.pattern.head)}", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.plan_board, leg.from), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.plan_alight, leg.to), style = MaterialTheme.typography.bodyMedium)
+                                Hint("${leg.stops} ${stringResource(R.string.stop_count)} · ${leg.minutes} ${stringResource(R.string.min_short)} · " + stringResource(R.string.plan_wait, leg.wait))
+                            }
+                        }
+                    }
+                }
+                SmallButton(stringResource(R.string.show_on_map), onMap, Icons.Filled.Map, filled = true)
+            }
+        }
+    }
 }
 
 @Composable
@@ -104,20 +169,12 @@ internal fun PlaceField(icon: androidx.compose.ui.graphics.vector.ImageVector, v
 @Composable
 internal fun PlacePicker(ms: MapState, onDismiss: () -> Unit, extra: List<Place> = emptyList(), onPick: (Place) -> Unit) {
     val ctx = LocalContext.current
-    val db by Repo.stops.collectAsState()
     var q by remember { mutableStateOf("") }
-    var rows by remember { mutableStateOf<List<Int>>(emptyList()) }
-    LaunchedEffect(db, q) {
-        val d = db ?: return@LaunchedEffect; val k = trLower(q.trim())
-        rows = if (k.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            val seen = HashSet<String>(); val out = ArrayList<Int>()
-            for (i in 0 until d.size) if (trLower(d.names[i]).contains(k) && seen.add(d.names[i] + d.yon[i])) { out += i; if (out.size >= 40) break }
-            out
-        }
-    }
+    val rows by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 2) emptyList() else com.mmetem55.vardimi.data.Places.localAll(ctx, q) }
+    val remote by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 3) emptyList() else { kotlinx.coroutines.delay(450); com.mmetem55.vardimi.data.Places.search(q) } }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SearchField(q, { q = it }, stringResource(R.string.search_stops))
+            SearchField(q, { q = it }, stringResource(R.string.place_search))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (q.isBlank()) item(key = "me") {
                     CompactRow(null, stringResource(R.string.my_location), null, {
@@ -125,7 +182,7 @@ internal fun PlacePicker(ms: MapState, onDismiss: () -> Unit, extra: List<Place>
                     }, trailing = { Icon(Icons.Filled.MyLocation, null, Modifier.padding(end = 12.dp)) })
                 }
                 items(extra.filter { q.length >= 2 && trLower(it.name).contains(trLower(q.trim())) }.take(30), key = { "x" + it.name + it.lat }) { pl -> CompactRow(null, pl.name, null, { onPick(pl) }, stop = true) }
-                items(rows, key = { it }) { i -> val d = db!!; CompactRow(null, d.names[i], stopMeta(d.ilce[i], d.yon[i], d.codes[i]), { onPick(Place(d.names[i], d.lat[i], d.lon[i])) }, stop = true) }
+                itemsIndexed(rows + remote.filter { r -> rows.none { it.name == r.name } }, key = { i, p -> "$i${p.name}${p.lat}" }) { _, p -> CompactRow(null, p.name, p.sub.ifBlank { null }, { onPick(Place(p.name, p.lat, p.lon)) }, stop = p.kind == "stop") }
             }
         }
     }

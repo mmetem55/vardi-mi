@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -74,11 +75,21 @@ fun App() {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ms = remember { MapState() }
     val stack = remember { mutableStateListOf<Page>() }
-    BackHandler(stack.isNotEmpty() || tab != HOME) { if (stack.isNotEmpty()) stack.removeLast() else tab = HOME }
+    var lastDepth by remember { mutableIntStateOf(0) }
+    // where the map was opened from, so Back returns to that page instead of jumping to the home tab
+    var cameFrom by remember { mutableStateOf<Pair<Int, List<Page>>?>(null) }
+    BackHandler(stack.isNotEmpty() || tab != HOME) {
+        val from = cameFrom
+        when {
+            stack.isNotEmpty() -> stack.removeLast()
+            tab == MAP && from != null -> { cameFrom = null; tab = from.first; stack.addAll(from.second) }
+            else -> tab = HOME
+        }
+    }
 
-    fun toMap() { stack.clear(); tab = MAP }
+    fun toMap() { if (!(tab == MAP && stack.isEmpty())) cameFrom = tab to stack.toList(); stack.clear(); tab = MAP }
     fun poi(set: PoiSet) { ms.showPoi(set); stack.clear(); tab = MAP }
-    fun mapAt(lat: Double, lon: Double) { ms.center = org.maplibre.android.geometry.LatLng(lat, lon); toMap() }
+    fun mapAt(lat: Double, lon: Double) { ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(lat, lon); toMap() }
     val pending by com.mmetem55.vardimi.system.Nav.openLine.collectAsState()
     LaunchedEffect(pending) { pending?.let { stack.add(Page.Line(it)); com.mmetem55.vardimi.system.Nav.openLine.value = null } }
     Scaffold(
@@ -89,7 +100,7 @@ fun App() {
                     Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),
                     Triple(R.string.favorites, Icons.Filled.Star, FAV), Triple(R.string.tab_news, Icons.Filled.Campaign, NEWS), Triple(R.string.tab_more, Icons.Filled.Apps, MORE),
                 ).forEach { (label, icon, i) ->
-                    NavigationBarItem(selected = tab == i && stack.isEmpty(), onClick = { tab = i; stack.clear() }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
+                    NavigationBarItem(selected = tab == i && stack.isEmpty(), onClick = { tab = i; stack.clear(); cameFrom = null }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
                 }
             }
         },
@@ -97,16 +108,26 @@ fun App() {
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
             // the map stays composed (keeps position and tiles) and the other screens sit on top of it
             MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) },
-                onPoiAction = { a -> if (a.startsWith("rail:")) a.removePrefix("rail:").toIntOrNull()?.let { stack.add(Page.RailStation(it)) } })
+                onPoiAction = { a -> when {
+                    a.startsWith("rail:") -> a.removePrefix("rail:").toIntOrNull()?.let { stack.add(Page.RailStation(it)) }
+                    a.startsWith("mstop:") -> a.removePrefix("mstop:").toIntOrNull()?.let { stack.add(Page.Stop(it, Repo.metrobusLines().toSet())) }
+                    a.startsWith("stop:") -> a.removePrefix("stop:").toIntOrNull()?.let { stack.add(Page.Stop(it)) }
+                    a.startsWith("tstop:") -> stack.add(Page.TransitStop(a.removePrefix("tstop:")))
+                } })
             val top = stack.lastOrNull()
+            val push = stack.size > lastDepth; SideEffect { lastDepth = stack.size }
             if (top != null || tab != MAP) Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                androidx.compose.animation.AnimatedContent(Pair(top, tab), transitionSpec = {
+                    val dir = if (push) 1 else -1
+                    (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, 60)) + androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(260)) { it / 12 * dir }).togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)))
+                }, label = "page") { (top, tabNow) ->
                 when (top) {
                     is Page.Line -> LineScreen(top.code, top.stop, onBack = { stack.removeLast() }, onOpenStop = { stack.add(Page.Stop(it)) },
                         onShowMap = { dir, door, v -> ms.showLine(top.code, dir, door, v); toMap() }, onSwitch = { stack.removeLast(); stack.add(Page.Line(it, top.stop)) })
-                    is Page.Stop -> StopScreen(top.code, top.only, onBack = { stack.removeLast() }, onOpenLine = { stack.add(Page.Line(it, top.code)) }, onOpenStop = { stack.removeLast(); stack.add(Page.Stop(it, top.only)) }, onShowMap = { db, i -> ms.poi = null; ms.center = org.maplibre.android.geometry.LatLng(db.lat[i], db.lon[i]); toMap() })
+                    is Page.Stop -> StopScreen(top.code, top.only, onBack = { stack.removeLast() }, onOpenLine = { stack.add(Page.Line(it, top.code)) }, onOpenStop = { stack.removeLast(); stack.add(Page.Stop(it, top.only)) }, onShowMap = { db, i -> ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(db.lat[i], db.lon[i]); toMap() })
                     Page.Lines -> LinesScreen(onOpen = { stack.add(Page.Line(it)) }, onBack = { stack.removeLast() })
                     Page.Stops -> StopsScreen(ms, onOpen = { stack.add(Page.Stop(it)) }, onBack = { stack.removeLast() })
-                    Page.Plan -> PlanScreen(ms, onBack = { stack.removeLast() }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) })
+                    Page.Plan -> PlanScreen(ms, onBack = { stack.removeLast() }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)
                     Page.Settings -> SettingsScreen(onBack = { stack.removeLast() }, onLogs = { stack.add(Page.Logs) }, onAbout = { stack.add(Page.About) })
                     Page.Logs -> LogsScreen { stack.removeLast() }
                     Page.About -> AboutScreen { stack.removeLast() }
@@ -119,15 +140,16 @@ fun App() {
                     is Page.RailStation -> RailStationScreen(top.id, { stack.removeLast() }, ::poi)
                     Page.Park -> ParkScreen(ms, { stack.removeLast() }, ::poi)
                     Page.Garage -> GarageScreen(ms, { stack.removeLast() }, ::poi)
-                    Page.Metrobus -> MetrobusScreen(ms, { stack.removeLast() }, { c -> stack.add(Page.Stop(c, Repo.metrobusLines().toSet())) }, { ms.showLine("34"); toMap() })
-                    null -> when (tab) {
+                    Page.Metrobus -> MetrobusScreen(ms, { stack.removeLast() }, { c -> stack.add(Page.Stop(c, Repo.metrobusLines().toSet())) }, { ms.showLine("34G"); toMap() })
+                    null -> when (tabNow) {
                         HOME -> HomeScreen(ms, onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onPlan = { stack.add(Page.Plan) },
-                            onLines = { stack.add(Page.Lines) }, onStops = { stack.add(Page.Stops) }, onTraffic = { ms.traffic = true; toMap() }, onNews = { tab = NEWS },
+                            onLines = { stack.add(Page.Lines) }, onStops = { stack.add(Page.Stops) }, onTraffic = { ms.reset(); ms.traffic = true; toMap() }, onNews = { tab = NEWS },
                             onMetrobus = { stack.add(Page.Metrobus) }, onRail = { stack.add(Page.Rail) }, onMinibus = { stack.add(Page.TransitHome("b")) }, onFerry = { stack.add(Page.TransitHome("f")) }, onPark = { stack.add(Page.Park) }, onCity = { stack.add(Page.City) })
                         FAV -> FavoritesScreen(onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onRailLine = { stack.add(Page.RailLine(it)) }, onRailStation = { stack.add(Page.RailStation(it)) }, onMinibusLine = { stack.add(Page.TransitLine(it)) }, onMinibusStop = { stack.add(Page.TransitStop(it)) })
                         NEWS -> NewsScreen(onOpen = { stack.add(Page.Line(it)) })
-                        MORE -> MoreScreen({ ms.clear(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Settings) })
+                        MORE -> MoreScreen({ ms.reset(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Settings) })
                     }
+                }
                 }
             }
         }

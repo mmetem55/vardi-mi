@@ -62,4 +62,18 @@ object City {
         val p = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = utc }
         List(a.length()) { i -> val o = a.getJSONObject(i); Quake(o.optString("eventID"), o.optString("magnitude").toDoubleOrNull() ?: 0.0, o.optString("location"), p.parse(o.optString("date").take(19))?.time ?: 0L, o.optString("depth").toDoubleOrNull() ?: 0.0, o.optString("latitude").toDoubleOrNull() ?: 0.0, o.optString("longitude").toDoubleOrNull() ?: 0.0) }
     }
+
+    // ---- reservoirs (dolulukorani.com, CC BY 4.0: compiled from the water authorities' official figures)
+    class Dam(val name: String, val fill: Double, val capacity: String, val volume: String)
+    class Dams(val fill: Double, val delta7d: Double?, val measuredAt: Long, val dams: List<Dam>)
+    const val DAMS_ATTRIBUTION = "Kaynak: dolulukorani.com API · CC BY 4.0"
+    /** Istanbul's reservoirs; the source refreshes twice a day, so a 30 minute cache is plenty. */
+    suspend fun dams(force: Boolean = false): Dams? = cached("dams", 30 * 60_000L, force) {
+        val o = JSONObject(Http.get("https://www.dolulukorani.com/api/v1/provinces/istanbul", 30_000))
+        val a = o.getJSONArray("dams")
+        val list = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("hasData") && !it.isNull("fillRate") }
+            .map { Dam(it.optString("name"), it.optDouble("fillRate"), it.optString("capacity"), it.optString("currentVolume")) }.sortedByDescending { it.fill }
+        val t = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(o.optString("measuredAt").take(19))!!.time }.getOrDefault(0L)
+        if (list.isEmpty() || o.isNull("fillRate")) null else Dams(o.optDouble("fillRate"), if (o.isNull("delta7d")) null else o.optDouble("delta7d"), t, list)
+    }
 }

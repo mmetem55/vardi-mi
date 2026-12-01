@@ -41,5 +41,8 @@ Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
 ## Belgeler
 [Mimari](docs/ARCHITECTURE.md) · [Veri paketleri](docs/DATA.md) · [Bakım](docs/MAINTENANCE.md) · [Veri kaynakları](docs/API.md) · [Web sitesi](docs/SITE.md) · [Katkı](CONTRIBUTING.md) · [Güvenlik](SECURITY.md) · [Sürüm notları](CHANGELOG.md)
 
+## İletişim
+mete.menderes34@gmail.com
+
 ## Lisans
 GNU GPL-3.0-or-later, bkz. [LICENSE](LICENSE). Veri kaynaklarının kendi lisansları geçerlidir: İBB Açık Veri Lisansı, OpenStreetMap ODbL, Open-Meteo CC BY 4.0.

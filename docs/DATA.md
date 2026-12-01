@@ -15,6 +15,11 @@ Dizin: `app/src/main/assets`.
 ## Çalışma zamanı kopyaları
 Paketlerin güncel kopyaları `filesDir` altında tutulur ve gömülü kopyanın yerine kullanılır: `shapes.bin`, `transit.json`, `segments.bin`. `static/` ve `routes/` klasörleri `seed.zip` ile açılır.
 
+## Bütünlük
+- İndirmeler `.part` dosyasına yazılır ve kesilirse HTTP Range ile kaldığı yerden sürer. Dosya, sunucunun bildirdiği uzunluğa ve veri portalındaki boyut bilgisine uyduğunda yerine konur.
+- Kurulan her paketin boyutu ve SHA-256 özeti kaydedilir. Uygulama her güncelleme çalışmasında paketleri denetler, haftada bir özeti yeniden hesaplar. Hasarlı paket silinir ve gömülü kopya kullanılır.
+- Liste ve güzergah dosyaları, yenisi tam inmeden eskisinin yerine geçmez. Elle güncelleme ön plan hizmetinde çalışır, ekran kapanınca durmaz; arka plan işi tamamlanmazsa yeniden planlanır.
+
 ## Güncelleme
 `Updater`, Wi-Fi veya sınırsız ağda ve veri tasarrufu kapalıyken çalışır; haftada bir `UpdateJob` ile ya da Ayarlar'dan elle başlatılır. Düşük öncelikli tek iş parçacığında yürür. Kısmen inen paket çalışan kopyanın yerine geçmez.
 
@@ -32,3 +37,6 @@ Servis ve uç nokta listesi [API.md](API.md) belgesindedir. Ana veri setleri `da
 - GTFS tarifeleri İBB'nin son yayınına bağlıdır; takvim kayıtları eski olabilir ve uygulamada uyarı gösterilir.
 - Metro İstanbul canlı tren konumu yayımlamaz; yalnızca tarife kullanılır.
 - Baraj doluluk veri seti güncel olmadığından kullanılmaz.
+
+## Veritabanı ve veri paketleri
+Veritabanı hat listesi, durak listesi ve durak sıralarından oluşur; veri paketleri güzergah çizgileri, minibüs tarifeleri, trafik yolları ve şehir verisidir. İkisi Ayarlar'da ayrı düğmelerle güncellenir. Haftalık otomatik güncellemede ve veri değişiminde önce veritabanı, sonra veri paketleri güncellenir. Her iki grupta da dosyalar boyut ve SHA-256 kayıtlarıyla doğrulanır; hasarlı dosya silinir ve yeniden indirilir ya da uygulamayla gelen kopya kullanılır.

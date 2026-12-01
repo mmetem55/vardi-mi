@@ -1,12 +1,13 @@
 package com.mmetem55.vardimi.data
 
 import java.io.File
+import kotlinx.coroutines.ensureActive
 import java.net.HttpURLConnection
 import java.net.URL
 
 object Http {
     private const val NS = "http://tempuri.org/"
-    const val UA = "VardiMi/0.2.7 (open-source Android; github.com/mmetem55/vardi-mi)"
+    const val UA = "VardiMi/0.2.8 (open-source Android; github.com/mmetem55/vardi-mi)"
     /** Cheap sanity check before a response is cached: well-formed JSON with at least [min] top-level items. */
     fun looksJson(s: String, min: Int = 1): Boolean = runCatching {
         when (val v = org.json.JSONTokener(s.trim()).nextValue()) { is org.json.JSONArray -> v.length() >= min; is org.json.JSONObject -> v.length() >= min; else -> false }
@@ -34,6 +35,46 @@ object Http {
         } finally { c.disconnect() }
     }
 
+    /**
+     * Resumable download: bytes go to `<dest>.part`, a retry continues where the last one stopped (HTTP Range).
+     * The file is renamed to [dest] only when its length matches the server's Content-Length and, if given, the catalogue size [expected].
+     */
+    suspend fun fetchFile(url: String, dest: File, expected: Long = 0L, timeoutMs: Int = 60_000): Boolean {
+        val part = File(dest.path + ".part"); dest.parentFile?.mkdirs()
+        for (attempt in 0 until 4) {
+            try {
+                var have = if (part.exists()) part.length() else 0L
+                val c = URL(url).openConnection() as HttpURLConnection
+                try {
+                    c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
+                    c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept-Encoding", "identity")
+                    if (have > 0) c.setRequestProperty("Range", "bytes=$have-")
+                    val code = c.responseCode
+                    var total = -1L
+                    if (code == 416 && have > 0) total = have // the partial file already holds everything
+                    else {
+                        if (code != 200 && code != 206) throw java.io.IOException("HTTP $code")
+                        val resumed = code == 206 && have > 0
+                        if (!resumed) have = 0
+                        val len = c.contentLengthLong; if (len >= 0) total = have + len
+                        java.io.FileOutputStream(part, resumed).use { o -> c.inputStream.use { i ->
+                            val buf = ByteArray(1 shl 16); var n = 0L
+                            while (true) { val r = i.read(buf); if (r < 0) break; o.write(buf, 0, r); n += r; if (n and 0xFFFFF == 0L) kotlin.coroutines.coroutineContext.ensureActive() }
+                        } }
+                    }
+                    val size = part.length()
+                    if (total >= 0 && size != total) throw java.io.IOException("truncated $size/$total")
+                    if (expected > 0 && size < expected) throw java.io.IOException("shorter than the catalogue: $size/$expected")
+                    if (expected > 0 && size != expected) android.util.Log.w("VardiHttp", "size differs from the catalogue: $size vs $expected")
+                    dest.delete()
+                    if (part.renameTo(dest)) return true
+                    throw java.io.IOException("rename failed")
+                } finally { c.disconnect() }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: java.io.IOException) { android.util.Log.w("VardiHttp", "attempt ${attempt + 1} failed: $e"); kotlinx.coroutines.delay(1500L * (attempt + 1)) }
+        }
+        return false
+    }
     /** POST a JSON body, return the response text. */
     fun postJson(url: String, json: String, timeoutMs: Int = 20_000): String {
         val c = URL(url).openConnection() as HttpURLConnection
@@ -94,5 +135,6 @@ class DiskCache(private val dir: File) {
     fun write(name: String, text: String) { val t = File(dir, "$name.tmp"); t.writeText(text); t.renameTo(f(name)) }
     fun list(): List<String> = dir.list()?.filter { !it.endsWith(".tmp") } ?: emptyList()
     fun delete(name: String) { f(name).delete() }
+    fun file(name: String): File = f(name)
     fun clear() { dir.listFiles()?.forEach { it.delete() } }
 }

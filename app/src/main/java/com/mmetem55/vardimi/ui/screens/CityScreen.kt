@@ -58,14 +58,15 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
     var weather by remember { mutableStateOf<City.Weather?>(null) }
     var air by remember { mutableStateOf<List<City.Air>?>(null) }
     var quakes by remember { mutableStateOf<List<City.Quake>?>(null) }
+    var dams by remember { mutableStateOf<City.Dams?>(null) }
     var busy by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     suspend fun load(force: Boolean) {
         busy = true
         coroutineScope {
-            val w = async { City.weather(lat, lon, force) }; val a = async { City.air(lat, lon, force) }; val q = async { City.quakes(force) }
-            weather = w.await(); air = a.await(); quakes = q.await()
+            val w = async { City.weather(lat, lon, force) }; val a = async { City.air(lat, lon, force) }; val q = async { City.quakes(force) }; val d = async { City.dams(force) }
+            weather = w.await(); air = a.await(); quakes = q.await(); dams = d.await()
         }
-        failed = weather == null && air == null && quakes == null; busy = false
+        failed = weather == null && air == null && quakes == null && dams == null; busy = false
     }
     LaunchedEffect(lat.toFloat(), lon.toFloat()) { load(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -128,6 +129,25 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                             Hint((if (ago < 60) stringResource(R.string.ago_min, ago) else if (ago < 1440) stringResource(R.string.ago_hour, ago / 60) else stringResource(R.string.ago_day, ago / 1440)) + " · " + stringResource(R.string.quake_depth, e.depth.toInt()) + " · " + stringResource(R.string.quake_dist, km))
                         }
                     }
+                }
+            }
+            // ---- reservoirs
+            SectionCard(stringResource(R.string.city_dams)) {
+                val d = dams
+                if (d == null) Hint(if (busy) "…" else "—") else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("%" + "%.1f".format(Locale.US, d.fill), style = MaterialTheme.typography.displaySmall)
+                        d.delta7d?.let { Hint(stringResource(R.string.dams_week, (if (it >= 0) "+" else "") + "%.1f".format(Locale.US, it))) }
+                    }
+                    LinearProgressIndicator(progress = { (d.fill / 100.0).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)))
+                    d.dams.forEach { m ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) { Text(m.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis); Text("%" + "%.1f".format(Locale.US, m.fill), style = MaterialTheme.typography.titleSmall) }
+                            LinearProgressIndicator(progress = { (m.fill / 100.0).toFloat().coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = if (m.fill < 30) Color(0xFFE53935) else if (m.fill < 50) Color(0xFFF08A00) else cs.primary)
+                            Hint(m.volume + " / " + m.capacity)
+                        }
+                    }
+                    Hint(City.DAMS_ATTRIBUTION)
                 }
             }
             Hint(stringResource(R.string.city_sources))

@@ -1,6 +1,9 @@
 package com.mmetem55.vardimi.ui.map
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
@@ -37,18 +40,22 @@ fun MiniMap(route: Route?, dir: String, vehicles: List<Vehicle>, modifier: Modif
         style = null
         m.setStyle(Style.Builder().fromUri(if (dark) MapKit.STYLE_DARK else MapKit.STYLE_LIGHT)) { st -> MapKit.install(ctx, st, colors, density, mini = true); style = st }
     }
+    // the map view is transparent until style and route are in place, so no blank white frame shows while it is built
+    var shown by remember { mutableStateOf(false) }
+    val alpha by androidx.compose.animation.core.animateFloatAsState(if (shown && style != null) 1f else 0f, androidx.compose.animation.core.tween(220), label = "mini")
     val shapesReady by Shapes.ready.collectAsState()
     LaunchedEffect(style, route, dir, variant, shapesReady) {
         val (l, s) = MapKit.routeJson(route, dir, variant)
         style?.src("route")?.setGeoJson(l); style?.src("rstops")?.setGeoJson(s)
-        val pts = MapKit.routePoints(route, dir, variant) ?: return@LaunchedEffect
+        val pts = MapKit.routePoints(route, dir, variant) ?: run { if (style != null) shown = true; return@LaunchedEffect }
         if (pts.size > 1) map?.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (28 * density).toInt()))
+        shown = true
     }
     LaunchedEffect(style, vehicles) {
         style?.src("veh")?.setGeoJson(MapKit.fc(vehicles.joinToString(",") { MapKit.vehicleFeature(it, it.lat, it.lon, true, false) }))
     }
-    Box(modifier) {
-        AndroidView({ mv }, Modifier.fillMaxSize())
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        AndroidView({ mv }, Modifier.fillMaxSize().alpha(alpha))
         Box(Modifier.fillMaxSize().clickable(onClick = onClick))
     }
 }

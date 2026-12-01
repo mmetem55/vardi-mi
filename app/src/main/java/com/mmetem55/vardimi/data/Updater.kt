@@ -3,6 +3,7 @@ package com.mmetem55.vardimi.data
 import android.content.Context
 import android.util.JsonReader
 import android.util.JsonToken
+import com.mmetem55.vardimi.system.Integrity
 import com.mmetem55.vardimi.system.S
 import com.mmetem55.vardimi.ui.map.src
 import java.io.*
@@ -24,9 +25,13 @@ object Updater {
 
     /** One low-priority thread: weekly updates never compete with the UI for CPU. */
     private val bg = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() } }.asCoroutineDispatcher()
+    /** The database (line list, stop list, routes) and the data packs (geometry, timetables, city data) update separately. */
+    val dbRunning = MutableStateFlow(false)
+    val dbStep = MutableStateFlow("")
     val running = MutableStateFlow(false)
     val step = MutableStateFlow("")
-    private val lock = Mutex()
+    private val dbLock = Mutex()
+    private val packLock = Mutex()
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
     fun lastCheck(ctx: Context) = prefs(ctx).getLong("check", 0L)
     fun updatedAt(ctx: Context, key: String) = prefs(ctx).getLong("${key}_at", 0L)
@@ -34,28 +39,59 @@ object Updater {
     /** Opportunistic start-up check: only on Wi-Fi / unmetered, at most weekly. */
     suspend fun maybeRun(ctx: Context) { if (!Net.isSaver && System.currentTimeMillis() - lastCheck(ctx) > 7 * DAY) runAll(ctx, false) }
 
-    suspend fun runAll(ctx: Context, force: Boolean) = withContext(bg) {
-        if (!lock.tryLock()) return@withContext
-        running.value = true
-        try {
-            if (Net.isSaver && !force) return@withContext
-            for ((k, f) in listOf<Pair<String, suspend () -> Unit>>(
-                "static" to { updateStamped(ctx, "static", 7, force) { Repo.refreshStatic() } },
-                "city" to { updateStamped(ctx, "city", 7, force) { Extra.refreshAll() } },
-                "routes" to { val n = Repo.refreshRoutes(force); if (n > 0) prefs(ctx).edit().putLong("routes_at", System.currentTimeMillis()).apply() },
-                "transit" to { updateMinibus(ctx, force) }, "segments" to { updateSegments(ctx, force) }, "shapes" to { updateShapes(ctx, force) })) {
-                step.value = k
-                val t0 = System.currentTimeMillis()
-                try { f(); android.util.Log.i("VardiUpdate", "$k done in ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { android.util.Log.w("VardiUpdate", "$k failed: $e") }
-            }
-            prefs(ctx).edit().putLong("check", System.currentTimeMillis()).apply()
-        } finally { step.value = ""; running.value = false; lock.unlock() }
+    /** Weekly or on a data change: the database first, then the data packs. Returns true when nothing failed, so a job can ask to be retried. */
+    suspend fun runAll(ctx: Context, force: Boolean): Boolean {
+        val db = runDatabase(ctx, force)
+        val packs = runPacks(ctx, force)
+        val ok = db && packs
+        if (ok) prefs(ctx).edit().putLong("check", System.currentTimeMillis()).apply()
+        return ok
     }
 
-    private class Pkg(val modified: String, val urls: Map<String, String>)
+    private suspend fun runSteps(ctx: Context, state: MutableStateFlow<String>, steps: List<Pair<String, suspend () -> Unit>>): Boolean {
+        var failed = false
+        for ((k, f) in steps) {
+            state.value = k
+            val t0 = System.currentTimeMillis()
+            try { f(); android.util.Log.i("VardiUpdate", "$k done in ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { failed = true; android.util.Log.w("VardiUpdate", "$k failed: $e") }
+        }
+        return !failed
+    }
+
+    /** Database: line list, stop list and route files. Checked against size and SHA-256 records before and after. */
+    suspend fun runDatabase(ctx: Context, force: Boolean): Boolean = withContext(bg) {
+        if (!dbLock.tryLock()) return@withContext true
+        dbRunning.value = true
+        try {
+            if (Net.isSaver && !force) return@withContext true
+            val bad = Integrity.verifyDb(ctx, deep = force || System.currentTimeMillis() - Integrity.dbVerifiedAt(ctx) > 7 * DAY)
+            val f = force || bad.isNotEmpty()
+            val ok = runSteps(ctx, dbStep, listOf(
+                "static" to { updateStamped(ctx, "static", 7, f) { Repo.refreshStatic() } },
+                "routes" to { val n = Repo.refreshRoutes(bad.isNotEmpty()); Repo.fillRoutes(); if (n > 0 || force) prefs(ctx).edit().putLong("routes_at", System.currentTimeMillis()).apply() }))
+            Integrity.recordDb(ctx)
+            ok
+        } finally { dbStep.value = ""; dbRunning.value = false; dbLock.unlock() }
+    }
+
+    /** Data packs: route geometry, minibus timetables, traffic road segments, city data. */
+    suspend fun runPacks(ctx: Context, force: Boolean): Boolean = withContext(bg) {
+        if (!packLock.tryLock()) return@withContext true
+        running.value = true
+        try {
+            if (Net.isSaver && !force) return@withContext true
+            Integrity.verify(ctx, deep = force || System.currentTimeMillis() - Integrity.verifiedAt(ctx) > 7 * DAY)
+            runSteps(ctx, step, listOf(
+                "city" to { updateStamped(ctx, "city", 7, force) { Extra.refreshAll() } },
+                "transit" to { updateMinibus(ctx, force) }, "segments" to { updateSegments(ctx, force) }, "shapes" to { updateShapes(ctx, force) }))
+        } finally { step.value = ""; running.value = false; packLock.unlock() }
+    }
+
+    private class Pkg(val modified: String, val urls: Map<String, String>, val sizes: Map<String, Long>)
     private fun pkg(id: String): Pkg? = runCatching {
         val r = JSONObject(Http.get(CKAN + id)).getJSONObject("result"); val ra = r.getJSONArray("resources")
-        Pkg(r.optString("metadata_modified"), (0 until ra.length()).associate { i -> ra.getJSONObject(i).getString("url").substringAfterLast('/') to ra.getJSONObject(i).getString("url") })
+        Pkg(r.optString("metadata_modified"), (0 until ra.length()).associate { i -> ra.getJSONObject(i).getString("url").substringAfterLast('/') to ra.getJSONObject(i).getString("url") },
+            (0 until ra.length()).associate { i -> ra.getJSONObject(i).getString("url") to ra.getJSONObject(i).optLong("size", 0L) })
     }.getOrNull()
 
     private suspend fun updateStamped(ctx: Context, key: String, days: Int, force: Boolean, block: suspend () -> Unit) {
@@ -71,7 +107,7 @@ object Updater {
     private suspend fun updateSegments(ctx: Context, force: Boolean) {
         val p = prefs(ctx)
         if (!force && System.currentTimeMillis() - p.getLong("segments_base", System.currentTimeMillis().also { p.edit().putLong("segments_base", it).apply() }) < 60 * DAY) return
-        if (Traffic.refreshGeometry()) p.edit().putLong("segments_at", System.currentTimeMillis()).putLong("segments_base", System.currentTimeMillis()).apply()
+        if (Traffic.refreshGeometry()) { Integrity.record(ctx, File(ctx.filesDir, "segments.bin")); p.edit().putLong("segments_at", System.currentTimeMillis()).putLong("segments_base", System.currentTimeMillis()).apply() }
     }
 
     // ---------------------------------------------------------------- route geometry (İETT Hat Güzergahları, streamed, ~245 MB on the wire)
@@ -80,11 +116,13 @@ object Updater {
         val known = p.getString("shapes_mod", BUNDLED["shapes"])
         if (!force && pk.modified == known) return
         val url = pk.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return
-        val tmp = File(ctx.cacheDir, "shapes.geojson"); val out = File(ctx.filesDir, "shapes.bin")
+        val tmp = File(ctx.filesDir, "dl/shapes.geojson"); val out = File(ctx.filesDir, "shapes.bin")
+        // the download survives an interruption (Range resume); the converted file replaces the old one only when it is complete
+        if (!Http.fetchFile(url, tmp, pk.sizes[url] ?: 0L, 120_000)) throw IOException("shapes download incomplete")
         try {
-            Http.download(url, tmp, 600_000)
             val n = convertShapes(tmp, File(ctx.filesDir, "shapes.tmp"))
-            if (n > 1000 && File(ctx.filesDir, "shapes.tmp").renameTo(out)) { p.edit().putString("shapes_mod", pk.modified).putLong("shapes_at", System.currentTimeMillis()).apply(); Shapes.load(ctx) }
+            if (n > 1000 && File(ctx.filesDir, "shapes.tmp").renameTo(out)) { Integrity.record(ctx, out); p.edit().putString("shapes_mod", pk.modified).putLong("shapes_at", System.currentTimeMillis()).apply(); Shapes.load(ctx) }
+            else throw IOException("shapes conversion produced $n routes")
         } finally { tmp.delete(); File(ctx.filesDir, "shapes.tmp").delete() }
     }
 
@@ -170,17 +208,21 @@ object Updater {
     private suspend fun updateMinibus(ctx: Context, force: Boolean) {
         val p = prefs(ctx); val g = pkg("public-transport-gtfs-data") ?: return; val l = pkg("minibus-hatlari-verisi") ?: return
         val stamp = g.modified + "|" + l.modified + "|f2"
-        if (!force && stamp == p.getString("transit_mod", BUNDLED["minibus"])) return
-        val dir = File(ctx.cacheDir, "gtfs").apply { mkdirs() }
+        if (!force && stamp == p.getString("transit_mod", BUNDLED["transit"])) return
+        val dir = File(ctx.filesDir, "dl/gtfs").apply { mkdirs() }
+        var done = false
         try {
-            for (n in listOf("routes", "trips", "calendar", "frequencies", "stop_times", "stops", "shapes")) Http.download(g.urls["$n.csv"] ?: return, File(dir, "$n.csv"))
-            Http.download(l.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return, File(dir, "lines.geojson"))
-            val json = buildMinibus(dir) ?: return
+            for (n in listOf("routes", "trips", "calendar", "frequencies", "stop_times", "stops", "shapes")) { val u = g.urls["$n.csv"] ?: return; if (!Http.fetchFile(u, File(dir, "$n.csv"), g.sizes[u] ?: 0L)) throw IOException("$n.csv incomplete") }
+            val lu = l.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return
+            if (!Http.fetchFile(lu, File(dir, "lines.geojson"), l.sizes[lu] ?: 0L)) throw IOException("lines.geojson incomplete")
+            val json = buildMinibus(dir) ?: throw IOException("minibus data rejected")
             val tmp = File(ctx.filesDir, "minibus.tmp"); tmp.writeText(json)
-            if (!tmp.renameTo(File(ctx.filesDir, "transit.json"))) return
+            val out = File(ctx.filesDir, "transit.json")
+            if (!tmp.renameTo(out)) throw IOException("rename failed")
+            Integrity.record(ctx, out)
             p.edit().putString("transit_mod", stamp).putLong("transit_at", System.currentTimeMillis()).apply()
-            Transit.reload(ctx)
-        } finally { dir.deleteRecursively() }
+            Transit.reload(ctx); done = true
+        } finally { if (done) dir.deleteRecursively() }
     }
 
     private fun csvRows(f: File, each: (Map<String, Int>, List<String>) -> Unit) {

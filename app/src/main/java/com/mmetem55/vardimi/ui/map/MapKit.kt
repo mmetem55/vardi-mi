@@ -32,6 +32,10 @@ object MapKit {
     class Colors(val primary: Int, val onPrimary: Int, val surface: Int, val tertiary: Int, val onTertiary: Int, val dark: Boolean)
 
     fun pt(lat: Double, lon: Double, props: String) = "{\"type\":\"Feature\",\"properties\":{$props},\"geometry\":{\"type\":\"Point\",\"coordinates\":[$lon,$lat]}}"
+    /** GeoJSON for the user marker: [acc] metres, [bearing] degrees (NaN = no heading). */
+    fun userPoint(lat: Double, lon: Double, acc: Float, bearing: Float): String =
+        fc(pt(lat, lon, "\"m\":${acc.coerceIn(3f, 300f)},\"h\":${if (bearing.isNaN()) 0 else 1},\"b\":${if (bearing.isNaN()) 0 else bearing}"))
+
     fun fc(items: String) = "{\"type\":\"FeatureCollection\",\"features\":[$items]}"
     fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 
@@ -124,6 +128,13 @@ object MapKit {
         c.drawPath(Path().apply { moveTo(s * .30f, s * .22f); lineTo(s * .72f, s * .5f); lineTo(s * .30f, s * .78f) }, p); return bmp
     }
 
+    /** Soft viewing cone for the heading of the user's own marker; the tip is at the centre. */
+    private fun coneBitmap(dp: Float): Bitmap {
+        val s = (120 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp); val h = s / 2f
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(h, h, h, intArrayOf(0x881A73E8.toInt(), 0x001A73E8), floatArrayOf(0.1f, 1f), android.graphics.Shader.TileMode.CLAMP) }
+        c.drawPath(Path().apply { moveTo(h, h); arcTo(RectF(0f, 0f, s.toFloat(), s.toFloat()), -125f, 70f); close() }, p); return bmp
+    }
+
     private fun wedgeBitmap(color: Int, dp: Float): Bitmap {
         val s = (60 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
         val path = Path().apply { moveTo(s / 2f, 1.5f * dp); lineTo(s / 2f + 7 * dp, 13 * dp); lineTo(s / 2f - 7 * dp, 13 * dp); close() }
@@ -148,8 +159,9 @@ object MapKit {
         st.addImage("bus-sel", busBitmap(ctx, c.tertiary, c.onTertiary, c.surface, density))
         st.addImage("wedge", wedgeBitmap(c.primary, density))
         st.addImage("arrow", arrowBitmap(c.onPrimary, density))
+        st.addImage("user-cone", coneBitmap(density))
         val empty = fc("")
-        listOf("traffic", "route", "stops", "rstops", "veh", "user", "poi-line", "poi-pt").forEach { st.addSource(GeoJsonSource("$it-src", empty)) }
+        listOf("traffic", "route", "stops", "rstops", "veh", "user", "poi-line", "poi-pt", "place").forEach { st.addSource(GeoJsonSource("$it-src", empty)) }
         fun width(a: Float, b: Float, c: Float) = lineWidth(Expression.interpolate(Expression.exponential(1.5f), Expression.zoom(), Expression.stop(10, a), Expression.stop(14, b), Expression.stop(18, c)))
         st.addLayer(LineLayer("traffic", "traffic-src").withProperties(lineColor(Expression.toColor(Expression.get("color"))), lineCap("round"), lineJoin("round"), lineOpacity(0.9f), width(1.4f, 3f, 8f))
             .withFilter(Expression.eq(Expression.get("k"), 0)))
@@ -176,7 +188,17 @@ object MapKit {
                 textField("{t}"), textFont(arrayOf(FONT)), textSize(11f), textOffset(arrayOf(0f, 1.5f)), textAnchor("top"), textOptional(true),
                 textColor(if (c.dark) 0xFFE2E2E6.toInt() else 0xFF1A1C1E.toInt()), textHaloColor(c.surface), textHaloWidth(1.6f)).also { it.minZoom = 12f })
         }
-        st.addLayer(CircleLayer("user", "user-src").withProperties(circleColor(0xFF0073E6.toInt()), circleStrokeColor(0xFFFFFFFF.toInt()), circleStrokeWidth(3f), circleRadius(7f)))
+        if (!mini) {
+            st.addLayer(CircleLayer("place-dot", "place-src").withProperties(circleColor(c.tertiary), circleStrokeColor(0xFFFFFFFF.toInt()), circleStrokeWidth(3f), circleRadius(9f)))
+            st.addLayer(SymbolLayer("place-label", "place-src").withProperties(textField("{t}"), textFont(arrayOf(FONT)), textSize(12f), textOffset(arrayOf(0f, 1.4f)), textAnchor("top"), textAllowOverlap(true),
+                textColor(if (c.dark) 0xFFE2E2E6.toInt() else 0xFF1A1C1E.toInt()), textHaloColor(c.surface), textHaloWidth(1.6f)))
+        }
+        val blue = 0xFF1A73E8.toInt()
+        // accuracy ring (metres -> pixels via the zoom-dependent metres per pixel at Istanbul's latitude)
+        st.addLayer(CircleLayer("user-acc", "user-src").withProperties(circleColor(blue), circleOpacity(0.14f), circleStrokeColor(blue), circleStrokeOpacity(0.3f), circleStrokeWidth(1f),
+            circleRadius(Expression.interpolate(Expression.exponential(2f), Expression.zoom(), Expression.stop(10, Expression.division(Expression.get("m"), Expression.literal(115.3f))), Expression.stop(20, Expression.division(Expression.get("m"), Expression.literal(0.1126f)))))))
+        st.addLayer(SymbolLayer("user-dir", "user-src").withProperties(iconImage("user-cone"), iconRotate(Expression.get("b")), iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)).withFilter(Expression.eq(Expression.get("h"), 1)))
+        st.addLayer(CircleLayer("user", "user-src").withProperties(circleColor(blue), circleStrokeColor(0xFFFFFFFF.toInt()), circleStrokeWidth(3f), circleRadius(8f)))
     }
 }
 

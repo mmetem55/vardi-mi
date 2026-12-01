@@ -149,6 +149,7 @@ object Traffic {
     }
 
     /** Live speeds per segment index (km/h, -1 unknown); refreshed at most every 60 s. No documented limit, so we stay gentle. */
+    private val recent = object : LinkedHashMap<String, String>(8, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>) = size > 6 }
     private val speedLock = kotlinx.coroutines.sync.Mutex()
     suspend fun speeds(): FloatArray? = withContext(Dispatchers.IO) {
         if (!ready) return@withContext null
@@ -208,9 +209,12 @@ object Traffic {
         val tg = System.nanoTime()
         val mk = "$speedAt|${Math.round(south * 200)}|${Math.round(west * 200)}|${Math.round(north * 200)}|${Math.round(east * 200)}|${Math.round(zoom * 2)}"
         if (mk == memoKey) return@withContext memoJson
+        synchronized(recent) { recent[mk] }?.let { return@withContext it } // panning back to an area built a moment ago costs nothing
         // every road with data is drawn at every zoom; far zoom just keeps fewer vertices per road
         val stepZ = when { zoom < 10.5 -> 6; zoom < 12 -> 3; zoom < 13.5 -> 2; else -> 1 }
         val mj = major
+        // fewer features when zoomed out: the biggest roads come first, the rest would be sub-pixel anyway
+        val cap = when { zoom < 10.5 -> 5000; zoom < 12 -> 11000; zoom < 13.5 -> 18000; else -> 30000 }
         // The whole city has far more segments than the old 30 000 cap
         val idx = Native.segmentsInBox(south, west, north, east, 2_000_000).let { a ->
             val boxed = a.toTypedArray()
@@ -222,7 +226,7 @@ object Traffic {
         for (s in idx) {
             val c = cg[s].toInt(); val big = mj?.get(s) == true
             if (c <= 0) continue
-            if (++n > 30000) break
+            if (++n > cap) break
             val a = offs[s]; val b = offs[s + 1]; val step = maxOf(1, minOf(stepZ, (b - a) / 2))
             if (!first) sb.append(','); first = false
             sb.append("{\"type\":\"Feature\",\"properties\":{\"color\":\"").append(COLORS[c.coerceIn(0, 5)]).append("\",\"k\":").append(if (big) 1 else 0).append("},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[")
@@ -231,6 +235,6 @@ object Traffic {
             if ((b - 1 - a) % step != 0) sb.append(",[").append(vLon[b - 1]).append(',').append(vLat[b - 1]).append(']')
             sb.append("]}}")
         }
-        sb.append("]}").toString().also { memoKey = mk; memoJson = it; android.util.Log.i("VardiTraffic", "geoJson built ${(System.nanoTime() - tg) / 1_000_000} ms, ${it.length / 1024} KB, $n features") }
+        sb.append("]}").toString().also { memoKey = mk; memoJson = it; synchronized(recent) { recent[mk] = it }; android.util.Log.i("VardiTraffic", "geoJson built ${(System.nanoTime() - tg) / 1_000_000} ms, ${it.length / 1024} KB, $n features") }
     }
 }

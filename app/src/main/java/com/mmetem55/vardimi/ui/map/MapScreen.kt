@@ -7,6 +7,11 @@ import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import com.mmetem55.vardimi.ui.components.Hint
+import com.mmetem55.vardimi.ui.components.SearchField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -68,18 +73,29 @@ class MapState {
     var poiSelected by mutableStateOf<String?>(null)
     var poiTick by mutableIntStateOf(0)
     var locating by mutableStateOf(false)
+    var place by mutableStateOf<com.mmetem55.vardimi.data.Places.Place?>(null) // searched place shown as a marker
+    var searching by mutableStateOf(false)
+    var fix by mutableStateOf<Fix?>(null) // latest live position sample
+    var track by mutableIntStateOf(0) // 0 free map, 1 follow my position, 2 follow with the map turning to my heading
+    var heading by mutableFloatStateOf(Float.NaN) // compass heading, degrees from true north
     var trafficLoading by mutableStateOf(false)
     var fetchTick by mutableIntStateOf(0) // bump = fetch now (respecting cache age)
     var forceTick by mutableIntStateOf(0) // bump = user pressed refresh
 
+    /** Clears every filter and mode (line, fleet, traffic, places, search marker, location tracking) before a new view is applied. */
+    fun reset() {
+        clear(); focusVariant = null; fleet = false; traffic = false; poi = null; poiSelected = null; place = null; searching = false; center = null
+        track = 0; locating = false
+    }
+
     fun showLine(code: String, dir: String? = null, door: String? = null, variant: String? = null) {
-        focusVariant = variant; poi = null; focusLine = code; fleet = false; selected = null; only = door; dir?.let { focusDir = it }
+        reset(); focusVariant = variant; focusLine = code; only = door; dir?.let { focusDir = it }
         Repo.liveCached(code)?.let { live = it } ?: run { live = LiveResult(emptyList(), -1, false) }
         fetchTick++
     }
     /** Switches to the clean map: bus lines, fleet, traffic and live vehicles are reset, only [set] is shown. */
     fun showPoi(set: PoiSet) {
-        clear(); fleet = false; traffic = false; poi = set; poiSelected = set.focus; poiTick++
+        reset(); poi = set; poiSelected = set.focus; poiTick++
     }
     fun clear() { focusLine = null; selected = null; only = null; route = null; live = LiveResult(emptyList(), -1, false) }
     val vehicles get() = live.vehicles.let { v -> only?.let { d -> v.filter { it.door == d } } ?: v }
@@ -103,10 +119,13 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     val colors = mapColors(dark)
 
     val mapView = rememberMapView()
+    var showLayers by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     var camTick by remember { mutableIntStateOf(0) }
+    var bearingNow by remember { mutableFloatStateOf(0f) }
     val onStop by rememberUpdatedState(onOpenStop)
+    var shownLat by remember { mutableDoubleStateOf(Double.NaN) }; var shownLon by remember { mutableDoubleStateOf(Double.NaN) }; var shownBear by remember { mutableFloatStateOf(Float.NaN) }
     val msRef by rememberUpdatedState(ms)
 
     LaunchedEffect(mapView) {
@@ -115,10 +134,13 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             m.setMinZoomPreference(9.5); m.setMaxZoomPreference(19.0)
             m.setLatLngBoundsForCameraTarget(MapKit.ISTANBUL)
             m.setPrefetchZoomDelta(if (Net.isSaver) 0 else 1) // less tile prefetch = lighter on CPU/network
-            m.uiSettings.isRotateGesturesEnabled = false; m.uiSettings.isTiltGesturesEnabled = false
+            m.uiSettings.isRotateGesturesEnabled = true; m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isCompassEnabled = false; m.uiSettings.isLogoEnabled = false; m.uiSettings.isAttributionEnabled = false
             m.cameraPosition = CameraPosition.Builder().target(LatLng(41.0136, 28.9550)).zoom(11.5).build()
-            m.addOnCameraIdleListener { camTick++ }
+            m.addOnCameraIdleListener { camTick++; bearingNow = m.cameraPosition.bearing.toFloat() }
+            // a pan hands the map back to the user (like Google Maps); a manual rotation leaves compass mode
+            m.addOnMoveListener(object : MapLibreMap.OnMoveListener { override fun onMoveBegin(d: org.maplibre.android.gestures.MoveGestureDetector) { msRef.track = 0 }; override fun onMove(d: org.maplibre.android.gestures.MoveGestureDetector) {}; override fun onMoveEnd(d: org.maplibre.android.gestures.MoveGestureDetector) {} })
+            m.addOnRotateListener(object : MapLibreMap.OnRotateListener { override fun onRotateBegin(d: org.maplibre.android.gestures.RotateGestureDetector) { if (msRef.track == 2) msRef.track = 1 }; override fun onRotate(d: org.maplibre.android.gestures.RotateGestureDetector) {}; override fun onRotateEnd(d: org.maplibre.android.gestures.RotateGestureDetector) {} })
             m.addOnMapClickListener { ll ->
                 val p = m.projection.toScreenLocation(ll); val r = 24 * density
                 val box = RectF(p.x - r, p.y - r, p.x + r, p.y + r)
@@ -142,7 +164,55 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     // all stops: JSON is built off the main thread, once per database load
     val stopsJson by produceState<String?>(null, db) { value = db?.let { d -> withContext(Dispatchers.Default) { StringBuilder().also { sb -> for (i in 0 until d.size) { if (i > 0) sb.append(','); sb.append(MapKit.pt(d.lat[i], d.lon[i], "\"c\":${d.codes[i]}")) } }.toString() } } }
     LaunchedEffect(style, stopsJson) { stopsJson?.let { style?.src("stops")?.setGeoJson(MapKit.fc(it)) } }
-    LaunchedEffect(style, ms.user) { style?.src("user")?.setGeoJson(MapKit.fc(ms.user?.let { MapKit.pt(it.latitude, it.longitude, "\"x\":1") } ?: "")) }
+    // fallback marker for a one-off fix (no live tracking): static point with its accuracy unknown
+    LaunchedEffect(style, ms.user) { if (ms.fix == null) style?.src("user")?.setGeoJson(ms.user?.let { MapKit.userPoint(it.latitude, it.longitude, 20f, Float.NaN) } ?: MapKit.fc("")) }
+
+    // live position: GPS samples while tracking, compass for the viewing cone
+    DisposableEffect(ms.track, visible) {
+        if (!visible || ms.track == 0 || !Locator.allowed(ctx)) return@DisposableEffect onDispose { }
+        val stopGps = Locator.updates(ctx) { f -> val old = msRef.fix; msRef.fix = f; msRef.user = LatLng(f.lat, f.lon); if (old == null) msRef.center = null }
+        val stopCompass = Compass.start(ctx, { msRef.fix?.let { Compass.declination(it.lat, it.lon) } ?: 0f }) { h -> msRef.heading = h }
+        onDispose { stopGps(); stopCompass() }
+    }
+    // the marker and the camera glide toward the newest fix every frame (dead-reckoned a little between samples)
+    LaunchedEffect(map, style, visible, ms.track, ms.fix?.time) {
+        val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
+        if (!visible) return@LaunchedEffect
+        var f = ms.fix ?: return@LaunchedEffect
+        var dLat = (if (shownLat.isNaN()) f.lat else shownLat); var dLon = (if (shownLon.isNaN()) f.lon else shownLon)
+        var dBear = if (shownBear.isNaN()) (if (ms.heading.isNaN()) 0f else ms.heading) else shownBear
+        var camBear = m.cameraPosition.bearing.toFloat(); var last = 0L; var lastSet = 0L; var idle = 0
+        fun diff(a: Float, b: Float): Float = ((b - a + 540f) % 360f) - 180f
+        while (true) {
+            delay(16); val now = android.os.SystemClock.uptimeMillis()
+            val dt = if (last == 0L) 16L else (now - last).coerceIn(1L, 100L); last = now
+            f = ms.fix ?: break
+            val k = 1.0 - Math.exp(-dt / 260.0)
+            val age = ((System.currentTimeMillis() - f.time).coerceIn(0L, 2500L)) / 1000.0
+            val moving = f.speed > 1.2f && f.hasBearing
+            val tLat = f.lat + if (moving) Math.cos(Math.toRadians(f.bearing.toDouble())) * f.speed * age / 111_000.0 else 0.0
+            val tLon = f.lon + if (moving) Math.sin(Math.toRadians(f.bearing.toDouble())) * f.speed * age / (111_000.0 * Math.cos(Math.toRadians(f.lat))) else 0.0
+            val dx = (tLon - dLon) * 83_000; val dy = (tLat - dLat) * 111_000
+            dLat += (tLat - dLat) * k; dLon += (tLon - dLon) * k
+            val wantBear = if (moving) f.bearing else ms.heading
+            if (!wantBear.isNaN()) dBear = (dBear + diff(dBear, wantBear) * k.toFloat() + 360f) % 360f
+            var changed = dx * dx + dy * dy > 0.01 || (!wantBear.isNaN() && Math.abs(diff(dBear, wantBear)) > 0.4f)
+            if (ms.track > 0) {
+                val cb = if (ms.track == 2) (if (wantBear.isNaN()) camBear else wantBear) else 0f
+                camBear = (camBear + diff(camBear, cb) * (1.0 - Math.exp(-dt / 320.0)).toFloat() + 360f) % 360f
+                val z = m.cameraPosition.zoom; val nz = if (z < 15.2) z + (16.2 - z) * k else z
+                m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(dLat, dLon)).bearing(camBear.toDouble()).zoom(nz).tilt(0.0).build()))
+                changed = true
+            }
+            if (changed && now - lastSet >= 33) {
+                lastSet = now; shownLat = dLat; shownLon = dLon; shownBear = dBear
+                val uj = MapKit.userPoint(dLat, dLon, f.acc, if (wantBear.isNaN() && ms.heading.isNaN()) Float.NaN else dBear)
+                st.src("user")?.setGeoJson(uj)
+            }
+            idle = if (changed) 0 else idle + 1
+            if (ms.track == 0 && idle > 30) break
+        }
+    }
 
     val shapesReady by Shapes.ready.collectAsState()
     LaunchedEffect(style, ms.route, ms.focusDir, ms.focusVariant, shapesReady) {
@@ -157,6 +227,11 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             val pts = MapKit.routePoints(r, ms.focusDir, ms.focusVariant) ?: emptyList()
             if (pts.size > 1) map?.easeCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (70 * density).toInt()), 700)
         }
+    }
+    LaunchedEffect(style, ms.place) {
+        val pl = ms.place
+        style?.src("place")?.setGeoJson(MapKit.fc(pl?.let { MapKit.pt(it.lat, it.lon, "\"t\":\"" + it.name.replace("\\", "").replace("\"", "'") + "\"") } ?: ""))
+        if (pl != null) { ms.track = 0; map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pl.lat, pl.lon), 15.5), 700) }
     }
     LaunchedEffect(ms.center) { ms.center?.let { map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 16.0), 600); ms.center = null } }
 
@@ -238,17 +313,17 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     fun locate() {
         scope.launch {
             ms.locating = true
-            Locator.last(ctx)?.let { ms.user = it; ms.center = it } // instant answer from the cached fix
-            Locator.fresh(ctx)?.let { f -> // then the real one, if it moved
-                val old = ms.user
-                ms.user = f
-                if (old == null || FloatArray(1).also { Location.distanceBetween(old.latitude, old.longitude, f.latitude, f.longitude, it) }[0] > 25) ms.center = f
-            }
+            Locator.last(ctx)?.let { ms.user = it; if (ms.fix == null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 16.0), 500) } // instant answer from the cached fix
+            ms.track = 1 // starts the live updates; the frame loop follows from here
+            Locator.fresh(ctx)?.let { f -> ms.user = f; if (ms.fix == null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(f, 16.0), 500) }
             ms.locating = false
         }
     }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (Locator.allowed(ctx)) locate() }
-    fun requestLocate() { if (Locator.allowed(ctx)) locate() else permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    fun requestLocate() {
+        if (!Locator.allowed(ctx)) { permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)); return }
+        when (ms.track) { 0 -> locate(); 1 -> ms.track = 2; else -> { ms.track = 1; map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 500) } } // idle -> follow -> compass -> follow
+    }
 
     Box(Modifier.fillMaxSize()) {
         AndroidView({ mapView }, Modifier.fillMaxSize())
@@ -258,6 +333,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             if (ms.poi != null) MapChip(ms.poi!!.title, {}, Icons.Filled.Place, selected = true, onClose = { ms.poi = null; ms.poiSelected = null }) else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ms.fleet) MapChip(stringResource(R.string.all_fleet), { }, Icons.Filled.DirectionsBus, selected = true, onClose = { ms.fleet = false; ms.clear() })
+                MapChip(stringResource(R.string.place_search), { ms.searching = true }, Icons.Filled.Search)
                 MapChip(tIndex?.let { stringResource(R.string.traffic) + " %$it" } ?: stringResource(R.string.traffic), { ms.traffic = !ms.traffic }, Icons.Filled.Traffic, selected = ms.traffic, pulse = ms.traffic && ms.trafficLoading)
                 Spacer(Modifier.weight(1f))
                 MapChip("$quota/${Repo.limiter.limit}", {}, Icons.Filled.Speed)
@@ -280,9 +356,35 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             }
         }
 
+        if (ms.searching) PlaceSearch(ms, onClose = { ms.searching = false })
+        if (showLayers) LayerSheet(ms) { showLayers = false }
+        ms.place?.let { pl ->
+            val nearest = remember(pl, db) { db?.let { d -> var b = -1; var bd = Double.MAX_VALUE; for (i in 0 until d.size) { val dy = (d.lat[i] - pl.lat) * 111_000; val dx = (d.lon[i] - pl.lon) * 83_000; val q = dy * dy + dx * dx; if (q < bd) { bd = q; b = i } }; if (b >= 0) Triple(d.codes[b], d.names[b], Math.sqrt(bd).toInt()) else null } }
+            SectionCard(extraLarge = true, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp, 12.dp, 96.dp, 28.dp).widthIn(max = 420.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(pl.name, style = MaterialTheme.typography.titleMedium)
+                        if (pl.sub.isNotBlank()) Text(pl.sub, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+                    }
+                    IconAction(Icons.Filled.Close, null, { ms.place = null })
+                }
+                nearest?.let { (code, name, dist) -> SmallButton(stringResource(R.string.place_nearest_stop, name, dist), { onStop(code) }, Icons.Filled.DirectionsBus, filled = true) }
+            }
+        }
+        val spd = ms.fix?.takeIf { ms.track > 0 && it.speed >= 0f }?.let { (it.speed * 3.6f).let { v -> if (v < 2f) 0 else Math.round(v) } }
+        androidx.compose.animation.AnimatedVisibility(spd != null, Modifier.align(Alignment.BottomEnd).padding(end = 76.dp, bottom = 28.dp), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f), exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.8f)) {
+            Surface(shape = androidx.compose.foundation.shape.CircleShape, color = cs.surface, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.size(58.dp)) {
+                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text("${spd ?: 0}", style = MaterialTheme.typography.titleLarge, color = cs.onSurface)
+                    Text(stringResource(R.string.unit_kmh), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                }
+            }
+        }
         Column(Modifier.align(Alignment.BottomEnd).padding(12.dp, 12.dp, 12.dp, 28.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (ms.focusLine != null || ms.fleet) MapButton(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!ms.loading) ms.forceTick++ }, accent = true, busy = ms.loading)
-            MapButton(Icons.Filled.MyLocation, stringResource(R.string.my_location), { if (!ms.locating) requestLocate() }, busy = ms.locating)
+            if (Math.abs(bearingNow) > 1f && ms.track != 2) MapButton(Icons.Filled.Explore, stringResource(R.string.north_up), { map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400) })
+            MapButton(Icons.Filled.Layers, stringResource(R.string.map_layers), { showLayers = true })
+            MapButton(if (ms.track == 2) Icons.Filled.Navigation else Icons.Filled.MyLocation, stringResource(R.string.my_location), { if (!ms.locating) requestLocate() }, accent = ms.track > 0, busy = ms.locating)
             ms.poi?.let { set -> set.points.firstOrNull { it.id == ms.poiSelected }?.let { p ->
                 SectionCard(extraLarge = true, modifier = Modifier.widthIn(max = 420.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -311,6 +413,62 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                     }
                 }
             }
+        }
+    }
+}
+
+/** Full-width search panel: bundled well-known places first, the Photon geocoder for the rest. */
+@Composable
+private fun PlaceSearch(ms: MapState, onClose: () -> Unit) {
+    val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
+    var q by remember { mutableStateOf("") }
+    val local by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(com.mmetem55.vardimi.data.Places.popular(ctx).take(12), q) { value = com.mmetem55.vardimi.data.Places.localAll(ctx, q) }
+    val remote by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 3) emptyList() else { delay(450); com.mmetem55.vardimi.data.Places.search(q) } }
+    val all = (local + remote.filter { r -> local.none { it.name == r.name } })
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    androidx.activity.compose.BackHandler { onClose() }
+    Surface(Modifier.fillMaxSize(), color = cs.surface) {
+        Column(Modifier.statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconAction(Icons.Filled.ArrowBack, null, onClose)
+                SearchField(q, { q = it }, stringResource(R.string.place_search), Modifier.weight(1f).focusRequester(focus))
+            }
+            if (q.isBlank()) Hint(stringResource(R.string.place_popular))
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                items(all.size) { i -> val p = all[i]
+                    Row(Modifier.fillMaxWidth().clickable { ms.place = p; ms.searching = false }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Icon(when (p.kind) { "rail" -> Icons.Filled.Subway; "park" -> Icons.Filled.LocalParking; "garage" -> Icons.Filled.Warehouse; "stop" -> Icons.Filled.DirectionsBus; "ferry" -> Icons.Filled.DirectionsBoat; "minibus" -> Icons.Filled.AirportShuttle; else -> Icons.Filled.Place }, null, tint = cs.tertiary)
+                        Column { Text(p.name, style = MaterialTheme.typography.bodyLarge); if (p.sub.isNotBlank()) Text(p.sub, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
+                    }
+                }
+                if (all.isEmpty() && q.trim().length >= 3) item { Hint(stringResource(R.string.place_none)) }
+                item { Hint(stringResource(R.string.place_attr)) }
+            }
+        }
+    }
+}
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LayerSheet(ms: MapState, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current; val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf<Layer?>(null) }; var failed by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onClose) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.map_layers), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 4.dp))
+            Layer.values().forEach { l ->
+                ListItem(
+                    headlineContent = { Text(stringResource(l.title)) },
+                    leadingContent = { if (busy == l) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) else Icon(l.icon, null, tint = MaterialTheme.colorScheme.primary) },
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).clickable(enabled = busy == null) {
+                        failed = false
+                        busy = l
+                        scope.launch { val set = runCatching { l.build(ctx) }.getOrNull(); busy = null; if (set != null) { ms.showPoi(set); onClose() } else failed = true }
+                    },
+                )
+            }
+            if (failed) Text(stringResource(R.string.layer_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
 }

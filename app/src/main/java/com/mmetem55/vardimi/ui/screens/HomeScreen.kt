@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,6 +98,7 @@ fun HomeScreen(
     }
     val news by produceState<List<com.mmetem55.vardimi.data.Announcement>?>(null) { value = runCatching { Repo.announcements() }.getOrNull() }
 
+    val ust by com.mmetem55.vardimi.system.AppUpdate.state.collectAsState()
     val greet = stringResource(when (Calendar.getInstance(Repo.IST).get(Calendar.HOUR_OF_DAY)) { in 5..11 -> R.string.greet_morning; in 12..17 -> R.string.greet_afternoon; in 18..21 -> R.string.greet_evening; else -> R.string.greet_night })
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -122,6 +124,9 @@ fun HomeScreen(
                 SearchField(q, { q = it }, stringResource(R.string.search_all))
             }
         }
+
+        if (ust is com.mmetem55.vardimi.system.AppUpdate.State.Available || ust is com.mmetem55.vardimi.system.AppUpdate.State.Ready || ust is com.mmetem55.vardimi.system.AppUpdate.State.Downloading || ust is com.mmetem55.vardimi.system.AppUpdate.State.NeedPermission)
+            item(key = "upd") { com.mmetem55.vardimi.ui.components.UpdateBanner() }
 
         if (key.isNotEmpty()) {
             if (hatHits.isEmpty() && stopHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
@@ -217,13 +222,16 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
     var air by remember { mutableStateOf<City.Air?>(null) }
     var quake by remember { mutableStateOf<City.Quake?>(null) }
     var parks by remember { mutableStateOf<List<Extra.Park>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
     LaunchedEffect(lat.toFloat(), lon.toFloat()) {
         kotlinx.coroutines.coroutineScope {
             val w = async { City.weather(lat, lon) }; val a = async { City.air(lat, lon) }; val q = async { City.quakes() }; val p = async { Extra.parks() }
             weather = w.await(); air = a.await()?.firstOrNull { it.index != null }; quake = q.await()?.maxByOrNull { it.time }
             parks = p.await().orEmpty().filter { it.open && it.empty > 0 }.sortedBy { dist(lat, lon, it.lat, it.lon) }.take(2)
         }
+        loading = false
     }
+    if (loading && weather == null && air == null && quake == null && parks.isEmpty()) { CitySkeleton(); return }
     if (weather == null && air == null && quake == null && parks.isEmpty()) return
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -252,5 +260,18 @@ private fun CityCell(modifier: Modifier, icon: androidx.compose.ui.graphics.vect
     Row(modifier.clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint ?: cs.primary)
         Column { Text(value, style = MaterialTheme.typography.titleMedium); Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+/** Placeholder with the same shape as the city card, pulsing until the data arrives, so the home screen never looks empty. */
+@Composable
+private fun CitySkeleton() {
+    val cs = MaterialTheme.colorScheme
+    val a by androidx.compose.animation.core.rememberInfiniteTransition(label = "sk").animateFloat(.35f, .85f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1.3f, 1.2f, 1f).forEach { w -> Box(Modifier.weight(w).height(46.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh.copy(alpha = a))) }
+        }
+        repeat(2) { Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(cs.surfaceContainerHigh.copy(alpha = a))) }
     }
 }

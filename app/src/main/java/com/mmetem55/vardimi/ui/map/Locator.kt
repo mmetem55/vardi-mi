@@ -16,7 +16,42 @@ import android.os.Looper
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import android.hardware.GeomagneticField
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import org.maplibre.android.geometry.LatLng
+
+/** One position sample with the extras a moving marker needs. [speed] is m/s, [bearing] degrees from north. */
+class Fix(val lat: Double, val lon: Double, val speed: Float, val bearing: Float, val hasBearing: Boolean, val acc: Float, val time: Long)
+
+/** Rotation-vector compass, low-pass filtered, corrected to true north. */
+object Compass {
+    @Suppress("DEPRECATION")
+    fun start(ctx: Context, declination: () -> Float, onHeading: (Float) -> Unit): () -> Unit {
+        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return {}
+        val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+        val rm = FloatArray(9); val rm2 = FloatArray(9); val o = FloatArray(3)
+        var sx = 0.0; var sy = 0.0; var last = 0L; var init = false
+        val l = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val now = e.timestamp / 1_000_000; if (now - last < 66) return; last = now
+                SensorManager.getRotationMatrixFromVector(rm, e.values)
+                val (ax, ay) = when (wm.defaultDisplay.rotation) { android.view.Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X; android.view.Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y; android.view.Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X; else -> SensorManager.AXIS_X to SensorManager.AXIS_Y }
+                SensorManager.remapCoordinateSystem(rm, ax, ay, rm2); SensorManager.getOrientation(rm2, o)
+                val a = o[0].toDouble()
+                if (!init) { sx = Math.cos(a); sy = Math.sin(a); init = true } else { sx += 0.3 * (Math.cos(a) - sx); sy += 0.3 * (Math.sin(a) - sy) }
+                onHeading(((Math.toDegrees(Math.atan2(sy, sx)) + declination() + 360) % 360).toFloat())
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
+        return { sm.unregisterListener(l) }
+    }
+    fun declination(lat: Double, lon: Double): Float = GeomagneticField(lat.toFloat(), lon.toFloat(), 50f, System.currentTimeMillis()).declination
+}
 
 /** Location without a Google dependency. */
 object Locator {
@@ -36,6 +71,24 @@ object Locator {
         return best?.let { LatLng(it.latitude, it.longitude) }
     }
 
+    /** Continuous fixes (GPS, with the network provider as a fallback while GPS is silent). Returns the stop function. */
+    @SuppressLint("MissingPermission")
+    fun updates(ctx: Context, onFix: (Fix) -> Unit): () -> Unit {
+        if (!allowed(ctx)) return {}
+        val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        var lastGps = 0L
+        val ls = LocationListener { l ->
+            val now = System.currentTimeMillis()
+            if (l.provider == LocationManager.GPS_PROVIDER) lastGps = now
+            else if (now - lastGps < 10_000) return@LocationListener // GPS is working: ignore the coarser fix
+            onFix(Fix(l.latitude, l.longitude, if (l.hasSpeed()) l.speed else -1f, l.bearing, l.hasBearing(), if (l.hasAccuracy()) l.accuracy else 50f, l.time))
+        }
+        val started = ArrayList<String>()
+        for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+            if (runCatching { lm.isProviderEnabled(p) }.getOrDefault(false)) runCatching { lm.requestLocationUpdates(p, 1000L, 0f, ls, Looper.getMainLooper()); started += p }
+        }
+        return { runCatching { lm.removeUpdates(ls) } }
+    }
     @SuppressLint("MissingPermission")
     suspend fun fresh(ctx: Context, timeoutMs: Long = 7000): LatLng? {
         if (!allowed(ctx)) return null

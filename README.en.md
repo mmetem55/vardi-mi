@@ -29,5 +29,8 @@ The detailed documents are in Turkish.
 
 [Architecture](docs/ARCHITECTURE.md) · [Data packs](docs/DATA.md) · [Maintenance](docs/MAINTENANCE.md) · [Data sources](docs/API.md) · [Website](docs/SITE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
+## Contact
+mete.menderes34@gmail.com
+
 ## Licence
 GNU GPL-3.0-or-later, see [LICENSE](LICENSE). Data sources keep their own licences.
