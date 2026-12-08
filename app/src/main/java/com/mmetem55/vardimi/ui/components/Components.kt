@@ -204,20 +204,29 @@ fun PillChip(text: String, onClick: () -> Unit, badge: String? = null) {
     }
 }
 
-/** Floating map pill: translucent surface, icon + label, optional close. Selected = tinted. */
+/**
+ * Map filter in the style of the direction switch: a raised card with a round icon badge and, optionally, a small [caption] above the value.
+ * [busy] turns the badge into a progress ring.
+ */
 @Composable
-fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selected: Boolean = false, onClose: (() -> Unit)? = null, pulse: Boolean = false) {
+fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selected: Boolean = false, onClose: (() -> Unit)? = null, busy: Boolean = false, caption: String? = null, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    // gentle breathing of the icon while data is being prepared
-    val alpha by rememberInfiniteTransition(label = "pulse").animateFloat(1f, if (pulse) 0.35f else 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a")
-    Row(
-        Modifier.shadow(3.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp)).background(if (selected) cs.primaryContainer else cs.surface.copy(alpha = .94f)).clickable(onClick = onClick)
-            .padding(start = if (icon != null) 9.dp else 12.dp, end = if (onClose != null) 4.dp else 12.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp).alpha(alpha), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
-        if (onClose != null) Box(Modifier.size(24.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, null, Modifier.size(14.dp), tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant) }
+    val badge by androidx.compose.animation.animateColorAsState(if (selected) cs.primary else cs.primaryContainer, label = "badge")
+    val tint = if (selected) cs.onPrimary else cs.onPrimaryContainer
+    Surface(modifier, shape = RoundedCornerShape(18.dp), color = cs.surface, shadowElevation = 4.dp) {
+        Row(
+            Modifier.clickable(onClick = onClick).heightIn(min = 50.dp).animateContentSize().padding(start = if (icon != null) 7.dp else 12.dp, end = if (onClose != null || label.isEmpty()) 7.dp else 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (icon != null) Box(Modifier.size(30.dp).clip(CircleShape).background(badge), contentAlignment = Alignment.Center) {
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = tint, strokeWidth = 2.dp) else Icon(icon, null, Modifier.size(17.dp), tint = tint)
+            }
+            if (label.isNotEmpty()) Column(Modifier.weight(1f, fill = false)) { // an empty label leaves just the round button
+                if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            if (onClose != null) Box(Modifier.size(28.dp).clip(CircleShape).background(cs.surfaceContainerHigh).clickable(onClick = onClose), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Close, null, Modifier.size(16.dp), tint = cs.onSurfaceVariant) }
+        }
     }
 }
 

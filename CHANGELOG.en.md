@@ -2,6 +2,47 @@
 
 English summary of CHANGELOG.md. The Turkish file is authoritative.
 
+## 0.2.9
+
+### New
+- Direction selection: The line page and the map show only the vehicles running in the selected direction. Vehicle arrows indicate the heading. Bus, rail, ferry and minibus lines share one direction card.
+- Extra routes: The vehicles, stops and path of the selected route are shown.
+- Timetables: Rail lines and stations list all departures of the day. Origin stops show scheduled departures and the time remaining.
+- Rail: Added B1 Marmaray and B2 Halkalı – Bahçeşehir. Times are based on the timetable in İBB open data.
+- Announcements: Added a Metro İstanbul tab and live fault notices. Announcements are shown as cards.
+- City data: Added İSPARK tariffs.
+- Traffic events: Accidents, broken-down vehicles, road works and other traffic notices are shown on the map with an icon for each type. The data is from the İBB Transportation Management Center.
+- Metrobus: Added a map with the route and stops.
+- Place search: Streets, neighbourhoods, schools, health facilities, businesses and other named places in İstanbul are searched on the device. Recent, nearby and popular places and categories are listed. Home search also finds places. The data is from OpenStreetMap contributors under the ODbL licence.
+- Places on the map: Shops, schools, health facilities, sights and other places are shown with category icons. The layer can be turned off in the Layers menu.
+- Journey planner: A route from the current location to a searched or long-pressed place is created with one tap.
+- Route drawing: On the map, bus, metrobus, minibus and ferry legs follow the line's route, rail legs follow the tracks and walking legs follow the streets. Walking is dotted and each vehicle type has its own colour.
+- Trip history: Recent journeys and places are listed. Records are kept only on the device.
+
+### Data updates
+- The database and the data packages can be updated at the same time.
+- Updates continue after leaving the app. Progress is shown in a notification and in Settings.
+- Timetables of all lines are bundled with the app.
+
+### Fixes and improvements
+- Requests are retried on temporary server errors. When live positions are unavailable, the reason is stated and scheduled departures are shown.
+- Announcements are shown from the last received copy.
+- The top of the map was reduced to two rows. Extra routes are chosen from the menu in the line box.
+- Map filters and the traffic tile on the home page were redesigned. Traffic density is shown separately for the European and Asian sides.
+- Minibus stops and piers have their own icons.
+- The traffic layer fades in. The traffic icon no longer appears to load continuously while panning.
+- Map panels and expandable sections open with a smooth transition.
+- Journey results are kept when returning from the map or a line page.
+- The place index, place search and journey preparation are faster. The place index uses less memory.
+- Extra trips identical to the main route were removed. Other extra routes are named by origin and destination.
+- The reserve fleet entry without stops is no longer counted as a line.
+- The route line is kept when the map of the same line is reopened.
+- A map opened from the bottom menu no longer shows the previous page's line and filters.
+- Fixed a route count of zero and missing routes after an interrupted first setup.
+
+### Legal texts
+- Trip history was added to the Privacy Policy.
+
 ## 0.2.8
 
 ### New

@@ -1,5 +1,8 @@
 package com.mmetem55.vardimi.data
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.async
 import android.content.Context
 import com.mmetem55.vardimi.Native
 import kotlinx.coroutines.Dispatchers
@@ -40,10 +43,13 @@ object Planner {
     /** Makes sure the network is built from the data that is available now; cheap when nothing changed. */
     suspend fun ensure(ctx: Context): Boolean = lock.withLock { withContext(Dispatchers.Default) {
         val db = Repo.stops.value ?: return@withContext false
-        Repo.loadAllRoutes()
-        runCatching { Transit.load(ctx) }
-        val rail = runCatching { Extra.railStations() }.getOrNull().orEmpty()
-        val railLines = runCatching { Extra.railLines() }.getOrNull().orEmpty().associateBy { it.id }
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val (rail, lineList) = coroutineScope {
+            launch { Repo.loadAllRoutes() }
+            launch { runCatching { Transit.load(ctx) } }
+            async { runCatching { Extra.railStations(preferStored = true).orEmpty() to Extra.railLines(preferStored = true).orEmpty() }.getOrDefault(emptyList<Extra.RailStation>() to emptyList()) }.await()
+        }
+        val railLines = lineList.associateBy { it.id }
         val routes = Repo.loadedRoutes()
         val st = "${routes.size}/${db.size}/${Transit.routes.size}/${rail.size}"
         if (st == stamp) return@withContext true
@@ -80,7 +86,7 @@ object Planner {
         // minibus and ferry: real offsets and headways from the GTFS data
         val tIdx = HashMap<String, Int>()
         for (route in Transit.routes) {
-            val mode = if (route.mode == "f") Mode.Ferry else Mode.Minibus
+            val mode = when (route.mode) { "f" -> Mode.Ferry; "r" -> Mode.Rail; else -> Mode.Minibus }
             for (d in route.dirs) {
                 val nodes = ArrayList<Int>(); val times = ArrayList<Float>()
                 d.stops.forEachIndexed { i, sid ->
@@ -90,7 +96,7 @@ object Planner {
                 }
                 val heads = d.svc.flatMap { it.windows }.map { it[2] }.filter { it > 0 }.sorted()
                 val wait = if (heads.isEmpty()) 20f else (heads[heads.size / 2] / 2f).coerceIn(2f, 25f)
-                add(nodes, times, wait, mode, "t${route.id}", Pattern(mode, route.badge, Tr.nice(route.title), route.id, Tr.nice(d.head)))
+                add(nodes, times, wait, mode, "t${route.id}", Pattern(mode, route.badge, Tr.nice(route.title), "t:" + route.id, Tr.nice(d.head)))
             }
         }
 
@@ -108,6 +114,7 @@ object Planner {
         Native.routerBuild(nLat.toDoubleArray(), nLon.toDoubleArray(), pOff.toIntArray(), pStops.toIntArray(), pTime.toFloatArray(), pWait.toFloatArray(), pMode.toIntArray(), pLine.toIntArray())
         names = nName.toTypedArray(); lat = nLat.toDoubleArray(); lon = nLon.toDoubleArray(); pats = info; po = pOff.toIntArray(); ps = pStops.toIntArray()
         stamp = st
+        android.util.Log.i("VardiPlan", "network ready in ${android.os.SystemClock.elapsedRealtime() - t0} ms")
         true
     } }
 

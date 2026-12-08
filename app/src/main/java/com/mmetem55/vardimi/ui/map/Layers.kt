@@ -19,7 +19,8 @@ enum class Layer(val title: Int, val icon: ImageVector) {
     Ferry(R.string.layer_ferry, Icons.Filled.DirectionsBoat),
     Minibus(R.string.menu_minibus, Icons.Filled.AirportShuttle),
     Air(R.string.layer_air, Icons.Filled.Air),
-    Quake(R.string.layer_quake, Icons.Filled.Sensors);
+    Quake(R.string.layer_quake, Icons.Filled.Sensors),
+    Accident(R.string.layer_accident, Icons.Filled.CarCrash);
 
     /** Points of this category; null when the data is not available (offline and not cached). */
     suspend fun build(ctx: Context): PoiSet? {
@@ -36,7 +37,12 @@ enum class Layer(val title: Int, val icon: ImageVector) {
                 val col = if (q.mag >= 5) 0xFFC62828 else if (q.mag >= 4) 0xFFEF6C00 else 0xFFF9A825
                 Poi("q${q.id}", q.lat, q.lon, "M" + "%.1f".format(java.util.Locale.US, q.mag) + " " + q.place, "${q.depth} km", col.toInt())
             }) }
-            Rail -> Extra.railStations()?.let { l -> PoiSet(name, l.map { Poi("s${it.id}", it.lat, it.lon, it.name, it.line, 0xFF3D6FE0.toInt(), "rail:${it.id}", "rail") }) }
+            Rail -> {
+                if (!Transit.ready.value) Transit.load(ctx)
+                val metro = Extra.railStations().orEmpty().map { Poi("s${it.id}", it.lat, it.lon, it.name, it.line, 0xFF3D6FE0.toInt(), "rail:${it.id}", "rail") }
+                val tcdd = Transit.stopsOf("r").map { Poi("t${it.id}", it.lat, it.lon, Transit.label(it), Transit.index[it.id].orEmpty().map { e -> e.first.name }.distinct().joinToString(" · "), Transit.RAIL_COLOR, "tstop:${it.id}", "rail") }
+                (metro + tcdd).takeIf { it.isNotEmpty() }?.let { PoiSet(name, it) }
+            }
             Park -> Extra.parks()?.let { l -> PoiSet(name, l.map { p ->
                 val col = if (!p.open) 0xFF757575 else if (p.empty > 0) 0xFF2E7D32 else 0xFFC62828
                 Poi("p${p.id}", p.lat, p.lon, p.name, (if (p.open) "${p.empty} / ${p.capacity} " + ctx.getString(R.string.free_short) else ctx.getString(R.string.closed)) + " · " + p.district, col.toInt(), kind = "park")
@@ -44,6 +50,20 @@ enum class Layer(val title: Int, val icon: ImageVector) {
             Garage -> Extra.garages()?.let { l -> PoiSet(name, l.map { Poi("g${it.code}${it.name}", it.lat, it.lon, it.name, it.code, 0xFF3D6FE0.toInt(), kind = "garage") }) }
             Metrobus -> Repo.metrobusByDir().stops.values.flatten().distinctBy { it.code }.takeIf { it.isNotEmpty() }?.let { l ->
                 PoiSet(name, l.map { Poi("m${it.code}", it.lat, it.lon, it.name, it.lines.joinToString(" · "), 0xFFE53935.toInt(), "mstop:${it.code}", "stop") }) }
+            Accident -> Extra.trafficEvents()?.let { l ->
+                val english = ctx.resources.configuration.locales[0].language != "tr"
+                // accidents last, so their markers lie on top
+                PoiSet(name, l.sortedByDescending { it.kind.ordinal }.map { e ->
+                    val (label, color, glyph) = when (e.kind) {
+                        Extra.EventKind.Accident -> Triple(R.string.event_accident, 0xFFC62828, "accident")
+                        Extra.EventKind.Breakdown -> Triple(R.string.event_breakdown, 0xFFF9A825, "breakdown")
+                        Extra.EventKind.Work -> Triple(R.string.event_work, 0xFFEF6C00, "work")
+                        Extra.EventKind.Other -> Triple(R.string.event_other, 0xFF546E7A, "notice")
+                    }
+                    val text = if (english && e.textEn.isNotBlank()) e.textEn else e.text
+                    Poi("k${e.id}", e.lat, e.lon, ctx.getString(label), listOf(text, e.time).filter { it.isNotBlank() }.joinToString("\n"), color.toInt(), kind = glyph)
+                })
+            }
             Ferry -> transit(ctx, "f", name, 0xFF0097A7.toInt())
             Minibus -> transit(ctx, "b", name, 0xFFF9A825.toInt())
         }
@@ -52,6 +72,6 @@ enum class Layer(val title: Int, val icon: ImageVector) {
     private suspend fun transit(ctx: Context, mode: String, name: String, color: Int): PoiSet? {
         if (!Transit.ready.value) Transit.load(ctx)
         val l = Transit.stopsOf(mode).takeIf { it.isNotEmpty() } ?: return null
-        return PoiSet(name, l.map { Poi("t${it.id}", it.lat, it.lon, Transit.label(it), null, color, "tstop:${it.id}", "stop") })
+        return PoiSet(name, l.map { Poi("t${it.id}", it.lat, it.lon, Transit.label(it), null, color, "tstop:${it.id}", if (mode == "f") "ferry" else "minibus") })
     }
 }

@@ -40,3 +40,15 @@ Servis ve uç nokta listesi [API.md](API.md) belgesindedir. Ana veri setleri `da
 
 ## Veritabanı ve veri paketleri
 Veritabanı hat listesi, durak listesi ve durak sıralarından oluşur; veri paketleri güzergah çizgileri, minibüs tarifeleri, trafik yolları ve şehir verisidir. İkisi Ayarlar'da ayrı düğmelerle güncellenir. Haftalık otomatik güncellemede ve veri değişiminde önce veritabanı, sonra veri paketleri güncellenir. Her iki grupta da dosyalar boyut ve SHA-256 kayıtlarıyla doğrulanır; hasarlı dosya silinir ve yeniden indirilir ya da uygulamayla gelen kopya kullanılır.
+
+## Sefer saati yedeği
+`assets/plans.zip`, tüm İETT hatlarının planlı sefer saatlerini içerir ve `python3 tools/build_plans.py` ile üretilir. Üretimden sonra `Repo.BUNDLED_PLANS` değeri güncellenir. Favori ve son açılan hatların saatleri veritabanı güncellemesiyle yenilenir.
+
+## Yol tarifi geçmişi
+Seçilen yerler ve yolculuklar `trips` tercih dosyasında tutulur. Bu dosya Android yedeklemesine dahil değildir.
+
+## Yer dizini
+`assets/places_osm.bin`, İstanbul'daki adlı yerleri içerir ve `python3 tools/build_place_index.py` ile Geofabrik Türkiye dosyasından üretilir. Betik `osmium` paketini gerektirir. Arama cihazda yapılır. Çevrimiçi Photon sonuçları ek olarak kullanılır. Veri © OpenStreetMap katkıcılarına aittir ve ODbL lisanslıdır.
+
+## Yol ağı
+`assets/ways.bin`, İstanbul'daki yürünebilir yolları ve rayları içerir ve `python3 tools/build_ways.py` ile aynı Geofabrik dosyasından üretilir. Güzergâh çizimi cihazda hesaplanır; konum dışarı gönderilmez. Veri © OpenStreetMap katkıcılarına aittir ve ODbL lisanslıdır.

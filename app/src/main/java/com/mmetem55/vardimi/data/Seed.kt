@@ -11,8 +11,9 @@ object Seed {
     /** Returns true when the bundled data was installed. An existing install keeps its own (newer) data. */
     fun install(ctx: Context): Boolean {
         val marker = File(ctx.filesDir, ".seed")
-        if (marker.exists()) return false
-        if (File(ctx.filesDir, "static/durak.json").exists()) { marker.writeText("$VERSION"); return false }
+        // a first start that was cut off leaves lists without routes: unpack what is missing, never overwrite
+        val routes = File(ctx.filesDir, "routes").list()?.size ?: 0
+        if (marker.exists() && routes > 300) return false
         val ok = runCatching {
             ctx.assets.open("seed.zip").use { raw ->
                 ZipInputStream(raw.buffered(1 shl 16)).use { z ->
@@ -21,8 +22,10 @@ object Seed {
                         val e = z.nextEntry ?: break
                         if (e.isDirectory || e.name.contains("..")) continue
                         val f = File(ctx.filesDir, e.name).also { it.parentFile?.mkdirs() }
-                        f.outputStream().use { o -> z.copyTo(o, 1 shl 16) }
-                        f.setLastModified(now)
+                        if (f.exists() && f.length() > 0) continue
+                        // written under a temporary name, so a half-written file is never taken for a complete one
+                        val tmp = File(f.path + ".tmp"); tmp.outputStream().use { o -> z.copyTo(o, 1 shl 16) }
+                        if (tmp.renameTo(f)) f.setLastModified(now)
                     }
                 }
             }

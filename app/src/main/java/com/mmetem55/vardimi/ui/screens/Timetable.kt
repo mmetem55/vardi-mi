@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import androidx.compose.foundation.clickable
 import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -20,55 +21,45 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.Departure
+import com.mmetem55.vardimi.data.Variants
 import com.mmetem55.vardimi.data.Extra
 import com.mmetem55.vardimi.data.Repo
-import com.mmetem55.vardimi.data.Shapes
 import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.SectionCard
 import com.mmetem55.vardimi.ui.components.Segmented
 
-private fun toMin(t: String): Int { val p = t.split(':'); return (p.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0) }
+private fun toMin(t: String, nightWraps: Boolean): Int {
+    val p = t.split(':'); val m = (p.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (p.getOrNull(1)?.toIntOrNull() ?: 0)
+    return if (nightWraps && m < 3 * 60) m + 1440 else m // trains after midnight belong to the end of the service day
+}
 
 /** One planned trip with its marks: [mark] = extra-route label (M, K, -1 …), [tag] = non-standard service type (Gareli …). */
 private class Trip(val time: String, val min: Int, val mark: String?, val tag: String?)
 
-/** Extra-route legend entry. */
-class VariantInfo(val code: String, val mark: String, val name: String, val km: Double)
-
-/** Labels for the extra (non-main) routes found in a line's timetable: the İETT mark letter if it has one, else -1, -2 … */
-fun variantMarks(plan: List<Departure>, dir: String): List<VariantInfo> {
-    val codes = plan.filter { it.yon == dir }.map { it.guzergah }.distinct().filter { !it.endsWith("_D0") }.sortedBy { c -> c.substringAfterLast("_D").toIntOrNull() ?: 0 }
-    val used = HashSet<String>(); var n = 0
-    return codes.map { c ->
-        val sym = plan.firstOrNull { it.guzergah == c && it.isaret.isNotBlank() }?.isaret?.trim()?.uppercase()
-        var mark = if (!sym.isNullOrBlank()) sym else { n++; "-$n" }
-        if (!used.add(mark)) { var k = 2; while (!used.add(mark + k)) k++; mark += k }
-        val v = Shapes.variant(c)
-        VariantInfo(c, mark, v?.name?.ifBlank { null } ?: c, (v?.length ?: 0) / 1000.0)
-    }
-}
-
 /** Compact timetable: summary line, day segments, hour rows with marked extra trips, legend. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TimetableCard(plan: List<Departure>, dir: String, dayType: String, onDayType: (String) -> Unit, variant: String?) {
+fun TimetableCard(
+    plan: List<Departure>, dir: String, dayType: String, onDayType: (String) -> Unit, variant: String?, variants: List<Variants.Info>, savedAt: Long? = null,
+    nightWraps: Boolean = false, loading: Boolean = false, selected: Int? = null, onPick: ((Int) -> Unit)? = null,
+) {
     val cs = MaterialTheme.colorScheme
     var all by remember { mutableStateOf(false) }
-    val variants = remember(plan, dir) { variantMarks(plan, dir) }
     val trips = remember(plan, dir, dayType, variant, variants) {
         val rows = plan.filter { it.yon == dir && it.gunTipi == dayType && (variant == null || it.guzergah == variant || it.guzergah.endsWith("_D0")) }
         val dominant = rows.groupingBy { it.servis }.eachCount().maxByOrNull { it.value }?.key
         rows.map { d ->
-            Trip(d.time, toMin(d.time), variants.firstOrNull { it.code == d.guzergah }?.mark, d.servis.takeIf { it.isNotBlank() && it != dominant })
+            Trip(d.time, toMin(d.time, nightWraps), variants.firstOrNull { it.code == d.guzergah }?.mark, d.servis.takeIf { it.isNotBlank() && it != dominant })
         }.distinctBy { it.time + it.mark }.sortedBy { it.min }
     }
     val today = dayType == Repo.dayType()
-    val now = Repo.nowMinutes()
+    val now = Repo.nowMinutes().let { if (nightWraps && it < 3 * 60) it + 1440 else it }
     val next = if (today) trips.firstOrNull { it.min >= now } else null
 
     SectionCard(stringResource(R.string.timetable_title)) {
+        if (savedAt != null) Hint(stringResource(R.string.plan_saved, com.mmetem55.vardimi.system.CrashLog.fmt(savedAt).substringBefore(' ')))
         Segmented(listOf("I" to stringResource(R.string.day_weekday), "C" to stringResource(R.string.day_sat), "P" to stringResource(R.string.day_sun)), dayType, onDayType)
-        if (trips.isEmpty()) { Hint("—"); return@SectionCard }
+        if (trips.isEmpty()) { if (loading) LinearProgressIndicator(Modifier.fillMaxWidth()) else Hint(stringResource(R.string.no_times)); return@SectionCard }
 
         // summary: next trip, typical interval, first / last
         val main = trips.filter { it.mark == null }.ifEmpty { trips }
@@ -93,14 +84,16 @@ fun TimetableCard(plan: List<Departure>, dir: String, dayType: String, onDayType
                     FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         list.forEach { t ->
                             val isNext = next != null && t === next
+                            val isSel = selected != null && t.min == selected
                             val past = today && t.min < now
                             val label = t.time.substringAfter(':')
                             Row(
-                                Modifier.clip(RoundedCornerShape(9.dp)).background(if (isNext) cs.primary else androidx.compose.ui.graphics.Color.Transparent).padding(horizontal = 6.dp, vertical = 4.dp),
+                                Modifier.clip(RoundedCornerShape(9.dp)).background(when { isSel -> cs.tertiary; isNext -> cs.primary; else -> androidx.compose.ui.graphics.Color.Transparent })
+                                    .then(if (onPick != null) Modifier.clickable { onPick(t.min) } else Modifier).padding(horizontal = 6.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.Top,
                             ) {
                                 Text(label, fontSize = 15.sp, fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
-                                    color = when { isNext -> cs.onPrimary; past -> cs.outline; t.tag != null -> cs.tertiary else -> cs.onSurface },
+                                    color = when { isSel -> cs.onTertiary; isNext -> cs.onPrimary; past -> cs.outline; t.tag != null -> cs.tertiary else -> cs.onSurface },
                                     textDecoration = if (past) TextDecoration.None else null)
                                 if (t.mark != null) Text(t.mark, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isNext) cs.onPrimary else cs.primary, modifier = Modifier.padding(start = 1.dp))
                                 if (t.tag != null) Text("•", fontSize = 12.sp, color = if (isNext) cs.onPrimary else cs.tertiary, modifier = Modifier.padding(start = 1.dp))
@@ -123,7 +116,7 @@ fun TimetableCard(plan: List<Departure>, dir: String, dayType: String, onDayType
                 variants.filter { it.mark in usedMarks }.forEach { v ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.clip(CircleShape).background(cs.primaryContainer).padding(horizontal = 7.dp, vertical = 1.dp)) { Text(v.mark, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = cs.onPrimaryContainer) }
-                        Text(v.name + if (v.km > 0) "  ·  %.1f km".format(v.km) else "", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(listOfNotNull(v.name.ifBlank { v.label }, v.km.takeIf { it > 0 }?.let { "%.1f km".format(it) }).joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     }
                 }
                 usedTags.forEach { tag ->

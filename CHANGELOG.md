@@ -1,5 +1,46 @@
 # Sürüm Notları
 
+## 0.2.9
+
+### Yeni
+- Yön seçimi: Hat sayfasında ve haritada yalnızca seçilen yöne giden araçlar gösterilir. Araç okları gidiş yönünü belirtir. Otobüs, raylı sistem, vapur ve minibüs hatlarında ortak yön kartı kullanılır.
+- Ek güzergâh: Seçilen güzergâhın araçları, durakları ve yol çizgisi gösterilir.
+- Sefer saatleri: Raylı hatlarda ve istasyonlarda günün tüm seferleri listelenir. Hattın başladığı duraklarda planlı kalkışlar ve kalan süre gösterilir.
+- Raylı sistem: B1 Marmaray ve B2 Halkalı – Bahçeşehir hatları eklendi. Saatler İBB açık verisindeki tarifeye dayanır.
+- Duyurular: Metro İstanbul sekmesi ve anlık arıza bildirimleri eklendi. Duyurular kart görünümünde gösterilir.
+- Şehir verileri: İSPARK ücret tarifeleri eklendi.
+- Trafik olayları: Kaza, araç arızası, yol çalışması ve diğer trafik duyuruları türüne özel simgelerle haritada gösterilir. Veri kaynağı İBB Ulaşım Yönetim Merkezi'dir.
+- Metrobüs: Güzergâhı ve durakları gösteren harita eklendi.
+- Yer arama: İstanbul'daki sokak, mahalle, okul, sağlık kuruluşu, işletme ve diğer adlı yerler cihazda aranır. Son gidilen, yakındaki ve popüler yerler ile kategoriler listelenir. Ana sayfa araması yerleri de bulur. Veri kaynağı OpenStreetMap katkıcılarıdır, lisansı ODbL'dir.
+- Haritada yerler: Mağaza, okul, sağlık, gezilecek yer ve diğer yerler kategori simgeleriyle gösterilir. Katmanlar menüsünden kapatılabilir.
+- Yol tarifi: Aranan veya haritada uzun basılan yer için konumdan güzergâh tek dokunuşla oluşturulur.
+- Güzergâh çizimi: Haritadaki rota otobüs, metrobüs, minibüs ve vapurda hattın güzergâhını, raylı sistemde rayları, yürüme bölümlerinde sokakları izler. Yürüme noktalı çizgiyle, araç türleri ayrı renkle gösterilir.
+- Yolculuk geçmişi: Son yolculuklar ve son gidilen yerler listelenir. Kayıtlar yalnızca cihazda tutulur.
+
+### Veri güncelleme
+- Veritabanı ve veri paketleri aynı anda güncellenebilir.
+- Güncelleme uygulamadan çıkıldığında sürer. İlerleme bildirimde ve Ayarlar'da gösterilir.
+- Tüm hatların sefer saatleri uygulamayla birlikte gelir.
+
+### Düzeltme ve iyileştirme
+- Geçici sunucu hatalarında istek yeniden denenir. Canlı konum alınamadığında neden belirtilir ve planlı sefer saatleri gösterilir.
+- Duyurular son alınan kopyadan gösterilir.
+- Haritanın üst bölümü iki satıra indirildi. Ek güzergâhlar hat kutusundaki menüden seçilir.
+- Harita filtreleri ve ana sayfadaki trafik kutusu yeniden tasarlandı. Trafik yoğunluğu Avrupa ve Asya yakası için ayrı gösterilir.
+- Minibüs ve vapur durakları kendi simgeleriyle gösterilir.
+- Trafik katmanı geçişli olarak yüklenir. Gezinirken trafik simgesinin sürekli yükleniyor görünmesi giderildi.
+- Harita panelleri ve açılır bölümler yumuşak geçişle açılır.
+- Yol tarifinde haritadan veya hat sayfasından dönüldüğünde sonuçlar korunur.
+- Yer dizini, yer araması ve yol tarifi hazırlığı hızlandırıldı. Yer dizininin bellek kullanımı azaltıldı.
+- Ana güzergâhla aynı olan ek seferler kaldırıldı. Diğer ek güzergâhlar başlangıç ve varış adıyla gösterilir.
+- Durağı bulunmayan yedek filo kaydı hat sayılmaz.
+- Aynı hattın haritası yeniden açıldığında güzergâh çizgisi korunur.
+- Alt menüden açılan harita önceki sayfanın hat ve filtrelerini göstermez.
+- Güzergâh sayısının sıfır görünmesi ve yarıda kalan ilk kurulumda güzergâhların eksik kalması giderildi.
+
+### Yasal metinler
+- Gizlilik Politikası'na yolculuk geçmişi eklendi.
+
 ## 0.2.8
 
 ### Yeni

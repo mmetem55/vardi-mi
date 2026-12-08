@@ -183,7 +183,22 @@ private fun DataPacksCard() {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SmallButton(stringResource(if (running) R.string.pack_updating else R.string.pack_update), { if (!running) com.mmetem55.vardimi.system.UpdateService.start(ctx.applicationContext, "packs") }, Icons.Filled.Refresh, filled = !running)
-            if (running) Hint(step)
+        }
+        UpdateProgress(running, step, com.mmetem55.vardimi.data.Updater.progress)
+    }
+}
+
+/** Progress of a running update: step name, percentage and bar; the same numbers as in the notification. */
+@Composable
+private fun UpdateProgress(running: Boolean, step: String, flow: kotlinx.coroutines.flow.StateFlow<Float>) {
+    val value by flow.collectAsState()
+    val smooth by androidx.compose.animation.core.animateFloatAsState(value, androidx.compose.animation.core.tween(400), label = "update")
+    androidx.compose.animation.AnimatedVisibility(running) {
+        val ctx = LocalContext.current
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LinearProgressIndicator(progress = { smooth }, Modifier.fillMaxWidth())
+            Hint((if (step.isBlank()) "" else com.mmetem55.vardimi.system.UpdateService.label(ctx, step) + " · ") + stringResource(R.string.percent, (value * 100).toInt()))
+            Hint(stringResource(R.string.update_background))
         }
     }
 }
@@ -247,11 +262,12 @@ private fun AppUpdateCard() {
 private fun DatabaseCard(hats: Int, stops: Int, prog: Pair<Int, Int>) {
     val ctx = LocalContext.current
     val running by com.mmetem55.vardimi.data.Updater.dbRunning.collectAsState()
+    val step by com.mmetem55.vardimi.data.Updater.dbStep.collectAsState()
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(running) { tick++ }
     SectionCard(stringResource(R.string.db_title)) {
         Text(stringResource(R.string.set_db_line, hats, stops, prog.first, prog.second), style = MaterialTheme.typography.bodyLarge)
-        if (prog.second > 0 && prog.first < prog.second) LinearProgressIndicator(progress = { prog.first / prog.second.toFloat() }, Modifier.fillMaxWidth())
+        if (!running && prog.second > 0 && prog.first < prog.second) LinearProgressIndicator(progress = { prog.first / prog.second.toFloat() }, Modifier.fillMaxWidth())
         Hint(stringResource(R.string.db_sub))
         key(tick) {
             val bundled = stringResource(R.string.pack_bundled)
@@ -266,5 +282,6 @@ private fun DatabaseCard(hats: Int, stops: Int, prog: Pair<Int, Int>) {
             SmallButton(stringResource(if (running) R.string.pack_updating else R.string.db_refresh), { if (!running) com.mmetem55.vardimi.system.UpdateService.start(ctx.applicationContext, "db") }, Icons.Filled.Refresh, filled = !running)
             SmallButton(stringResource(R.string.db_clear), { Repo.clearCaches() }, Icons.Filled.DeleteSweep)
         }
+        UpdateProgress(running, step, com.mmetem55.vardimi.data.Updater.dbProgress)
     }
 }

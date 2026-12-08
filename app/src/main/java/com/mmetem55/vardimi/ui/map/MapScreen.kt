@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.map
 
+import androidx.compose.ui.zIndex
 import android.Manifest
 import android.content.Context
 import android.graphics.RectF
@@ -23,6 +24,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mmetem55.vardimi.R
+import com.mmetem55.vardimi.data.Variants
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.mmetem55.vardimi.ui.components.DirOption
+import com.mmetem55.vardimi.ui.components.DirectionSwitch
+import com.mmetem55.vardimi.ui.components.VariantChips
 import com.mmetem55.vardimi.data.*
 import com.mmetem55.vardimi.data.LiveResult
 import com.mmetem55.vardimi.data.Net
@@ -54,7 +61,7 @@ import org.maplibre.android.style.layers.PropertyFactory
 /** One place on the clean map. [action] (e.g. "rail:20") makes the info card show a "details" button. */
 class Poi(val id: String, val lat: Double, val lon: Double, val title: String, val sub: String?, val color: Int, val action: String? = null, val kind: String = "dot")
 /** [line] = optional polyline in [lineColor]; [focus] = id of the place to centre on. */
-class PoiSet(val title: String, val points: List<Poi>, val line: List<Pair<Double, Double>>? = null, val lineColor: Int? = null, val focus: String? = null)
+class PoiSet(val title: String, val points: List<Poi>, val line: List<Pair<Double, Double>>? = null, val lineColor: Int? = null, val focus: String? = null, val parts: List<com.mmetem55.vardimi.data.RouteGeometry.Part>? = null)
 
 class MapState {
     var focusLine by mutableStateOf<String?>(null)
@@ -75,12 +82,15 @@ class MapState {
     var locating by mutableStateOf(false)
     var place by mutableStateOf<com.mmetem55.vardimi.data.Places.Place?>(null) // searched place shown as a marker
     var searching by mutableStateOf(false)
+    var showPlaces by mutableStateOf(true) // shops, schools, sights … drawn on the map
     var fix by mutableStateOf<Fix?>(null) // latest live position sample
     var track by mutableIntStateOf(0) // 0 free map, 1 follow my position, 2 follow with the map turning to my heading
     var heading by mutableFloatStateOf(Float.NaN) // compass heading, degrees from true north
     var trafficLoading by mutableStateOf(false)
     var fetchTick by mutableIntStateOf(0) // bump = fetch now (respecting cache age)
     var forceTick by mutableIntStateOf(0) // bump = user pressed refresh
+    var viewTick by mutableIntStateOf(0) // bump = a line view was (re)opened: load and draw its route again
+    var extras by mutableStateOf<List<Variants.Info>>(emptyList()) // extra routes of the shown line and direction
 
     /** Clears every filter and mode (line, fleet, traffic, places, search marker, location tracking) before a new view is applied. */
     fun reset() {
@@ -91,14 +101,22 @@ class MapState {
     fun showLine(code: String, dir: String? = null, door: String? = null, variant: String? = null) {
         reset(); focusVariant = variant; focusLine = code; only = door; dir?.let { focusDir = it }
         Repo.liveCached(code)?.let { live = it } ?: run { live = LiveResult(emptyList(), -1, false) }
-        fetchTick++
+        fetchTick++; viewTick++
     }
     /** Switches to the clean map: bus lines, fleet, traffic and live vehicles are reset, only [set] is shown. */
     fun showPoi(set: PoiSet) {
         reset(); poi = set; poiSelected = set.focus; poiTick++
     }
-    fun clear() { focusLine = null; selected = null; only = null; route = null; live = LiveResult(emptyList(), -1, false) }
-    val vehicles get() = live.vehicles.let { v -> only?.let { d -> v.filter { it.door == d } } ?: v }
+    fun clear() { focusLine = null; focusVariant = null; selected = null; only = null; route = null; extras = emptyList(); live = LiveResult(emptyList(), -1, false) }
+    /** Choosing the other direction (or another route) drops what belonged to the old one. */
+    fun pickDirection(d: String) { if (d != focusDir) { focusDir = d; focusVariant = null; only = null; selected = null } }
+    fun pickVariant(v: String?) { focusVariant = v; only = null; selected = null }
+    /** What is drawn: a followed bus, else the buses of the shown direction and route (the whole fleet is not filtered). */
+    val vehicles: List<Vehicle> get() {
+        val all = live.vehicles
+        only?.let { d -> return all.filter { it.door == d } }
+        return if (focusLine == null) all else Variants.onRoute(Variants.inDirection(all, focusDir), focusVariant, extras)
+    }
 }
 
 fun lastLocation(ctx: Context): LatLng? = Locator.last(ctx)
@@ -106,7 +124,7 @@ fun lastLocation(ctx: Context): LatLng? = Locator.last(ctx)
 private val prevPos = HashMap<String, Pair<Double, Double>>()
 
 @Composable
-fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenLine: (String) -> Unit, onPoiAction: (String) -> Unit = {}) {
+fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenLine: (String) -> Unit, onPoiAction: (String) -> Unit = {}, onRoute: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {}) {
     val ctx = LocalContext.current
     val dark = LocalDark.current
     val cs = MaterialTheme.colorScheme
@@ -141,6 +159,15 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             // a pan hands the map back to the user (like Google Maps); a manual rotation leaves compass mode
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener { override fun onMoveBegin(d: org.maplibre.android.gestures.MoveGestureDetector) { msRef.track = 0 }; override fun onMove(d: org.maplibre.android.gestures.MoveGestureDetector) {}; override fun onMoveEnd(d: org.maplibre.android.gestures.MoveGestureDetector) {} })
             m.addOnRotateListener(object : MapLibreMap.OnRotateListener { override fun onRotateBegin(d: org.maplibre.android.gestures.RotateGestureDetector) { if (msRef.track == 2) msRef.track = 1 }; override fun onRotate(d: org.maplibre.android.gestures.RotateGestureDetector) {}; override fun onRotateEnd(d: org.maplibre.android.gestures.RotateGestureDetector) {} })
+            // a long press picks any spot: named after the closest place, ready for "how do I get there"
+            m.addOnMapLongClickListener { ll ->
+                scope.launch {
+                    val hit = withContext(Dispatchers.Default) { com.mmetem55.vardimi.data.PlaceIndex.at(ctx, ll.latitude, ll.longitude) }
+                    msRef.selected = null
+                    msRef.place = com.mmetem55.vardimi.data.Places.Place(hit?.name ?: ctx.getString(R.string.picked_point), ll.latitude, ll.longitude, hit?.sub.orEmpty(), hit?.kind ?: "point")
+                }
+                true
+            }
             m.addOnMapClickListener { ll ->
                 val p = m.projection.toScreenLocation(ll); val r = 24 * density
                 val box = RectF(p.x - r, p.y - r, p.x + r, p.y + r)
@@ -150,6 +177,11 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                 if (poiId != null) { msRef.poiSelected = poiId; return@addOnMapClickListener true }
                 val s = m.queryRenderedFeatures(box, "stops", "rstops").firstOrNull()?.getNumberProperty("c")?.toInt()
                 if (s != null) { onStop(s); return@addOnMapClickListener true }
+                m.queryRenderedFeatures(box, "places").firstOrNull()?.let { f ->
+                    msRef.selected = null
+                    msRef.place = com.mmetem55.vardimi.data.Places.Place(f.getStringProperty("n"), f.getNumberProperty("la").toDouble(), f.getNumberProperty("lo").toDouble(), f.getStringProperty("s"), f.getStringProperty("k"))
+                    return@addOnMapClickListener true
+                }
                 msRef.selected = null; false
             }
         }
@@ -219,7 +251,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val (l, s) = MapKit.routeJson(ms.route, ms.focusDir, ms.focusVariant)
         style?.src("route")?.setGeoJson(l); style?.src("rstops")?.setGeoJson(s)
     }
-    LaunchedEffect(ms.focusLine, ms.focusDir, ms.focusVariant) {
+    LaunchedEffect(ms.focusLine, ms.focusDir, ms.focusVariant, ms.viewTick) {
         val l = ms.focusLine ?: return@LaunchedEffect
         val r = Repo.route(l); ms.route = r
         if (r != null) {
@@ -227,6 +259,11 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             val pts = MapKit.routePoints(r, ms.focusDir, ms.focusVariant) ?: emptyList()
             if (pts.size > 1) map?.easeCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (70 * density).toInt()), 700)
         }
+    }
+    val extraName = stringResource(R.string.variant_other)
+    LaunchedEffect(ms.focusLine, ms.focusDir, ms.viewTick) {
+        val l = ms.focusLine ?: return@LaunchedEffect
+        ms.extras = Variants.of(Repo.timetable(l), l, ms.focusDir) { extraName.format(it) }
     }
     LaunchedEffect(style, ms.place) {
         val pl = ms.place
@@ -236,8 +273,10 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     LaunchedEffect(ms.center) { ms.center?.let { map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it, 16.0), 600); ms.center = null } }
 
     // vehicles glide between samples (line mode), plain dots for the whole fleet
-    LaunchedEffect(style, ms.live, ms.selected, ms.focusLine, ms.only) {
-        val vs = ms.vehicles; val focus = ms.focusLine != null; val st = style ?: return@LaunchedEffect
+    LaunchedEffect(style, ms.live, ms.selected, ms.focusLine, ms.only, ms.focusDir, ms.focusVariant, ms.extras, shapesReady) {
+        val focus = ms.focusLine != null; val st = style ?: return@LaunchedEffect
+        val road = ms.focusLine?.let { Shapes.pick(it, ms.focusDir, ms.focusVariant) }?.let { Shapes.points(it) }
+        val vs = road?.let { (la, lo) -> Variants.headed(ms.vehicles, la, lo) } ?: ms.vehicles
         fun json(pos: (Vehicle) -> Pair<Double, Double>) = MapKit.fc(vs.joinToString(",") { v -> val p = pos(v); MapKit.vehicleFeature(v, p.first, p.second, focus, v.door == ms.selected?.door) })
         if (!focus || vs.size > 80) { st.src("veh")?.setGeoJson(json { it.lat to it.lon }); vs.forEach { prevPos[it.door] = it.lat to it.lon }; return@LaunchedEffect }
         val from = vs.associate { it.door to (prevPos[it.door] ?: (it.lat to it.lon)) }
@@ -262,14 +301,49 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val m = map ?: return@LaunchedEffect; val set = ms.poi ?: return@LaunchedEffect
         val f = set.points.firstOrNull { it.id == set.focus }
         if (f != null) m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(f.lat, f.lon), 15.5), 600)
-        else if (set.points.size > 1) m.easeCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(set.points.map { LatLng(it.lat, it.lon) }).build(), (60 * density).toInt()), 600)
+        else if (set.points.size > 1) m.easeCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(set.points.map { LatLng(it.lat, it.lon) } + set.parts.orEmpty().flatMap { p -> p.points.map { LatLng(it.first, it.second) } }).build(), (60 * density).toInt()), 600)
         else set.points.firstOrNull()?.let { m.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.lat, it.lon), 15.0), 600) }
+    }
+
+    LaunchedEffect(Unit) { ms.showPlaces = ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).getBoolean("map_places", true) }
+    LaunchedEffect(style, ms.showPlaces, ms.poi != null, camTick, visible) {
+        val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
+        if (!visible) return@LaunchedEffect
+        val zoom = m.cameraPosition.zoom
+        if (!ms.showPlaces || ms.poi != null || zoom < 13.8) { st.src("places")?.setGeoJson(MapKit.fc("")); return@LaunchedEffect }
+        delay(120) // a further camera move cancels this before any work is done
+        val b = m.projection.visibleRegion.latLngBounds
+        val json = withContext(Dispatchers.Default) {
+            val features = com.mmetem55.vardimi.data.PlaceIndex.inView(ctx, b.latitudeSouth, b.longitudeWest, b.latitudeNorth, b.longitudeEast, zoom).map { p ->
+                val type = p.kind.substringAfter(':').toIntOrNull() ?: 20
+                val icon = if (type == 6 && (p.name.contains("Kilise") || p.name.contains("Church"))) "pl-church" else if (type == 6 && p.name.contains("Sinagog")) "pl-synagogue" else "pl-$type"
+                org.json.JSONObject().put("type", "Feature")
+                    .put("geometry", org.json.JSONObject().put("type", "Point").put("coordinates", org.json.JSONArray().put(p.lon).put(p.lat)))
+                    .put("properties", org.json.JSONObject().put("n", p.name).put("s", p.sub).put("k", p.kind).put("i", icon).put("c", "#%06X".format(com.mmetem55.vardimi.ui.screens.placeColor(p.kind) and 0xFFFFFF))
+                        .put("r", com.mmetem55.vardimi.data.PlaceIndex.rank(type)).put("la", p.lat).put("lo", p.lon))
+            }
+            // parsed here, so the main thread receives ready objects
+            org.maplibre.geojson.FeatureCollection.fromJson("{\"type\":\"FeatureCollection\",\"features\":[" + features.joinToString(",") + "]}")
+        }
+        st.src("places")?.setGeoJson(json)
     }
 
     // traffic overlay: only the visible area (plus a margin) is built; panning inside it costs nothing, leaving it builds the next area
     var shown by remember { mutableStateOf<DoubleArray?>(null) } // south, west, north, east, zoom bucket, data stamp
-    fun fade(st: Style, to: Float, ms: Long) {
-        for (id in listOf("traffic", "traffic-major")) (st.getLayer(id) as? org.maplibre.android.style.layers.LineLayer)?.let { it.setLineOpacityTransition(TransitionOptions(ms, 0)); it.setProperties(PropertyFactory.lineOpacity(to)) }
+    /** [v] 0..1 of the appearance: main roads sharpen first, side streets follow. */
+    fun reveal(st: Style, v: Float) {
+        for ((id, from) in listOf("traffic-major" to 0f, "traffic" to 0.4f)) (st.getLayer(id) as? org.maplibre.android.style.layers.LineLayer)?.let {
+            val t = ((v - from) / 0.6f).coerceIn(0f, 1f)
+            it.setLineOpacityTransition(TransitionOptions(0, 0)); it.setLineBlurTransition(TransitionOptions(0, 0))
+            it.setProperties(PropertyFactory.lineOpacity(0.95f * t), PropertyFactory.lineBlur(8f * (1f - t)))
+        }
+    }
+    /** Streets that appear when zooming in: they start faint and sharpen, the roads already shown do not blink. */
+    fun sharpen(st: Style, v: Float) {
+        (st.getLayer("traffic") as? org.maplibre.android.style.layers.LineLayer)?.let {
+            it.setLineOpacityTransition(TransitionOptions(0, 0)); it.setLineBlurTransition(TransitionOptions(0, 0))
+            it.setProperties(PropertyFactory.lineOpacity(0.95f * (0.2f + 0.8f * v)), PropertyFactory.lineBlur(7f * (1f - v)))
+        }
     }
     LaunchedEffect(style, ms.traffic, camTick) {
         val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
@@ -283,14 +357,22 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             if (inside && !force) return
             val padLat = (b.latitudeNorth - b.latitudeSouth) * (if (z < 12) 0.2 else 0.5); val padLon = (b.longitudeEast - b.longitudeWest) * (if (z < 12) 0.2 else 0.5)
             val box = doubleArrayOf(b.latitudeSouth - padLat, b.longitudeWest - padLon, b.latitudeNorth + padLat, b.longitudeEast + padLon)
-            ms.trafficLoading = true
+            if (sh == null) ms.trafficLoading = true // the spinner marks the first load, not every redraw while panning
             val json = Traffic.geoJson(box[0], box[1], box[2], box[3], z)
             val first = sh == null
-            if (first) fade(st, 0f, 0)
+            val closer = sh != null && bucket > sh[4]
+            if (first) reveal(st, 0f) else if (closer) sharpen(st, 0f)
             st.src("traffic")?.setGeoJson(json)
             shown = doubleArrayOf(box[0], box[1], box[2], box[3], bucket, Traffic.stamp().toDouble())
-            if (first) { delay(80); fade(st, 0.95f, 600) }
             ms.trafficLoading = false
+            if (first) {
+                delay(90)
+                // finally: a camera move cancels this effect, the roads must not stay half drawn
+                try { androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(1100)) { v, _ -> reveal(st, v) } } finally { reveal(st, 1f) }
+            } else if (closer) {
+                delay(90)
+                try { androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(800)) { v, _ -> sharpen(st, v) } } finally { sharpen(st, 1f) }
+            }
         }
         if (Traffic.hasData()) build(false)
         val stamp = Traffic.stamp()
@@ -329,37 +411,41 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         AndroidView({ mapView }, Modifier.fillMaxSize())
         Text("© OpenStreetMap · OpenFreeMap · İBB", Modifier.align(Alignment.BottomStart).padding(8.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
 
-        Column(Modifier.statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.statusBarsPadding().padding(12.dp).widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ms.poi != null) MapChip(ms.poi!!.title, {}, Icons.Filled.Place, selected = true, onClose = { ms.poi = null; ms.poiSelected = null }) else {
+            // two rows. Top: search, traffic, live status, quota. Bottom: the line and its direction.
+            val live = ms.focusLine != null || ms.fleet
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (ms.fleet) MapChip(stringResource(R.string.all_fleet), { }, Icons.Filled.DirectionsBus, selected = true, onClose = { ms.fleet = false; ms.clear() })
-                MapChip(stringResource(R.string.place_search), { ms.searching = true }, Icons.Filled.Search)
-                MapChip(tIndex?.let { stringResource(R.string.traffic) + " %$it" } ?: stringResource(R.string.traffic), { ms.traffic = !ms.traffic }, Icons.Filled.Traffic, selected = ms.traffic, pulse = ms.traffic && ms.trafficLoading)
-                Spacer(Modifier.weight(1f))
-                MapChip("$quota/${Repo.limiter.limit}", {}, Icons.Filled.Speed)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ms.focusLine?.let { l -> MapChip(l, { onOpenLine(l) }, selected = true, onClose = { ms.clear() }) }
-                ms.only?.let { d -> MapChip(d, { ms.only = null }, Icons.Filled.FilterAlt, selected = true, onClose = { ms.only = null }) }
-                val l = ms.live
-                if (ms.focusLine != null || ms.fleet) {
-                    val txt = when {
-                        l.throttled -> stringResource(R.string.throttled)
-                        l.error != null -> l.error
-                        l.ageMs >= 0 -> "${ms.vehicles.size} · " + stringResource(R.string.updated_ago, (l.ageMs / 1000).toInt())
-                        else -> "…"
+                MapChip(if (live) "" else stringResource(R.string.place_search), { ms.searching = true }, Icons.Filled.Search, modifier = if (live) Modifier else Modifier.weight(1f))
+                MapChip(tIndex?.let { "%$it" } ?: "—", { ms.traffic = !ms.traffic }, Icons.Filled.Traffic, selected = ms.traffic, busy = ms.trafficLoading, caption = stringResource(R.string.chip_traffic))
+                if (live) {
+                    val l = ms.live
+                    val rest = Modifier.weight(1f)
+                    when {
+                        l.throttled -> MapChip(stringResource(R.string.throttled), {}, modifier = rest)
+                        l.error != null -> MapChip(stringResource(R.string.live_down, l.error), {}, modifier = rest)
+                        l.ageMs >= 0 -> MapChip(stringResource(R.string.vehicle_count, ms.vehicles.size), {}, caption = stringResource(R.string.updated_ago, (l.ageMs / 1000).toInt()), modifier = rest)
+                        else -> MapChip("…", {}, modifier = rest)
                     }
-                    MapChip(txt ?: "", {})
                 }
-                if (tStatus.isNotBlank()) MapChip(tStatus, {})
+                MapChip("$quota/${Repo.limiter.limit}", {}, caption = stringResource(R.string.chip_quota))
             }
+            if (live || ms.only != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (ms.fleet) MapChip(stringResource(R.string.all_fleet), { }, Icons.Filled.DirectionsBus, selected = true, onClose = { ms.fleet = false; ms.clear() })
+                ms.focusLine?.let { l -> LineChip(ms, l, onOpenLine) }
+                val only = ms.only
+                val r = ms.route
+                if (only != null) MapChip(only, { ms.only = null }, Icons.Filled.FilterAlt, selected = true, onClose = { ms.only = null }, caption = stringResource(R.string.chip_filter))
+                else if (ms.focusLine != null && r != null && r.dirs.size > 1)
+                    DirectionSwitch(r.dirs.keys.map { d -> DirOption(d, r.dirs[d]?.lastOrNull()?.name ?: d, null, r.dirs[d]?.firstOrNull()?.name.orEmpty()) }, ms.focusDir, { ms.pickDirection(it) }, Modifier.weight(1f), solid = true)
+            }
+            if (tStatus.isNotBlank()) MapChip(tStatus, {})
             }
         }
 
-        if (ms.searching) PlaceSearch(ms, onClose = { ms.searching = false })
+        androidx.compose.animation.AnimatedVisibility(ms.searching, Modifier.zIndex(1f), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 8 }, exit = androidx.compose.animation.fadeOut()) { PlaceSearch(ms, onClose = { ms.searching = false }) }
         if (showLayers) LayerSheet(ms) { showLayers = false }
         ms.place?.let { pl ->
-            val nearest = remember(pl, db) { db?.let { d -> var b = -1; var bd = Double.MAX_VALUE; for (i in 0 until d.size) { val dy = (d.lat[i] - pl.lat) * 111_000; val dx = (d.lon[i] - pl.lon) * 83_000; val q = dy * dy + dx * dx; if (q < bd) { bd = q; b = i } }; if (b >= 0) Triple(d.codes[b], d.names[b], Math.sqrt(bd).toInt()) else null } }
             SectionCard(extraLarge = true, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp, 12.dp, 96.dp, 28.dp).widthIn(max = 420.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -368,7 +454,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                     }
                     IconAction(Icons.Filled.Close, null, { ms.place = null })
                 }
-                nearest?.let { (code, name, dist) -> SmallButton(stringResource(R.string.place_nearest_stop, name, dist), { onStop(code) }, Icons.Filled.DirectionsBus, filled = true) }
+                SmallButton(stringResource(R.string.tile_plan), { onRoute(pl) }, Icons.Filled.Directions, filled = true)
             }
         }
         val spd = ms.fix?.takeIf { ms.track > 0 && it.speed >= 0f }?.let { (it.speed * 3.6f).let { v -> if (v < 2f) 0 else Math.round(v) } }
@@ -397,7 +483,9 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                     p.action?.let { a -> SmallButton(stringResource(R.string.details), { onPoiAction(a) }, Icons.Filled.Info, filled = true) }
                 }
             } }
-            ms.selected?.let { v ->
+            var lastBus by remember { mutableStateOf<Vehicle?>(null) }
+            ms.selected?.let { lastBus = it }
+            androidx.compose.animation.AnimatedVisibility(ms.selected != null, enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 3 }, exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { it / 3 }) { lastBus?.let { v ->
                 SectionCard(extraLarge = true, modifier = Modifier.widthIn(max = 420.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Monogram(v.door)
@@ -412,7 +500,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                         v.hat?.takeIf { ms.focusLine == null }?.let { h -> SmallButton(h, { onOpenLine(h) }) }
                     }
                 }
-            }
+            } }
         }
     }
 }
@@ -422,9 +510,6 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
 private fun PlaceSearch(ms: MapState, onClose: () -> Unit) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
     var q by remember { mutableStateOf("") }
-    val local by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(com.mmetem55.vardimi.data.Places.popular(ctx).take(12), q) { value = com.mmetem55.vardimi.data.Places.localAll(ctx, q) }
-    val remote by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 3) emptyList() else { delay(450); com.mmetem55.vardimi.data.Places.search(q) } }
-    val all = (local + remote.filter { r -> local.none { it.name == r.name } })
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     androidx.activity.compose.BackHandler { onClose() }
@@ -434,17 +519,7 @@ private fun PlaceSearch(ms: MapState, onClose: () -> Unit) {
                 IconAction(Icons.Filled.ArrowBack, null, onClose)
                 SearchField(q, { q = it }, stringResource(R.string.place_search), Modifier.weight(1f).focusRequester(focus))
             }
-            if (q.isBlank()) Hint(stringResource(R.string.place_popular))
-            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(all.size) { i -> val p = all[i]
-                    Row(Modifier.fillMaxWidth().clickable { ms.place = p; ms.searching = false }.padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Icon(when (p.kind) { "rail" -> Icons.Filled.Subway; "park" -> Icons.Filled.LocalParking; "garage" -> Icons.Filled.Warehouse; "stop" -> Icons.Filled.DirectionsBus; "ferry" -> Icons.Filled.DirectionsBoat; "minibus" -> Icons.Filled.AirportShuttle; else -> Icons.Filled.Place }, null, tint = cs.tertiary)
-                        Column { Text(p.name, style = MaterialTheme.typography.bodyLarge); if (p.sub.isNotBlank()) Text(p.sub, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant) }
-                    }
-                }
-                if (all.isEmpty() && q.trim().length >= 3) item { Hint(stringResource(R.string.place_none)) }
-                item { Hint(stringResource(R.string.place_attr)) }
-            }
+            com.mmetem55.vardimi.ui.screens.PlaceFinder(ms, q, { ms.place = it; ms.searching = false }, Modifier.weight(1f))
         }
     }
 }
@@ -455,8 +530,15 @@ private fun LayerSheet(ms: MapState, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current; val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf<Layer?>(null) }; var failed by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.map_layers), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 4.dp))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.layer_places)) },
+                supportingContent = { Text(stringResource(R.string.layer_places_sub)) },
+                leadingContent = { Icon(Icons.Filled.Place, null) },
+                trailingContent = { androidx.compose.material3.Switch(ms.showPlaces, null) },
+                modifier = Modifier.clickable { ms.showPlaces = !ms.showPlaces; ctx.getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putBoolean("map_places", ms.showPlaces).apply() },
+            )
             Layer.values().forEach { l ->
                 ListItem(
                     headlineContent = { Text(stringResource(l.title)) },
@@ -469,6 +551,28 @@ private fun LayerSheet(ms: MapState, onClose: () -> Unit) {
                 )
             }
             if (failed) Text(stringResource(R.string.layer_failed), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+/** The focused line. With extra routes its menu picks one of them; otherwise it opens the line page. */
+@Composable
+private fun LineChip(ms: MapState, line: String, onOpenLine: (String) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val extras = ms.extras
+    val picked = extras.firstOrNull { it.code == ms.focusVariant }
+    fun count(code: String?) = if (ms.live.ageMs < 0) "" else Variants.onRoute(Variants.inDirection(ms.live.vehicles, ms.focusDir), code, extras).size.takeIf { it > 0 }?.let { " · $it" }.orEmpty()
+    Box {
+        MapChip(if (extras.isEmpty()) line else "$line ▾", { if (extras.isEmpty()) onOpenLine(line) else menu = true }, Icons.Filled.DirectionsBus, selected = true, onClose = { ms.clear() },
+            caption = picked?.label ?: stringResource(R.string.chip_line), modifier = Modifier.widthIn(max = 170.dp))
+        androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+            @Composable
+            fun item(text: String, on: Boolean, click: () -> Unit) = androidx.compose.material3.DropdownMenuItem(
+                { Text(text, fontWeight = if (on) androidx.compose.ui.text.font.FontWeight.Bold else null) }, { menu = false; click() })
+            item(stringResource(R.string.main_route) + count(null), picked == null) { ms.pickVariant(null) }
+            extras.forEach { v -> item(v.label + count(v.code), picked?.code == v.code) { ms.pickVariant(v.code) } }
+            androidx.compose.material3.HorizontalDivider()
+            item(stringResource(R.string.line_page), false) { onOpenLine(line) }
         }
     }
 }

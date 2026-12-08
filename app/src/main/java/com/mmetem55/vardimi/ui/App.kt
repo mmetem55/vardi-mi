@@ -74,10 +74,14 @@ fun App() {
     if (!accepted) { ConsentScreen { Legal.accept() }; return }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ms = remember { MapState() }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var plan by remember { mutableStateOf(com.mmetem55.vardimi.ui.screens.PlanState()) }
     val stack = remember { mutableStateListOf<Page>() }
     var lastDepth by remember { mutableIntStateOf(0) }
     // where the map was opened from, so Back returns to that page instead of jumping to the home tab
     var cameFrom by remember { mutableStateOf<Pair<Int, List<Page>>?>(null) }
+    // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
+    var borrowedMap by remember { mutableStateOf(false) }
     BackHandler(stack.isNotEmpty() || tab != HOME) {
         val from = cameFrom
         when {
@@ -87,8 +91,14 @@ fun App() {
         }
     }
 
-    fun toMap() { if (!(tab == MAP && stack.isEmpty())) cameFrom = tab to stack.toList(); stack.clear(); tab = MAP }
-    fun poi(set: PoiSet) { ms.showPoi(set); stack.clear(); tab = MAP }
+    fun toMap() { if (!(tab == MAP && stack.isEmpty())) cameFrom = tab to stack.toList(); stack.clear(); tab = MAP; borrowedMap = true }
+    fun poi(set: PoiSet) { ms.showPoi(set); toMap() }
+    // from a found place straight to the journey from where the user is
+    fun routeTo(p: com.mmetem55.vardimi.data.Places.Place) {
+        com.mmetem55.vardimi.data.TripHistory.addPlace(ctx, com.mmetem55.vardimi.data.TripHistory.Spot(p.name, p.lat, p.lon))
+        plan = com.mmetem55.vardimi.ui.screens.PlanState().apply { to.value = com.mmetem55.vardimi.ui.screens.Place(p.name, p.lat, p.lon); useMyLocation = true }
+        stack.add(Page.Plan)
+    }
     fun mapAt(lat: Double, lon: Double) { ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(lat, lon); toMap() }
     val pending by com.mmetem55.vardimi.system.Nav.openLine.collectAsState()
     LaunchedEffect(pending) { pending?.let { stack.add(Page.Line(it)); com.mmetem55.vardimi.system.Nav.openLine.value = null } }
@@ -100,14 +110,14 @@ fun App() {
                     Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),
                     Triple(R.string.favorites, Icons.Filled.Star, FAV), Triple(R.string.tab_news, Icons.Filled.Campaign, NEWS), Triple(R.string.tab_more, Icons.Filled.Apps, MORE),
                 ).forEach { (label, icon, i) ->
-                    NavigationBarItem(selected = tab == i && stack.isEmpty(), onClick = { tab = i; stack.clear(); cameFrom = null }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
+                    NavigationBarItem(selected = tab == i && stack.isEmpty(), onClick = { if (i == MAP && borrowedMap && !(tab == MAP && stack.isEmpty())) { ms.reset(); borrowedMap = false }; tab = i; stack.clear(); cameFrom = null }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
                 }
             }
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
             // the map stays composed (keeps position and tiles) and the other screens sit on top of it
-            MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) },
+            MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) }, onRoute = ::routeTo,
                 onPoiAction = { a -> when {
                     a.startsWith("rail:") -> a.removePrefix("rail:").toIntOrNull()?.let { stack.add(Page.RailStation(it)) }
                     a.startsWith("mstop:") -> a.removePrefix("mstop:").toIntOrNull()?.let { stack.add(Page.Stop(it, Repo.metrobusLines().toSet())) }
@@ -127,7 +137,7 @@ fun App() {
                     is Page.Stop -> StopScreen(top.code, top.only, onBack = { stack.removeLast() }, onOpenLine = { stack.add(Page.Line(it, top.code)) }, onOpenStop = { stack.removeLast(); stack.add(Page.Stop(it, top.only)) }, onShowMap = { db, i -> ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(db.lat[i], db.lon[i]); toMap() })
                     Page.Lines -> LinesScreen(onOpen = { stack.add(Page.Line(it)) }, onBack = { stack.removeLast() })
                     Page.Stops -> StopsScreen(ms, onOpen = { stack.add(Page.Stop(it)) }, onBack = { stack.removeLast() })
-                    Page.Plan -> PlanScreen(ms, onBack = { stack.removeLast() }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)
+                    Page.Plan -> PlanScreen(ms, plan, onBack = { stack.removeLast() }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)
                     Page.Settings -> SettingsScreen(onBack = { stack.removeLast() }, onLogs = { stack.add(Page.Logs) }, onAbout = { stack.add(Page.About) })
                     Page.Logs -> LogsScreen { stack.removeLast() }
                     Page.About -> AboutScreen { stack.removeLast() }
@@ -135,14 +145,14 @@ fun App() {
                     is Page.TransitHome -> TransitScreen(ms, top.mode, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, { stack.add(Page.TransitStop(it)) })
                     is Page.TransitLine -> TransitLineScreen(ms, top.id, { stack.removeLast() }, { stack.add(Page.TransitStop(it)) }, ::poi)
                     is Page.TransitStop -> TransitStopScreen(top.id, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, ::poi)
-                    Page.Rail -> RailScreen({ stack.removeLast() }, { stack.add(Page.RailLine(it)) })
+                    Page.Rail -> RailScreen({ stack.removeLast() }, { stack.add(Page.RailLine(it)) }, { stack.add(Page.TransitLine(it)) })
                     is Page.RailLine -> RailLineScreen(top.id, { stack.removeLast() }, ::poi, { stack.add(Page.RailStation(it)) }, ms)
                     is Page.RailStation -> RailStationScreen(top.id, { stack.removeLast() }, ::poi)
                     Page.Park -> ParkScreen(ms, { stack.removeLast() }, ::poi)
                     Page.Garage -> GarageScreen(ms, { stack.removeLast() }, ::poi)
-                    Page.Metrobus -> MetrobusScreen(ms, { stack.removeLast() }, { c -> stack.add(Page.Stop(c, Repo.metrobusLines().toSet())) }, { ms.showLine("34G"); toMap() })
+                    Page.Metrobus -> MetrobusScreen(ms, { stack.removeLast() }, { c -> stack.add(Page.Stop(c, Repo.metrobusLines().toSet())) }, { ms.showLine("34G"); toMap() }, ::poi)
                     null -> when (tabNow) {
-                        HOME -> HomeScreen(ms, onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onPlan = { stack.add(Page.Plan) },
+                        HOME -> HomeScreen(ms, onRoute = ::routeTo, onPlace = { ms.reset(); ms.place = it; toMap() }, onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onPlan = { plan = com.mmetem55.vardimi.ui.screens.PlanState(); stack.add(Page.Plan) },
                             onLines = { stack.add(Page.Lines) }, onStops = { stack.add(Page.Stops) }, onTraffic = { ms.reset(); ms.traffic = true; toMap() }, onNews = { tab = NEWS },
                             onMetrobus = { stack.add(Page.Metrobus) }, onRail = { stack.add(Page.Rail) }, onMinibus = { stack.add(Page.TransitHome("b")) }, onFerry = { stack.add(Page.TransitHome("f")) }, onPark = { stack.add(Page.Park) }, onCity = { stack.add(Page.City) })
                         FAV -> FavoritesScreen(onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onRailLine = { stack.add(Page.RailLine(it)) }, onRailStation = { stack.add(Page.RailStation(it)) }, onMinibusLine = { stack.add(Page.TransitLine(it)) }, onMinibusStop = { stack.add(Page.TransitStop(it)) })

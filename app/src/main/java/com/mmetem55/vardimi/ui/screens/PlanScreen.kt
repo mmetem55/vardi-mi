@@ -1,5 +1,8 @@
 package com.mmetem55.vardimi.ui.screens
 
+import kotlinx.coroutines.launch
+import com.mmetem55.vardimi.ui.components.SectionTitle
+import com.mmetem55.vardimi.data.TripHistory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -53,23 +56,53 @@ private fun modeColor(m: Planner.Mode, primary: Color) = when (m) {
 }
 
 /** Journey planner: the native engine (cpp/router.cpp) weighs every connection of every mode, with transfers, and returns the best options. */
+/** What the journey search is showing; it outlives the screen so opening the map and going back loses nothing. */
+class PlanState {
+    val from = mutableStateOf<Place?>(null)
+    val to = mutableStateOf<Place?>(null)
+    val plans = mutableStateOf<List<Planner.Itinerary>?>(null)
+    val open = mutableStateOf(0)
+    val scroll = androidx.compose.foundation.lazy.LazyListState()
+    var shownFor = ""
+    var useMyLocation = false // start from where the user is, as soon as that is known
+}
+
 @Composable
-fun PlanScreen(ms: MapState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit = {}, onOpenRail: (Int) -> Unit = {}, onPoi: (PoiSet) -> Unit = {}) {
+fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit = {}, onOpenRail: (Int) -> Unit = {}, onPoi: (PoiSet) -> Unit = {}) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
-    var from by remember { mutableStateOf<Place?>(null) }
-    var to by remember { mutableStateOf<Place?>(null) }
+    var from by state.from
+    var to by state.to
     var picking by remember { mutableIntStateOf(0) } // 0 none, 1 from, 2 to
     val prog by Repo.routeProgress.collectAsState()
-    var plans by remember { mutableStateOf<List<Planner.Itinerary>?>(null) }
+    var plans by state.plans
     var busy by remember { mutableStateOf(false) }
-    var open by remember { mutableIntStateOf(0) }
+    var open by state.open
+    var history by remember { mutableStateOf(TripHistory.journeys(ctx)) }
+    LaunchedEffect(Unit) { Planner.ensure(ctx) } // the network is built while the places are still being chosen
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var allowed by remember { mutableIntStateOf(0) }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { allowed++ }
+    LaunchedEffect(allowed) {
+        if (!state.useMyLocation || from != null) return@LaunchedEffect
+        if (!com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
+            if (allowed == 0) permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+            return@LaunchedEffect
+        }
+        val me = ms.user ?: lastLocation(ctx) ?: com.mmetem55.vardimi.ui.map.Locator.fresh(ctx) ?: return@LaunchedEffect
+        state.useMyLocation = false
+        if (from == null) from = Place(ctx.getString(R.string.my_location), me.latitude, me.longitude)
+    }
     LaunchedEffect(from, to, prog.first / 100) {
         val f = from; val t = to
-        if (f == null || t == null) { plans = null; return@LaunchedEffect }
+        if (f == null || t == null) { plans = null; state.shownFor = ""; return@LaunchedEffect }
+        // coming back from the map or a line page: the same question keeps its answer and the open card
+        val ask = "${f.lat},${f.lon},${t.lat},${t.lon},${prog.first / 100}"
+        if (ask == state.shownFor && plans != null) return@LaunchedEffect
         busy = true
         val ready = Planner.ensure(ctx)
         plans = if (!ready) emptyList() else withContext(Dispatchers.Default) { Planner.plan(f.name, f.lat, f.lon, t.name, t.lat, t.lon) }
-        open = 0; busy = false
+        open = 0; busy = false; state.shownFor = ask
+        if (!plans.isNullOrEmpty()) { TripHistory.addJourney(ctx, TripHistory.Journey(TripHistory.Spot(f.name, f.lat, f.lon), TripHistory.Spot(t.name, t.lat, t.lon))); history = TripHistory.journeys(ctx) }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.tile_plan), stringResource(R.string.plan_sub), Modifier.padding(top = 8.dp), onBack)
@@ -88,16 +121,30 @@ fun PlanScreen(ms: MapState, onBack: () -> Unit, onOpenLine: (String, Int?) -> U
         val list = plans
         when {
             busy && list == null -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Hint(stringResource(R.string.plan_building)) }
-            list == null -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_empty)) }
+            list == null && history.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_empty)) }
+            list == null -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                item(key = "h") { SectionTitle(stringResource(R.string.recent_journeys)) { TextButton({ TripHistory.clearJourneys(ctx); history = emptyList() }) { Text(stringResource(R.string.clear)) } } }
+                items(history.size, key = { "j$it" }) { i ->
+                    val j = history[i]
+                    // "my location" means where the user is now, not where they were then
+                    fun place(sp: TripHistory.Spot) = if (sp.name == ctx.getString(R.string.my_location)) (ms.user ?: lastLocation(ctx))?.let { Place(sp.name, it.latitude, it.longitude) } ?: Place(sp.name, sp.lat, sp.lon) else Place(sp.name, sp.lat, sp.lon)
+                    CompactRow(null, j.to.name, j.from.name, { from = place(j.from); to = place(j.to) }, badgeContent = { Icon(Icons.Filled.History, null, tint = cs.primary) })
+                }
+            }
             list.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_none)) }
-            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 itemsIndexed(list, key = { i, it -> i.toString() + it.minutes + it.legs.size }) { i, it ->
                     ItineraryCard(it, i == 0, open == i, { open = if (open == i) -1 else i }, onOpenLine, onOpenTransit, onOpenRail) {
-                        val pts = ArrayList<Poi>(); val line = ArrayList<Pair<Double, Double>>()
-                        pts += Poi("o", from!!.lat, from!!.lon, from!!.name, null, 0xFF2E7D32.toInt()); line += from!!.lat to from!!.lon
-                        it.legs.forEachIndexed { n, leg -> if (leg is Planner.Ride) { line += leg.path; pts += Poi("b$n", leg.path.first().first, leg.path.first().second, leg.from, leg.pattern.badge, 0xFF3D6FE0.toInt(), kind = "stop"); pts += Poi("a$n", leg.path.last().first, leg.path.last().second, leg.to, leg.pattern.badge, 0xFF3D6FE0.toInt(), kind = "stop") } }
-                        line += to!!.lat to to!!.lon; pts += Poi("d", to!!.lat, to!!.lon, to!!.name, null, 0xFFC62828.toInt())
-                        onPoi(PoiSet(ctx.getString(R.string.tile_plan), pts, line, 0xFF3D6FE0.toInt()))
+                        val start = from!!; val end = to!!; val legs = it.legs
+                        val pts = ArrayList<Poi>()
+                        pts += Poi("o", start.lat, start.lon, start.name, null, 0xFF2E7D32.toInt())
+                        legs.forEachIndexed { n, leg -> if (leg is Planner.Ride) { pts += Poi("b$n", leg.path.first().first, leg.path.first().second, leg.from, leg.pattern.badge, com.mmetem55.vardimi.data.RouteGeometry.color(leg.pattern.mode), kind = stopKind(leg.pattern.mode)); pts += Poi("a$n", leg.path.last().first, leg.path.last().second, leg.to, leg.pattern.badge, com.mmetem55.vardimi.data.RouteGeometry.color(leg.pattern.mode), kind = stopKind(leg.pattern.mode)) } }
+                        pts += Poi("d", end.lat, end.lon, end.name, null, 0xFFC62828.toInt())
+                        scope.launch {
+                            // rides follow the line's geometry and walks follow streets; worked out off the main thread
+                            val parts = withContext(Dispatchers.Default) { com.mmetem55.vardimi.data.RouteGeometry.of(ctx, start.lat to start.lon, end.lat to end.lon, legs) }
+                            onPoi(PoiSet(ctx.getString(R.string.tile_plan), pts, parts.flatMap { p -> p.points }, parts = parts))
+                        }
                     }
                 }
             }
@@ -138,7 +185,7 @@ private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolea
                             Text(stringResource(R.string.plan_walk_to, fmtDist(leg.meters), leg.minutes, leg.to ?: ""), style = MaterialTheme.typography.bodyMedium)
                         }
                         is Planner.Ride -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
-                            when (leg.pattern.mode) { Planner.Mode.Bus, Planner.Mode.Metrobus -> onOpenLine(leg.pattern.key, null); Planner.Mode.Rail -> leg.pattern.key.toIntOrNull()?.let(onOpenRail); else -> onOpenTransit(leg.pattern.key) }
+                            when (leg.pattern.mode) { Planner.Mode.Bus, Planner.Mode.Metrobus -> onOpenLine(leg.pattern.key, null); else -> if (leg.pattern.key.startsWith("t:")) onOpenTransit(leg.pattern.key.removePrefix("t:")) else leg.pattern.key.toIntOrNull()?.let(onOpenRail) }
                         }.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
                             Icon(modeIcon(leg.pattern.mode), null, Modifier.size(22.dp), tint = modeColor(leg.pattern.mode, cs.primary))
                             Column(Modifier.weight(1f)) {
@@ -165,25 +212,20 @@ internal fun PlaceField(icon: androidx.compose.ui.graphics.vector.ImageVector, v
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlacePicker(ms: MapState, onDismiss: () -> Unit, extra: List<Place> = emptyList(), onPick: (Place) -> Unit) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
-    val rows by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 2) emptyList() else com.mmetem55.vardimi.data.Places.localAll(ctx, q) }
-    val remote by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), q) { value = if (q.trim().length < 3) emptyList() else { kotlinx.coroutines.delay(450); com.mmetem55.vardimi.data.Places.search(q) } }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SearchField(q, { q = it }, stringResource(R.string.place_search))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (q.isBlank()) item(key = "me") {
-                    CompactRow(null, stringResource(R.string.my_location), null, {
-                        (ms.user ?: lastLocation(ctx))?.let { onPick(Place(ctx.getString(R.string.my_location), it.latitude, it.longitude)) }
-                    }, trailing = { Icon(Icons.Filled.MyLocation, null, Modifier.padding(end = 12.dp)) })
-                }
-                items(extra.filter { q.length >= 2 && trLower(it.name).contains(trLower(q.trim())) }.take(30), key = { "x" + it.name + it.lat }) { pl -> CompactRow(null, pl.name, null, { onPick(pl) }, stop = true) }
-                itemsIndexed(rows + remote.filter { r -> rows.none { it.name == r.name } }, key = { i, p -> "$i${p.name}${p.lat}" }) { _, p -> CompactRow(null, p.name, p.sub.ifBlank { null }, { onPick(Place(p.name, p.lat, p.lon)) }, stop = p.kind == "stop") }
-            }
+            PlaceFinder(ms, q, { onPick(Place(it.name, it.lat, it.lon)) },
+                extra = extra.map { com.mmetem55.vardimi.data.Places.Place(it.name, it.lat, it.lon, "", "stop") },
+                onMyLocation = { (ms.user ?: lastLocation(ctx))?.let { onPick(Place(ctx.getString(R.string.my_location), it.latitude, it.longitude)) } })
         }
     }
 }
+
+/** Marker kind of a boarding or alighting stop. */
+private fun stopKind(mode: Planner.Mode) = when (mode) { Planner.Mode.Rail -> "rail"; Planner.Mode.Ferry -> "ferry"; Planner.Mode.Minibus -> "minibus"; else -> "stop" }

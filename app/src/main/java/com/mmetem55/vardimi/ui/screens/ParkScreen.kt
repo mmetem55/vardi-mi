@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -68,10 +69,33 @@ fun ParkScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) {
                 Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Hint(listOf(p.district, com.mmetem55.vardimi.data.Tr.title(p.type), p.hours, if (p.freeMin > 0) "${p.freeMin} ${stringResource(R.string.min_short)} ${stringResource(R.string.free_short)}" else null).filterNotNull().filter { it.isNotBlank() }.joinToString(" · "))
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(cs.surfaceContainerHighest)) { Box(Modifier.fillMaxWidth(ratio).fillMaxHeight().background(color)) }
+                ParkPrices(p.id)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(if (p.open) "${p.empty}" else "—", style = MaterialTheme.typography.titleLarge, color = color)
                 Hint(if (p.open) "/ ${p.capacity}" else stringResource(R.string.closed))
+            }
+        }
+    }
+}
+
+/** Price list of a car park, fetched only when asked for. */
+@Composable
+private fun ParkPrices(id: Int) {
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    var detail by remember(id) { mutableStateOf<Extra.ParkDetail?>(null) }
+    var loaded by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id, open) { if (open && detail == null) { detail = Extra.parkDetail(id); loaded = true } }
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.park_price_show) + if (open) " ▴" else " ▾", Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp, horizontal = 2.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        if (open) {
+            val d = detail
+            if (d == null) Hint(if (loaded) stringResource(R.string.park_no_tariff) else "…") else {
+                if (d.tariff.isEmpty()) Hint(stringResource(R.string.park_no_tariff))
+                d.tariff.forEach { Text(it.replace(" : ", ": ") + " TL", style = MaterialTheme.typography.bodySmall) }
+                if (d.monthly > 0) Hint(stringResource(R.string.park_monthly, d.monthly))
+                if (d.address.isNotBlank()) Hint(com.mmetem55.vardimi.data.Tr.title(d.address))
+                if (d.updated.isNotBlank()) Hint(stringResource(R.string.park_updated, d.updated))
             }
         }
     }

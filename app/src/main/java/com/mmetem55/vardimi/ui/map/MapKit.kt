@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.map
 
+import androidx.compose.ui.graphics.asAndroidPath
 import android.content.Context
 import android.graphics.*
 import androidx.activity.ComponentActivity
@@ -40,7 +41,7 @@ object MapKit {
     fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 
     fun vehicleFeature(v: Vehicle, lat: Double, lon: Double, focus: Boolean, selected: Boolean) =
-        pt(lat, lon, "\"door\":\"${esc(v.door)}\",\"fleet\":${if (focus) 0 else 1},\"hd\":${v.heading.toInt()},\"mv\":${if (v.speed > 3) 1 else 0},\"img\":\"${if (selected) "bus-sel" else "bus"}\",\"sz\":${if (selected) 1.25 else 1.0},\"label\":\"${esc(v.door)}\"")
+        pt(lat, lon, "\"door\":\"${esc(v.door)}\",\"fleet\":${if (focus) 0 else 1},\"hd\":${v.heading.toInt()},\"mv\":${if (focus || v.speed > 3) 1 else 0},\"img\":\"${if (selected) "bus-sel" else "bus"}\",\"sz\":${if (selected) 1.25 else 1.0},\"label\":\"${esc(v.door)}\"")
 
     /** The points actually drawn for a line direction (bundled road geometry when present, else the stops) — used to fit the camera. */
     fun routePoints(r: Route?, dir: String, variant: String? = null): List<org.maplibre.android.geometry.LatLng>? {
@@ -52,7 +53,7 @@ object MapKit {
     /** Route line along the real roads when geometry is bundled (variant or main), else straight between stops; plus the stop points. */
     fun routeJson(r: Route?, dir: String, variant: String? = null): Pair<String, String> {
         val d = if (r?.dirs?.containsKey(dir) == true) dir else r?.dirs?.keys?.firstOrNull() ?: return fc("") to fc("")
-        val list = r.dirs[d] ?: return fc("") to fc("")
+        val list = r.dirs[d]?.let { com.mmetem55.vardimi.data.Variants.stopsOn(r.hat, d, variant, it) } ?: return fc("") to fc("")
         val sh = Shapes.pick(r.hat, d, variant)
         val line = if (sh != null) Shapes.points(sh).let { (la, lo) -> StringBuilder("[").also { sb -> for (k in la.indices) { if (k > 0) sb.append(','); sb.append('[').append(lo[k]).append(',').append(la[k]).append(']') } }.append(']').toString() }
         else list.joinToString(",", "[", "]") { "[${it.lon},${it.lat}]" }
@@ -70,7 +71,11 @@ object MapKit {
             val sel = p.id == selected
             pt(p.lat, p.lon, "\"id\":\"${esc(p.id)}\",\"t\":\"${esc(p.title)}\",\"img\":\"${poiImageName(p.kind, p.color, sel)}\",\"sz\":${if (sel) 1.25 else 0.9}")
         }
-        val line = set.line?.takeIf { it.size > 1 }?.let { l ->
+        val line = set.parts?.let { parts ->
+            fc(parts.filter { it.points.size > 1 }.joinToString(",") { p ->
+                "{\"type\":\"Feature\",\"properties\":{\"c\":\"${String.format("#%06X", p.color and 0xFFFFFF)}\",\"d\":${if (p.walk) 1 else 0}},\"geometry\":{\"type\":\"LineString\",\"coordinates\":${p.points.joinToString(",", "[", "]") { "[${it.second},${it.first}]" }}}}"
+            })
+        } ?: set.line?.takeIf { it.size > 1 }?.let { l ->
             fc("{\"type\":\"Feature\",\"properties\":{\"c\":\"${String.format("#%06X", (set.lineColor ?: 0x3D6FE0) and 0xFFFFFF)}\"},\"geometry\":{\"type\":\"LineString\",\"coordinates\":${l.joinToString(",", "[", "]") { "[${it.second},${it.first}]" }}}}")
         } ?: fc("")
         return line to fc(pts)
@@ -85,6 +90,33 @@ object MapKit {
     }
 
     private fun readableOn(argb: Int): Int { val l = (0.299 * Color.red(argb) + 0.587 * Color.green(argb) + 0.114 * Color.blue(argb)) / 255; return if (l > .62) 0xFF1B1B1F.toInt() else Color.WHITE }
+
+    private val markers = HashMap<String, android.graphics.Bitmap>()
+
+    /** Marker images of the place layer: image id, kind and a name that selects the glyph. */
+    val PLACE_MARKERS: List<Triple<String, String, String>> = (0..20).map { Triple("pl-$it", "osm:$it", "") } +
+        Triple("pl-church", "osm:6", "Kilise") + Triple("pl-synagogue", "osm:6", "Sinagog")
+
+    /** A round coloured badge with the white glyph of the category. */
+    private fun placeMarker(glyph: androidx.compose.ui.graphics.vector.ImageVector, color: Int, ring: Int, density: Float): android.graphics.Bitmap {
+        val size = (20 * density).toInt().coerceAtLeast(20)
+        val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(out); val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.color = ring; canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.color = color; canvas.drawCircle(size / 2f, size / 2f, size / 2f - 1.2f * density, paint)
+        paint.color = android.graphics.Color.WHITE
+        val side = size * 0.58f
+        canvas.translate((size - side) / 2f, (size - side) / 2f); canvas.scale(side / glyph.viewportWidth, side / glyph.viewportHeight)
+        fun draw(node: androidx.compose.ui.graphics.vector.VectorNode) {
+            when (node) {
+                is androidx.compose.ui.graphics.vector.VectorGroup -> node.forEach { draw(it) }
+                is androidx.compose.ui.graphics.vector.VectorPath ->
+                    canvas.drawPath(androidx.compose.ui.graphics.vector.PathParser().addPathNodes(node.pathData).toPath().asAndroidPath(), paint)
+            }
+        }
+        draw(glyph.root)
+        return out
+    }
 
     /** Compact round marker: ring in the theme surface colour, fill in the place colour, a simple glyph for the kind of place. */
     private fun poiBitmap(ctx: Context, kind: String, fill: Int, ring: Int, dp: Float): Bitmap {
@@ -102,15 +134,56 @@ object MapKit {
                 cv.drawRect(l, t + 0.02f * s, l + w, t + h, p); p.color = fill; cv.drawRect(c - 0.09f * s, t + h * 0.42f, c + 0.09f * s, t + h, p)
             }
             "rail" -> {
-                val w = s * 0.38f; val h = s * 0.46f; val l = c - w / 2; val t = c - h / 2 - 0.02f * s
-                cv.drawRoundRect(RectF(l, t, l + w, t + h), 0.07f * s, 0.07f * s, p); p.color = fill
-                cv.drawRect(l + 0.05f * s, t + 0.06f * s, l + w - 0.05f * s, t + h * 0.45f, p)
-                p.color = g; cv.drawRect(l + 0.04f * s, t + h + 0.03f * s, l + 0.10f * s, t + h + 0.09f * s, p); cv.drawRect(l + w - 0.10f * s, t + h + 0.03f * s, l + w - 0.04f * s, t + h + 0.09f * s, p)
+                // train seen from the front on its track: domed cab, one window, two lamps, spreading rails (unlike the bus glyph)
+                val w = s * 0.34f; val l = c - w / 2; val t = s * 0.23f; val b = s * 0.64f
+                cv.drawPath(Path().apply { addRoundRect(RectF(l, t, l + w, b), floatArrayOf(w * .5f, w * .5f, w * .5f, w * .5f, w * .16f, w * .16f, w * .16f, w * .16f), Path.Direction.CW) }, p)
+                p.color = fill; cv.drawRoundRect(RectF(l + .045f * s, t + .09f * s, l + w - .045f * s, t + .22f * s), .03f * s, .03f * s, p)
+                cv.drawCircle(l + .085f * s, b - .075f * s, .033f * s, p); cv.drawCircle(l + w - .085f * s, b - .075f * s, .033f * s, p)
+                p.color = g; p.style = Paint.Style.STROKE; p.strokeWidth = .05f * s; p.strokeCap = Paint.Cap.ROUND
+                cv.drawLine(l + .08f * s, b + .03f * s, l - .01f * s, s * 0.79f, p); cv.drawLine(l + w - .08f * s, b + .03f * s, l + w + .01f * s, s * 0.79f, p)
+                cv.drawLine(l + .05f * s, s * 0.73f, l + w - .05f * s, s * 0.73f, p); p.style = Paint.Style.FILL
             }
+            "minibus", "ferry" -> ContextCompat.getDrawable(ctx, if (kind == "ferry") R.drawable.ic_ferry_mono else R.drawable.ic_minibus_mono)?.mutate()?.let { d ->
+                d.setTint(g); val gg = (s * 0.52f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
             "stop" -> ContextCompat.getDrawable(ctx, R.drawable.ic_bus_mono)?.mutate()?.let { d -> d.setTint(g); val gg = (s * 1.1f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
+            "accident", "breakdown", "work", "notice" -> eventGlyph(cv, p, kind, fill, s)
             else -> cv.drawCircle(c, c, s * 0.12f, p)
         }
         return bmp
+    }
+
+    /** Traffic event glyphs, drawn on a 24 x 24 grid in the middle of the marker. [p] holds the glyph colour. */
+    private fun eventGlyph(cv: Canvas, p: Paint, kind: String, fill: Int, s: Int) {
+        val g = p.color
+        cv.save(); cv.translate(s * 0.19f, s * 0.19f); cv.scale(s * 0.62f / 24f, s * 0.62f / 24f)
+        fun shape(vararg xy: Float) = cv.drawPath(Path().apply { moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close() }, p)
+        fun wheel(x: Float, y: Float) { p.color = fill; cv.drawCircle(x, y, 2.9f, p); p.color = g; cv.drawCircle(x, y, 1.9f, p) }
+        when (kind) {
+            "accident" -> { // two cars hitting head on, with a burst above
+                for (side in 0..1) {
+                    cv.save(); if (side == 1) cv.scale(-1f, 1f, 12f, 12f); cv.rotate(-9f, 6f, 17f)
+                    cv.drawRoundRect(RectF(0.4f, 14f, 11.2f, 18.6f), 1.6f, 1.6f, p); shape(1.8f, 14.4f, 3.6f, 10.6f, 7.8f, 10.6f, 10f, 14.4f)
+                    wheel(3.2f, 18.8f); wheel(8.4f, 18.8f); cv.restore()
+                }
+                shape(12f, 0.6f, 13.3f, 5.2f, 17.2f, 2.8f, 15.2f, 7f, 19.6f, 8f, 14.8f, 9.4f, 12f, 12.6f, 9.2f, 9.4f, 4.4f, 8f, 8.8f, 7f, 6.8f, 2.8f, 10.7f, 5.2f)
+            }
+            "breakdown" -> { // a car with its bonnet up and smoke
+                cv.drawRoundRect(RectF(1f, 13f, 23f, 18f), 2f, 2f, p); shape(3f, 13.4f, 5.4f, 7.6f, 12.4f, 7.6f, 14.6f, 13.4f)
+                shape(15f, 12.4f, 21.6f, 6.4f, 23f, 8f, 17.4f, 13.2f)
+                cv.drawCircle(17.4f, 5.6f, 1.5f, p); cv.drawCircle(15.4f, 2.4f, 2f, p)
+                wheel(6.2f, 18.4f); wheel(17.8f, 18.4f)
+            }
+            "work" -> { // traffic cone with two bands
+                shape(10.2f, 1.5f, 13.8f, 1.5f, 19f, 19f, 5f, 19f); cv.drawRoundRect(RectF(1.5f, 19f, 22.5f, 22.5f), 1.2f, 1.2f, p)
+                p.color = fill; shape(8.7f, 6.8f, 15.3f, 6.8f, 16.2f, 9.9f, 7.8f, 9.9f); shape(7f, 13f, 17f, 13f, 17.9f, 16f, 6.1f, 16f)
+            }
+            else -> { // warning triangle
+                p.strokeWidth = 2f; p.strokeJoin = Paint.Join.ROUND; p.style = Paint.Style.FILL_AND_STROKE
+                shape(12f, 2f, 23f, 21f, 1f, 21f)
+                p.style = Paint.Style.FILL; p.color = fill; cv.drawRoundRect(RectF(10.7f, 8f, 13.3f, 15f), 1.3f, 1.3f, p); cv.drawCircle(12f, 18f, 1.5f, p)
+            }
+        }
+        p.color = g; p.style = Paint.Style.FILL; cv.restore()
     }
 
     private fun busBitmap(ctx: Context, bg: Int, fg: Int, ring: Int, dp: Float): Bitmap {
@@ -167,6 +240,16 @@ object MapKit {
             .withFilter(Expression.eq(Expression.get("k"), 0)))
         st.addLayer(LineLayer("traffic-major", "traffic-src").withProperties(lineColor(Expression.toColor(Expression.get("color"))), lineCap("round"), lineJoin("round"), lineOpacity(0.95f), width(2.6f, 5.2f, 12f))
             .withFilter(Expression.eq(Expression.get("k"), 1)))
+        if (!mini) {
+            // under every transit layer: routes, stops and vehicles keep their room, places fill what is left
+            st.addSource(GeoJsonSource("places-src", empty))
+            for ((id, kind, name) in PLACE_MARKERS) st.addImage(id, markers.getOrPut("$id/${c.surface}/$density") { placeMarker(com.mmetem55.vardimi.ui.screens.placeGlyph(kind, name), com.mmetem55.vardimi.ui.screens.placeColor(kind), c.surface, density) })
+            st.addLayer(SymbolLayer("places", "places-src").withProperties(
+                iconImage(Expression.get("i")), textField(Expression.get("n")), textFont(arrayOf(FONT)), textSize(11f), textMaxWidth(8f), textAnchor("top"), textOffset(arrayOf(0f, 1f)), textOptional(true),
+                textColor(Expression.toColor(Expression.get("c"))), textHaloColor(if (c.dark) "#14161A" else "#FFFFFF"), textHaloWidth(1.5f), symbolSortKey(Expression.get("r")),
+                iconPadding(9f), textPadding(4f),
+            ).also { it.minZoom = 13.8f })
+        }
         st.addLayer(LineLayer("route", "route-src").withProperties(lineColor(c.primary), lineWidth(if (mini) 4f else 5f), lineCap("round"), lineJoin("round"), lineOpacity(0.9f)))
         st.addLayer(SymbolLayer("route-arrows", "route-src").withProperties(iconImage("arrow"), symbolPlacement("line"), symbolSpacing(70f), iconAllowOverlap(true), iconIgnorePlacement(true), iconRotationAlignment("map"), iconSize(if (mini) 0.8f else 1f)))
         if (!mini) st.addLayer(CircleLayer("stops", "stops-src").withProperties(circleColor(c.surface), circleStrokeColor(c.tertiary), circleStrokeWidth(2f), circleRadius(5f)).also { it.minZoom = 14.2f })
@@ -182,7 +265,10 @@ object MapKit {
             textColor(if (c.dark) 0xFFE2E2E6.toInt() else 0xFF1A1C1E.toInt()), textHaloColor(c.surface), textHaloWidth(1.6f),
         ).withFilter(Expression.eq(Expression.get("fleet"), 0)))
         if (!mini) {
-            st.addLayer(LineLayer("poi-line", "poi-line-src").withProperties(lineColor(Expression.toColor(Expression.get("c"))), lineWidth(5f), lineCap("round"), lineJoin("round"), lineOpacity(0.95f)))
+            st.addLayer(LineLayer("poi-line", "poi-line-src").withProperties(lineColor(Expression.toColor(Expression.get("c"))), lineWidth(5f), lineCap("round"), lineJoin("round"), lineOpacity(0.95f))
+                .withFilter(Expression.neq(Expression.get("d"), 1)))
+            st.addLayer(LineLayer("poi-walk", "poi-line-src").withProperties(lineColor(Expression.toColor(Expression.get("c"))), lineWidth(4.5f), lineCap("round"), lineDasharray(arrayOf(0.1f, 1.7f)))
+                .withFilter(Expression.eq(Expression.get("d"), 1)))
             st.addLayer(SymbolLayer("poi-pt", "poi-pt-src").withProperties(iconImage(Expression.get("img")), iconSize(Expression.get("sz")), iconAllowOverlap(true), iconIgnorePlacement(true)))
             st.addLayer(SymbolLayer("poi-label", "poi-pt-src").withProperties(
                 textField("{t}"), textFont(arrayOf(FONT)), textSize(11f), textOffset(arrayOf(0f, 1.5f)), textAnchor("top"), textOptional(true),

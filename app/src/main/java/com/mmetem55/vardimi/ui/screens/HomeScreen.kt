@@ -60,12 +60,13 @@ fun HomeScreen(
     ms: MapState, onLine: (String) -> Unit, onStop: (Int) -> Unit, onPlan: () -> Unit, onLines: () -> Unit,
     onStops: () -> Unit, onTraffic: () -> Unit, onNews: () -> Unit, onMetrobus: () -> Unit = {}, onRail: () -> Unit = {}, onMinibus: () -> Unit = {},
     onFerry: () -> Unit = {}, onPark: () -> Unit = {}, onCity: () -> Unit = {},
+    onPlace: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {}, onRoute: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val hats by Repo.hats.collectAsState(); val db by Repo.stops.collectAsState()
     val favL by Repo.favLines.collectAsState(); val favS by Repo.favStops.collectAsState()
-    val recents by Repo.recents.collectAsState(); val tIndex by Traffic.index.collectAsState()
+    val recents by Repo.recents.collectAsState(); val tIndex by Traffic.index.collectAsState(); val tSides by Traffic.sides.collectAsState()
     var q by rememberSaveable { mutableStateOf("") }
     val key = trLower(q.trim())
 
@@ -86,6 +87,13 @@ fun HomeScreen(
     }
 
     val me = remember { ms.user ?: lastLocation(ctx) }
+    // lines and bus stops have their own sections above; this one is everything else in the city
+    val placeHits by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), key) {
+        value = if (key.length < 3) emptyList() else {
+            kotlinx.coroutines.delay(150)
+            com.mmetem55.vardimi.data.Places.localAll(ctx, q, me?.let { it.latitude to it.longitude }).filter { it.kind != "stop" }.take(12)
+        }
+    }
     var nearby by remember { mutableStateOf<List<StopHit>>(emptyList()) }
     LaunchedEffect(db) {
         val d = db ?: return@LaunchedEffect; val p = me ?: return@LaunchedEffect
@@ -114,12 +122,7 @@ fun HomeScreen(
                         Text(greet, style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer.copy(alpha = .75f))
                         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = cs.onPrimaryContainer)
                     }
-                    tIndex?.let { ti ->
-                        Row(Modifier.clip(CircleShape).background(cs.surface.copy(alpha = .7f)).clickable(onClick = onTraffic).padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Filled.Traffic, null, Modifier.size(18.dp), tint = cs.primary)
-                            Text("%$ti", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                    tIndex?.let { ti -> TrafficTile(ti, tSides, onTraffic) }
                 }
                 SearchField(q, { q = it }, stringResource(R.string.search_all))
             }
@@ -129,7 +132,7 @@ fun HomeScreen(
             item(key = "upd") { com.mmetem55.vardimi.ui.components.UpdateBanner() }
 
         if (key.isNotEmpty()) {
-            if (hatHits.isEmpty() && stopHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
+            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
             if (hatHits.isNotEmpty()) item(key = "hl") { SectionTitle(stringResource(R.string.tab_lines), Modifier.padding(horizontal = 16.dp)) }
             items(hatHits, key = { "h" + it.code }) { h ->
                 CompactRow(h.code, h.name, "%.1f km · ${h.tarife}".format(h.km), { Repo.addRecent("L:${h.code}"); onLine(h.code) }, Modifier.padding(horizontal = 16.dp),
@@ -140,6 +143,12 @@ fun HomeScreen(
                 val d = db!!
                 CompactRow(null, d.names[i], stopMeta(d.ilce[i], d.yon[i], d.codes[i]), { Repo.addRecent("S:${d.codes[i]}"); onStop(d.codes[i]) }, Modifier.padding(horizontal = 16.dp), stop = true,
                     trailing = { StarButton(d.codes[i].toString() in favS) { Repo.toggleFavStop(d.codes[i]) } })
+            }
+            if (placeHits.isNotEmpty()) item(key = "pl") { SectionTitle(stringResource(R.string.tab_places), Modifier.padding(horizontal = 16.dp)) }
+            items(placeHits.size, key = { "p$it" }) { n ->
+                val p = placeHits[n]
+                CompactRow(null, p.name, p.sub.ifBlank { null }, { onPlace(p) }, Modifier.padding(horizontal = 16.dp), badgeContent = { PlaceIcon(p.kind) },
+                    trailing = { androidx.compose.material3.IconButton({ onRoute(p) }) { Icon(Icons.Filled.Directions, stringResource(R.string.tile_plan), tint = cs.primary) } })
             }
             return@LazyColumn
         }
@@ -273,5 +282,26 @@ private fun CitySkeleton() {
             listOf(1.3f, 1.2f, 1f).forEach { w -> Box(Modifier.weight(w).height(46.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh.copy(alpha = a))) }
         }
         repeat(2) { Box(Modifier.fillMaxWidth().height(18.dp).clip(RoundedCornerShape(9.dp)).background(cs.surfaceContainerHigh.copy(alpha = a))) }
+    }
+}
+
+/** City traffic in the header: value on top and label below like the other home tiles, one column per side. */
+@Composable
+private fun TrafficTile(city: Int, sides: Pair<Int, Int>?, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    @Composable
+    fun value(v: Int, label: String) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        val color = when { v < 30 -> androidx.compose.ui.graphics.Color(0xFF2E9E5B); v < 60 -> androidx.compose.ui.graphics.Color(0xFFE09600); else -> androidx.compose.ui.graphics.Color(0xFFE53935) }
+        Text("%$v", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
+    }
+    Row(Modifier.clip(RoundedCornerShape(18.dp)).background(cs.surface.copy(alpha = .75f)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(Icons.Filled.Traffic, stringResource(R.string.chip_traffic), Modifier.size(20.dp), tint = cs.primary)
+        if (sides == null) value(city, stringResource(R.string.chip_traffic)) else {
+            value(sides.first, stringResource(R.string.traffic_europe))
+            Box(Modifier.size(1.dp, 26.dp).background(cs.outlineVariant))
+            value(sides.second, stringResource(R.string.traffic_asia))
+        }
     }
 }

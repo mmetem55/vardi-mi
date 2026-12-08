@@ -127,7 +127,9 @@ object Repo {
 
     /** Loads every cached route file into memory (needed once per process by the planner). */
     suspend fun loadAllRoutes() = withContext(Dispatchers.IO) {
-        for (h in hats.value) if (routes[h.code] == null) routeDisk.readAny(fname(h.code))?.let { deserialize(h.code, it) }?.let { routes[h.code] = it }
+        // read in parallel: this is most of the wait before the first journey search
+        val missing = hats.value.filter { routes[it.code] == null }
+        coroutineScope { missing.chunked(maxOf(1, missing.size / 6)).forEach { part -> launch { for (h in part) routeDisk.readAny(fname(h.code))?.let { deserialize(h.code, it) }?.let { routes[h.code] = it } } } }
     }
 
     /** Lines that run from near the origin to near the destination in the right order, best first. Pure CPU over cached routes. */
@@ -177,6 +179,7 @@ object Repo {
         favMisc.value = favPrefs.getStringSet("misc", emptySet())!!.toSet()
         quota.value = limiter.used()
         Traffic.init(ctx.filesDir, ctx.assets); Extra.init(ctx.cacheDir); Shapes.init(ctx, scope)
+        scope.launch { kotlinx.coroutines.delay(500); PlaceIndex.warm(appCtx) } // ready before the map is first opened
         scope.launch { Traffic.ensureGeometry(); Traffic.refreshIndex(); Traffic.speeds() }
         scope.launch { Seed.install(ctx); runCatching { com.mmetem55.vardimi.system.Integrity.verifyDb(ctx, false) }; loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() } }
         // saver turned off later (Wi-Fi connected): finish the heavy downloads then
@@ -197,7 +200,8 @@ object Repo {
         if (hatJson != null) try {
             val a = JSONArray(hatJson)
             val list = ArrayList<Hat>(a.length())
-            for (i in 0 until a.length()) a.getJSONObject(i).let {
+            // reserve-fleet records such as "YDK" are not lines: no length, no stops, they only keep the route count short
+            for (i in 0 until a.length()) a.getJSONObject(i).takeUnless { it.optString("TARIFE") == "TAHSİS" && it.optDouble("HAT_UZUNLUGU", 0.0) <= 0.0 }?.let {
                 list += Hat(it.optString("SHATKODU"), it.optString("SHATADI").trim(), it.optString("TARIFE"), it.optDouble("HAT_UZUNLUGU", 0.0), it.optDouble("SEFER_SURESI", 0.0))
             }
             list.sortWith(compareBy({ it.code.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: Int.MAX_VALUE }, { it.code }))
@@ -211,7 +215,15 @@ object Repo {
             val db = try { withContext(Dispatchers.Default) { parseStops(durakJson) } } catch (e: org.json.JSONException) { disk.delete("durak.json"); durakHash = 0; if (!force) loadStatic(true); null }
             if (db != null) { Native.initStops(db.lat, db.lon); stops.value = db }
         }
+        countRoutes()
         status.value = if (hats.value.isEmpty() || stops.value == null) com.mmetem55.vardimi.system.S(com.mmetem55.vardimi.R.string.data_fail) else ""
+    }
+
+    /** How many of the listed lines have a route file on the device. */
+    private fun countRoutes() {
+        val list = hats.value; if (list.isEmpty()) return
+        val onDisk = routeDisk.list().toHashSet()
+        routeProgress.value = list.count { fname(it.code) in onDisk } to list.size
     }
 
     private suspend fun fetchCached(name: String, force: Boolean, minItems: Int = 1, load: () -> String): String? {
@@ -245,6 +257,8 @@ object Repo {
     }
 
     // ---------- routes (ibb.asmx DurakDetay_GYY) ----------
+    private const val NO_STOPS = "no-stops"
+
     private fun fname(hat: String) = URLEncoder.encode(hat, "UTF-8") + ".txt"
 
     private fun parseRouteXml(hat: String, xml: String): Route? {
@@ -303,27 +317,36 @@ object Repo {
         routes[hat]?.let { return it }
         return withContext(Dispatchers.IO) {
             routeDisk.readAny(fname(hat))?.let { deserialize(hat, it) }?.let { r -> routes[hat] = r; return@withContext r }
-            val r = runCatching { parseRouteXml(hat, Http.soap(IBB, "DurakDetay_GYY", mapOf("hat_kodu" to hat))) }.getOrNull() ?: return@withContext null
+            // a line the service has no stops for is remembered, so it is neither asked on every view nor counted as missing
+            if (routeDisk.read(fname(hat), 7L * 24 * 3600_000) == NO_STOPS) return@withContext null
+            val xml = runCatching { Http.soap(IBB, "DurakDetay_GYY", mapOf("hat_kodu" to hat)) }.getOrNull() ?: return@withContext null
+            val r = runCatching { parseRouteXml(hat, xml) }.getOrNull()
+            if (r == null) {
+                if (xml.contains("<NewDataSet") && !xml.contains("<Table>")) { routeDisk.write(fname(hat), NO_STOPS); countRoutes() }
+                return@withContext null
+            }
             routeDisk.write(fname(hat), serialize(r)); register(r); stopLinesVersion.value++; r
         }
     }
 
     /** Re-downloads route files older than 30 days, 200 per run (all with [force]); returns how many were refreshed. */
-    suspend fun refreshRoutes(force: Boolean): Int = withContext(Dispatchers.IO) {
+    suspend fun refreshRoutes(force: Boolean, report: (Int, Int) -> Unit = { _, _ -> }): Int = withContext(Dispatchers.IO) {
         val stale = hats.value.filter { force || routeDisk.age(fname(it.code)) > 30L * 24 * 3600_000 }.let { if (force) it else it.take(200) }
-        if (stale.isEmpty()) 0 else refetch(stale.map { it.code })
+        if (stale.isEmpty()) 0 else refetch(stale.map { it.code }, report)
     }
 
     /** Fetches the given routes again (3 at a time) and replaces them on disk and in memory. */
-    private suspend fun refetch(codes: List<String>): Int {
+    private suspend fun refetch(codes: List<String>, report: (Int, Int) -> Unit = { _, _ -> }): Int {
         val sem = Semaphore(3); var n = 0
+        val tried = java.util.concurrent.atomic.AtomicInteger()
         coroutineScope {
             codes.map { c -> launch { sem.withPermit {
                 runCatching { val r = parseRouteXml(c, Http.soap(IBB, "DurakDetay_GYY", mapOf("hat_kodu" to c))) ?: throw IllegalStateException(); routeDisk.write(fname(c), serialize(r)); routes[c] = r; register(r); n++ }
+                report(tried.incrementAndGet(), codes.size)
                 delay(100)
             } } }
         }
-        saveStopLines(); stopLinesVersion.value++; mbCache = null
+        saveStopLines(); stopLinesVersion.value++; mbCache = null; countRoutes()
         return n
     }
     /** Re-downloads the line and stop lists. */
@@ -338,7 +361,11 @@ object Repo {
     /** Polite background download of every line's route (3 parallel, small pause) so stop→lines works offline. */
     private val prefetchLock = kotlinx.coroutines.sync.Mutex()
     /** Downloads the routes that are missing on disk. */
-    suspend fun fillRoutes() = prefetchRoutes()
+    /** Waits for a download already under way, so an update in the service does not end while routes are still missing. */
+    suspend fun fillRoutes(report: (Int, Int) -> Unit = { _, _ -> }) = coroutineScope {
+        val watch = launch { routeProgress.collect { report(it.first, it.second) } }
+        prefetchLock.lock(); try { prefetchRoutes0() } finally { prefetchLock.unlock(); watch.cancel() }
+    }
     private suspend fun prefetchRoutes() {
         if (!prefetchLock.tryLock()) return
         try { prefetchRoutes0() } finally { prefetchLock.unlock() }
@@ -355,25 +382,85 @@ object Repo {
             todo.map { h ->
                 launch {
                     sem.withPermit {
-                        route(h.code); delay(120)
-                        done++; routeProgress.value = done to total
+                        if (route(h.code) != null) { done++; routeProgress.value = done to total }
+                        delay(120)
                         if (done % 40 == 0) { stopLinesVersion.value++; if (done % 200 == 0) saveStopLines() }
                     }
                 }
             }
         }
-        stopLinesVersion.value++; saveStopLines()
+        stopLinesVersion.value++; saveStopLines(); countRoutes()
     }
 
     // ---------- timetable ----------
+    /** Date of the timetable copy bundled in the APK (assets/plans.zip). */
+    private const val BUNDLED_PLANS = 1796688000000L // 2026-12-08
+    private val planSaved = ConcurrentHashMap<String, Long>()
+    /** Date of the stored copy when the timetable of [hat] did not come from the service just now, else null. */
+    fun timetableSavedAt(hat: String): Long? = planSaved[hat]
+
+    /** Service → stored copy → copy bundled in the app: departure times stay visible while İETT is down. */
     suspend fun timetable(hat: String): List<Departure> = withContext(Dispatchers.IO) {
         val name = "plan_" + fname(hat)
-        val json = disk.read(name, 24L * 3600 * 1000) ?: runCatching {
-            Http.soap(PLAN, "GetPlanlananSeferSaati_json", mapOf("HatKodu" to hat)).also { if (it.length > 5) disk.write(name, it) }
-        }.getOrNull() ?: disk.readAny(name) ?: return@withContext emptyList()
-        val a = JSONArray(json)
-        List(a.length()) { a.getJSONObject(it).let { o -> Departure(o.optString("SGUZERAH"), o.optString("SYON"), o.optString("SGUNTIPI"), o.optString("DT"), o.optString("GUZERGAH_ISARETI").trim().takeIf { it != "null" }.orEmpty(), o.optString("SSERVISTIPI").trim()) } }
+        planSaved.remove(hat)
+        val json = disk.read(name, 24L * 3600 * 1000)
+            ?: fetchPlan(hat)
+            ?: disk.readAny(name)?.also { planSaved[hat] = disk.file(name).lastModified() }
+            ?: bundledPlan(hat)?.also { planSaved[hat] = BUNDLED_PLANS }
+            ?: return@withContext emptyList()
+        runCatching { parsePlan(json) }.getOrElse { disk.delete(name); emptyList() }
     }
+
+    private fun fetchPlan(hat: String): String? = runCatching {
+        Http.soap(PLAN, "GetPlanlananSeferSaati_json", mapOf("HatKodu" to hat), 12_000, retries = 1).takeIf { Http.looksJson(it) }?.also { disk.write("plan_" + fname(hat), it) }
+    }.getOrNull()
+
+    private fun bundledPlan(hat: String): String? = runCatching {
+        val want = hat.replace('/', '_') + ".json"
+        appCtx.assets.open("plans.zip").use { raw -> java.util.zip.ZipInputStream(raw.buffered(1 shl 16)).use { z ->
+            while (true) { val e = z.nextEntry ?: return null; if (e.name == want) return z.readBytes().decodeToString() }
+            @Suppress("UNREACHABLE_CODE") null
+        } }
+    }.getOrNull()
+
+    private fun parsePlan(json: String): List<Departure> {
+        val a = JSONArray(json)
+        return List(a.length()) { a.getJSONObject(it).let { o -> Departure(o.optString("SGUZERAH"), o.optString("SYON"), o.optString("SGUNTIPI"), o.optString("DT"), o.optString("GUZERGAH_ISARETI").trim().takeIf { it != "null" }.orEmpty(), o.optString("SSERVISTIPI").trim()) } }
+    }
+
+    /** Keeps the timetables of the user's own lines current, so they are fresh when the service is down. */
+    suspend fun refreshPlans() = withContext(Dispatchers.IO) {
+        val mine = favLines.value + recents.value.filter { it.startsWith("L:") }.map { it.removePrefix("L:") }
+        for (h in mine) { if (disk.age("plan_" + fname(h)) > WEEK) fetchPlan(h); delay(150) }
+    }
+
+    /** Next planned departures of one line direction at a stop. [origin]: the line starts here, so the times are exact. */
+    data class Board(val hat: String, val dest: String, val origin: Boolean, val times: List<Int>)
+
+    /** Minutes from now until [minute], also across midnight. */
+    fun minutesUntil(minute: Int, now: Int = nowMinutes()) = Math.floorMod(minute - now, 1440)
+
+    suspend fun departureBoard(hat: String, stopCode: Int, count: Int = 3): List<Board> {
+        val r = route(hat) ?: return emptyList()
+        val perKm = hat(hat)?.minPerKm ?: 3.6
+        val now = nowMinutes(); val day = dayType()
+        var plan: List<Departure>? = null
+        return r.dirs.mapNotNull { (dir, list) ->
+            val at = list.indexOfFirst { it.code == stopCode }; if (at < 0 || at == list.size - 1) return@mapNotNull null
+            var m = 0.0; for (i in 0 until at) m += metres(list[i].lat, list[i].lon, list[i + 1].lat, list[i + 1].lon)
+            val offset = Math.round(m / 1000.0 * perKm).toInt()
+            val rows = (plan ?: timetable(hat).also { plan = it }).filter { it.yon == dir && it.gunTipi == day }
+            // lines such as 34 have no main-route rows at all: every variant is used then
+            val times = rows.filter { it.guzergah.endsWith("_D0") }.ifEmpty { rows }.mapNotNull { d ->
+                val p = d.time.split(':'); val h = p.getOrNull(0)?.toIntOrNull(); val min = p.getOrNull(1)?.toIntOrNull()
+                if (h == null || min == null) null else (h * 60 + min + offset) % 1440
+            }.distinct().filter { minutesUntil(it, now) <= 180 }.sortedBy { minutesUntil(it, now) }.take(count)
+            if (times.isEmpty()) null else Board(hat, list.last().name, at == 0, times)
+        }
+    }
+
+    /** True when a direction of the line begins at this stop. */
+    suspend fun startsAt(hat: String, stopCode: Int): Boolean = route(hat)?.dirs?.values?.any { it.firstOrNull()?.code == stopCode } == true
 
     /** I = iş günü, C = cumartesi, P = pazar */
     fun dayType(): String = when (Calendar.getInstance(IST).get(Calendar.DAY_OF_WEEK)) { Calendar.SATURDAY -> "C"; Calendar.SUNDAY -> "P"; else -> "I" }
@@ -383,11 +470,12 @@ object Repo {
     private var annAt = 0L; private var annCache: List<Announcement> = emptyList()
     suspend fun announcements(force: Boolean = false): List<Announcement> = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - annAt < Net.ttl(300_000)) return@withContext annCache
+        fun parse(json: String) = JSONArray(json).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim()) } } }
         runCatching {
-            val a = JSONArray(Http.soap(DUY, "GetDuyurular_json"))
-            annCache = List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim()) } }
+            val json = Http.soap(DUY, "GetDuyurular_json")
+            annCache = parse(json); disk.write("duyuru.json", json)
             annAt = System.currentTimeMillis()
-        }
+        }.onFailure { if (annCache.isEmpty()) runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } } }
         annCache
     }
 
@@ -407,11 +495,16 @@ object Repo {
         if (c != null && now - c.first < maxAgeMs) return@withContext LiveResult(c.second, now - c.first, false)
         if (!limiter.tryAcquire()) return@withContext LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, true)
         quota.value = limiter.used()
+        fun call() = parseVehicles(Http.soap(FILO, "GetHatOtoKonum_json", mapOf("HatKodu" to hat), 12_000, retries = 0), hat)
         try {
-            val v = parseVehicles(Http.soap(FILO, "GetHatOtoKonum_json", mapOf("HatKodu" to hat), 15_000), hat)
+            val v = try { call() } catch (e: Http.Status) {
+                // a short server error: one more try, counted against the quota like any other call
+                if (e.code < 500 || !limiter.tryAcquire()) throw e
+                delay(900); quota.value = limiter.used(); call()
+            }
             lineCache[hat] = System.currentTimeMillis() to v
             LiveResult(v, 0, false)
-        } catch (e: Exception) { LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, false, e.message ?: "hata") }
+        } catch (e: Exception) { LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, false, reason(e)) }
     }
 
     suspend fun fleet(maxAgeMs: Long = FLEET_TTL): LiveResult = withContext(Dispatchers.IO) {
@@ -420,10 +513,18 @@ object Repo {
         if (!limiter.tryAcquire()) return@withContext LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, true)
         quota.value = limiter.used()
         try {
-            val v = parseVehicles(Http.soap(FILO, "GetFiloAracKonum_json", timeoutMs = 60_000), null)
+            val v = parseVehicles(Http.soap(FILO, "GetFiloAracKonum_json", timeoutMs = 60_000, retries = 0), null)
             fleetCache = System.currentTimeMillis() to v
             LiveResult(v, 0, false)
-        } catch (e: Exception) { LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, false, e.message ?: "hata") }
+        } catch (e: Exception) { LiveResult(c?.second ?: emptyList(), c?.let { now - it.first } ?: -1, false, reason(e)) }
+    }
+
+    /** Short cause of a failed call, shown after "live data unavailable". */
+    private fun reason(e: Exception): String = when (e) {
+        is Http.Status -> "HTTP ${e.code}"
+        is java.net.SocketTimeoutException -> S(com.mmetem55.vardimi.R.string.err_timeout)
+        is org.json.JSONException -> S(com.mmetem55.vardimi.R.string.err_bad_reply)
+        else -> S(com.mmetem55.vardimi.R.string.err_offline)
     }
 
     fun quotaRefresh() { quota.value = limiter.used() }
@@ -483,7 +584,7 @@ object Repo {
             out += Vehicle(
                 door, lat, lon, speed, "%02d:%02d".format(hh.get(Calendar.HOUR_OF_DAY), hh.get(Calendar.MINUTE)),
                 pick(m, "hatkodu", "hat_kodu") ?: hat, yon, pick(m, "yakindurak", "enyakin")?.filter { it.isDigit() }?.toIntOrNull(),
-                pick(m, "plaka"), pick(m, "operator"), yonRaw?.takeIf { it.length > 1 }, heading, ts,
+                pick(m, "plaka"), pick(m, "operator"), yonRaw?.takeIf { it.length > 1 }, heading, ts, guz,
             )
         }
         return out

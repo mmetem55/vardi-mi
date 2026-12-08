@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds app/src/main/assets/transit.json (minibus, shared taxi and ferry timetables).
-Sources: İBB open-data "Public Transport GTFS Data" (agencies 37, 19, 6, 20, 48, 33) and "Minibus Lines Data" (line numbers).
+Sources: İBB open-data "Public Transport GTFS Data" (agencies 37, 19, 6, 20, 48, 33 and 4 (TCDD: Marmaray)) and "Minibus Lines Data" (line numbers).
 Usage: python3 tools/build_transit.py <dir with gtfs_*.csv and mb_lines.geojson> [out.json]
 The GTFS CSVs are Windows-1254 encoded. The reader is data/Transit.kt; the on-device builder is data/Updater.kt.
 """
@@ -12,7 +12,8 @@ rd = lambda n: list(csv.DictReader(open(os.path.join(SRC, f"gtfs_{n}.csv"), enco
 mins = lambda t: int(t[:2]) * 60 + int(t[3:5])
 fold = lambda s: re.sub(r"[^A-Z0-9]", "", s.upper().translate(str.maketrans("İŞÇĞÜÖı", "ISCGUOI")))
 
-AG = {"37": ("b", "Minibüs"), "19": ("b", "Taksi Dolmuş"), "6": ("f", "Şehir Hatları"), "20": ("f", "İDO"), "48": ("f", "Turyol"), "33": ("f", "Dentur Avrasya")}
+AG = {"37": ("b", "Minibüs"), "19": ("b", "Taksi Dolmuş"), "6": ("f", "Şehir Hatları"), "20": ("f", "İDO"), "48": ("f", "Turyol"), "33": ("f", "Dentur Avrasya"), "4": ("r", "TCDD")}
+RAIL = {"Marmaray": "B1", "Marmaray1": "B1", "Marmaray2": "B2"}
 routes = [r for r in rd("routes") if r["agency_id"] in AG]; rid = {r["route_id"] for r in routes}
 trips = [t for t in rd("trips") if t["route_id"] in rid]; tid = {t["trip_id"] for t in trips}
 cal = {}
@@ -70,7 +71,7 @@ for r in routes:
             line = poly([(c[1], c[0]) for c in LineString([(p[2], p[1]) for p in pts]).simplify(0.00004).coords]) if len(pts) > 1 else ""
             od.append({"h": rep["trip_headsign"], "s": list(best), "o": [x[2] - t0 for x in rows], "sv": [[m, w] for m, w in svc.items()], "p": line})
     if od:
-        outr.append({"id": r["route_id"], "m": AG[r["agency_id"]][0], "a": AG[r["agency_id"]][1], "n": r["route_short_name"], "g": r["route_long_name"], "no": nos.get(fold(r["route_short_name"])) or nos.get(fold(r["route_long_name"])) or "", "d": od})
+        outr.append({"id": r["route_id"], "m": AG[r["agency_id"]][0], "a": AG[r["agency_id"]][1], "n": RAIL.get(r["route_short_name"], r["route_short_name"]), "g": r["route_long_name"], "no": nos.get(fold(r["route_short_name"])) or nos.get(fold(r["route_long_name"])) or "", "d": od})
 doc = {"v": 1, "stops": {i: [stops[i]["stop_name"], round(float(stops[i]["stop_lat"]), 5), round(float(stops[i]["stop_lon"]), 5)] for i in used if i in stops}, "routes": outr}
 json.dump(doc, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print(len(outr), "routes", len(doc["stops"]), "stops", os.path.getsize(OUT), "bytes")

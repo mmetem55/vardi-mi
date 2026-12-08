@@ -46,3 +46,15 @@ Material 3, Android 12 ve üzerinde dinamik renk, bunun dışında 20 palet; saf
 
 ## Güzergah planlayıcı
 `cpp/router.cpp`, RAPTOR algoritmasını kullanır. Ağ, `data/Planner.kt` içinde otobüs ve metrobüs güzergahlarından, raylı sistem istasyonlarından ve GTFS tabanlı minibüs ile vapur hatlarından kurulur. Zaman çizelgesi bulunmayan hatlarda bekleme süresi tahmini sıklığın yarısı olarak alınır. Duraklar arası yürüyüş aktarmaları en fazla 350 m ile sınırlıdır. Her tur bir biniş sayar; yolculuk süresi ve aktarma sayısına göre en iyi seçenekler tutulur. Farklı seçenekler için en iyi yolculuğun hatları ve araç türleri sırayla yasaklanarak yeniden hesaplanır. Alternatifler arasında karşılaştırılan yöntemler: doğrudan hat taraması, durak grafı üzerinde Dijkstra ve zaman genişletilmiş graf; RAPTOR, aktarma sayısını doğal olarak verdiği ve tam çizelge gerektirmediği için seçildi.
+
+## Yön ve güzergâh süzme
+`data/Variants.kt`, canlı araçları yön ve güzergâh koduna göre ayırır, ek güzergâhın duraklarını yol geometrisinden seçer ve araç okunu yol doğrultusuna çevirir.
+
+## Ortak bileşenler
+`ui/components/Direction.kt` içindeki `DirectionSwitch` tüm hat türlerinde yön seçimini sağlar. `TimetableCard` otobüs ve raylı sistem tarifelerini aynı düzende gösterir. Durak sayfasındaki kalkış listesi `Repo.departureBoard` ile planlı tarifeden üretilir.
+
+## Güncelleme hizmeti
+`system/UpdateService` veritabanı ve veri paketi işlerini ayrı yürütür; iki iş aynı anda çalışabilir. Hizmet ön planda kaldığı için uygulamadan çıkıldığında iş sürer.
+
+## Güzergâh çizimi
+`data/RouteGeometry.kt`, yol tarifinin her bölümü için çizgi üretir. Otobüs, metrobüs, minibüs ve vapur bölümleri hattın geometrisinden kesilir. Raylı sistem ve yürüme bölümleri `data/WayGraph.kt` ile ray ve yol ağında hesaplanır. Uygun bağlantı bulunamazsa noktalar düz çizgiyle birleştirilir.

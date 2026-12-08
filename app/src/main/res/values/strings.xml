@@ -97,15 +97,15 @@
     <string name="free_short">ücretsiz</string>
     <string name="closed">Şu an kapalı</string>
     <string name="menu_rail">Raylı sistem</string>
-    <string name="menu_rail_sub">Metro, tramvay, füniküler, teleferik</string>
+    <string name="menu_rail_sub">Marmaray, metro, tramvay, füniküler, teleferik</string>
     <string name="search_rail">Hat ara</string>
     <string name="search_station">İstasyon ara</string>
     <string name="service_alerts">Sefer duyurusu</string>
     <string name="menu_garage">İETT garajları</string>
     <string name="menu_garage_sub">Garaj konumları</string>
     <string name="search_garage">Garaj ara</string>
-    <string name="menu_metrobus">Metrobüs durakları</string>
-    <string name="menu_metrobus_sub">Tüm metrobüs durakları</string>
+    <string name="menu_metrobus">Metrobüs</string>
+    <string name="menu_metrobus_sub">Duraklar, güzergâh ve canlı araçlar</string>
     <string name="menu_fleet">Tüm filo</string>
     <string name="menu_fleet_sub">Canlı araçları haritada gör</string>
     <string name="section_live">Canlı</string>
@@ -198,7 +198,7 @@
         <item>Kahve</item>
         <item>Grafit</item>
     </string-array>
-    <string name="privacy_text"># Gizlilik Politikası ve Aydınlatma Metni\nBu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki aydınlatma yükümlülüğü uyarınca hazırlanmıştır. Son güncelleme: 1 Aralık 2026.\n# Veri sorumlusu\nGeliştirici: mmetem55\n# Kişisel veri toplanıyor mu?\nGeliştirici, kullanıcıya ait hiçbir kişisel veriyi toplamaz, kaydetmez, saklamaz veya kendi sunucusuna aktarmaz. Uygulama hesap, üyelik veya giriş gerektirmez; reklam, izleme ve analiz aracı içermez. Uygulamanın işlevleri için gereken bilgiler yalnızca kullanıcının cihazında işlenir. Üçüncü taraf hizmetlerle kurulan bağlantılar aşağıda açıklanmıştır.\n# Cihazda saklanan bilgiler\nFavori hat ve duraklar, son aramalar, görünüm ve bildirim tercihleri ile hata kayıtları yalnızca kullanıcının cihazında saklanır. Hata kayıtları kullanıcı paylaşmadıkça cihazdan çıkmaz.\n# Konum bilgisi\nKonum izni isteğe bağlıdır ve kullanıcının açık rızasına dayanır. İzin, cihaz ayarlarından dilendiği zaman geri alınabilir. Konum bilgisi; yakın durakların gösterilmesi, mesafeye göre sıralama yapılması ve haritada konum, yön ve hızın gösterilmesi amacıyla yalnızca cihazda işlenir ve hiçbir sunucuya gönderilmez. Tek istisna, Şehir verileri ekranında hava durumunun gösterilebilmesi için yaklaşık konumun, üç ondalık basamağa yuvarlanarak Open-Meteo hizmetine iletilmesidir.\n# Üçüncü taraf hizmetler\nUygulama, hizmetin sunulabilmesi için cihazdan doğrudan şu hizmetlere bağlanır: İBB Açık Veri Portalı, İETT, Metro İstanbul, İSPARK, İBB Trafik ve Hava Kalitesi hizmetleri, AFAD deprem servisi, Open-Meteo, OpenFreeMap harita karoları, dolulukorani.com baraj verileri, Photon yer arama hizmeti ve GitHub. Bu bağlantılarda kullanıcının IP adresi ile istenen içerik, örneğin hat kodu veya aranan yer adı, ilgili hizmet sağlayıcıya ulaşır. Yer arama yalnızca yazılan metni iletir, konumu iletmez. GitHub bağlantısı yalnızca sürüm denetimi yapıldığında veya otomatik güncelleme açıkken yeni sürüm denetlenirken kurulur. Bu hizmet sağlayıcılar kendi gizlilik koşullarına tabi, ayrı veri sorumlularıdır ve bir kısmı yurt dışında bulunur. Geliştirici bu bilgilere erişemez.\n# İşleme amacı ve hukuki sebep\nYukarıda açıklanan bilgiler, hizmetin sunulması amacıyla ve otomatik yollarla cihazda işlenir. Hukuki sebep, Kanun’un 5. maddesinin ikinci fıkrasındaki sözleşmenin ifası ve ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaattir. Konum bilgisi için hukuki sebep açık rızadır.\n# Yedekleme\nFavoriler, ayarlar ve tema, Android işletim sisteminin yedekleme hizmetine dahildir. Yedekleme, cihaz ayarlarından kapatılabilir.\n# Bildirimler\nFavori hatlardaki duyurular ve yeni sürüm bildirimleri cihazda oluşturulur. Bildirim izni isteğe bağlıdır.\n# Saklama süresi\nBilgiler yalnızca kullanıcının cihazında tutulur. Uygulama verileri silindiğinde veya uygulama kaldırıldığında tamamı silinir.\n# Güvenlik\nHizmetlere bağlantılar şifreli kanaldan yapılır. Uygulama güncellemeleri kurulmadan önce özet değeri, paket adı ve imzası doğrulanır. Kurulum her zaman kullanıcı onayıyla yapılır.\n# Haklarınız\nKanun’un 11. maddesi uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz. Geliştirici kişisel veri işlemediğinden bu haklar, cihazdaki verilerin silinmesiyle kullanılır. Başvurular İletişim bölümündeki adrese yapılabilir. Kişisel Verileri Koruma Kurulu’na şikâyet hakkı saklıdır.\n# İletişim\nE-posta: mete.menderes34@gmail.com</string>
+    <string name="privacy_text"># Gizlilik Politikası ve Aydınlatma Metni\nBu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki aydınlatma yükümlülüğü uyarınca hazırlanmıştır. Son güncelleme: 8 Aralık 2026.\n# Veri sorumlusu\nGeliştirici: mmetem55\n# Kişisel veri toplanıyor mu?\nGeliştirici, kullanıcıya ait hiçbir kişisel veriyi toplamaz, kaydetmez, saklamaz veya kendi sunucusuna aktarmaz. Uygulama hesap, üyelik veya giriş gerektirmez; reklam, izleme ve analiz aracı içermez. Uygulamanın işlevleri için gereken bilgiler yalnızca kullanıcının cihazında işlenir. Üçüncü taraf hizmetlerle kurulan bağlantılar aşağıda açıklanmıştır.\n# Cihazda saklanan bilgiler\nFavori hat ve duraklar, son aramalar, yol tarifi geçmişi, görünüm ve bildirim tercihleri ile hata kayıtları yalnızca kullanıcının cihazında saklanır. Hata kayıtları kullanıcı paylaşmadıkça cihazdan çıkmaz.\n# Konum bilgisi\nKonum izni isteğe bağlıdır ve kullanıcının açık rızasına dayanır. İzin, cihaz ayarlarından dilendiği zaman geri alınabilir. Konum bilgisi; yakın durakların gösterilmesi, mesafeye göre sıralama yapılması ve haritada konum, yön ve hızın gösterilmesi amacıyla yalnızca cihazda işlenir ve hiçbir sunucuya gönderilmez. Tek istisna, Şehir verileri ekranında hava durumunun gösterilebilmesi için yaklaşık konumun, üç ondalık basamağa yuvarlanarak Open-Meteo hizmetine iletilmesidir.\n# Üçüncü taraf hizmetler\nUygulama, hizmetin sunulabilmesi için cihazdan doğrudan şu hizmetlere bağlanır: İBB Açık Veri Portalı, İETT, Metro İstanbul, İSPARK, İBB Trafik ve Hava Kalitesi hizmetleri, AFAD deprem servisi, Open-Meteo, OpenFreeMap harita karoları, dolulukorani.com baraj verileri, Photon yer arama hizmeti ve GitHub. Bu bağlantılarda kullanıcının IP adresi ile istenen içerik, örneğin hat kodu veya aranan yer adı, ilgili hizmet sağlayıcıya ulaşır. Yer arama yalnızca yazılan metni iletir, konumu iletmez. GitHub bağlantısı yalnızca sürüm denetimi yapıldığında veya otomatik güncelleme açıkken yeni sürüm denetlenirken kurulur. Bu hizmet sağlayıcılar kendi gizlilik koşullarına tabi, ayrı veri sorumlularıdır ve bir kısmı yurt dışında bulunur. Geliştirici bu bilgilere erişemez.\n# İşleme amacı ve hukuki sebep\nYukarıda açıklanan bilgiler, hizmetin sunulması amacıyla ve otomatik yollarla cihazda işlenir. Hukuki sebep, Kanun’un 5. maddesinin ikinci fıkrasındaki sözleşmenin ifası ve ilgili kişinin temel hak ve özgürlüklerine zarar vermemek kaydıyla meşru menfaattir. Konum bilgisi için hukuki sebep açık rızadır.\n# Yedekleme\nFavoriler, ayarlar ve tema, Android işletim sisteminin yedekleme hizmetine dahildir. Yedekleme, cihaz ayarlarından kapatılabilir.\n# Bildirimler\nFavori hatlardaki duyurular ve yeni sürüm bildirimleri cihazda oluşturulur. Bildirim izni isteğe bağlıdır.\n# Saklama süresi\nBilgiler yalnızca kullanıcının cihazında tutulur. Uygulama verileri silindiğinde veya uygulama kaldırıldığında tamamı silinir.\n# Güvenlik\nHizmetlere bağlantılar şifreli kanaldan yapılır. Uygulama güncellemeleri kurulmadan önce özet değeri, paket adı ve imzası doğrulanır. Kurulum her zaman kullanıcı onayıyla yapılır.\n# Haklarınız\nKanun’un 11. maddesi uyarınca; kişisel verilerinizin işlenip işlenmediğini öğrenme, işlenmişse bilgi talep etme, işlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme, yurt içinde veya yurt dışında aktarıldığı üçüncü kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, silinmesini veya yok edilmesini isteme, bu işlemlerin aktarıldığı üçüncü kişilere bildirilmesini isteme, münhasıran otomatik sistemlerle analiz edilmesi sonucu aleyhinize bir sonuç çıkmasına itiraz etme ve kanuna aykırı işleme nedeniyle zarara uğramanız hâlinde zararın giderilmesini talep etme haklarına sahipsiniz. Geliştirici kişisel veri işlemediğinden bu haklar, cihazdaki verilerin silinmesiyle kullanılır. Başvurular İletişim bölümündeki adrese yapılabilir. Kişisel Verileri Koruma Kurulu’na şikâyet hakkı saklıdır.\n# İletişim\nE-posta: mete.menderes34@gmail.com</string>
     <string name="terms_text"># Kullanım Koşulları\nBu koşullar, Vardı mı? uygulamasının kullanımına ilişkindir. Uygulamayı kullanan kişi bu koşulları kabul etmiş sayılır. Son güncelleme: 1 Aralık 2026.\n# Geliştirici\nGeliştirici: mmetem55\n# Resmi uygulama değildir\nVardı mı?; İETT, İBB, Metro İstanbul, İSPARK, AFAD veya başka bir kamu kurumunun resmi uygulaması değildir. Bu kuruluşlarla bağlantısı veya onayı yoktur. Ad ve markalar ilgili sahiplerine aittir.\n# Hizmetin niteliği\nUygulama ücretsizdir ve bağımsız bir geliştirici tarafından açık kaynak olarak sunulur. Hizmet olduğu gibi sağlanır; kesintisiz veya hatasız çalışacağı taahhüt edilmez.\n# Veriler\nVeriler kamuya açık kaynaklardan olduğu gibi alınır. Doğruluk, güncellik ve kesintisiz erişim garanti edilmez. Varış süreleri, rötar bilgisi ve trafik durumu tahmindir; sefer saatleri değişebilir. Kaynak hizmetlerde yapılan değişiklik veya kesintilerden geliştirici sorumlu değildir.\n# Kullanıcı yükümlülükleri\nUygulama araç kullanırken kullanılmamalıdır. Yolculuk ve diğer kararların sorumluluğu kullanıcıya aittir. Uygulamanın veya kaynak hizmetlerin işleyişini bozacak, bunlara aşırı yük bindirecek ya da hukuka aykırı biçimde kullanılması yasaktır.\n# Fikri mülkiyet ve lisans\nYazılım, GNU GPL-3.0 veya sonraki sürümleri lisansıyla sunulur. Lisans koşulları geçerlidir. Kaynak koduna uygulamanın GitHub sayfasından erişilebilir.\n# Üçüncü taraf veri kaynakları\nÜçüncü taraf verilerin lisans ve kullanım koşulları geçerlidir. İBB ve İETT verileri İBB Açık Veri Lisansı kapsamındadır. Harita verisi OpenStreetMap katkıcılarına aittir ve ODbL lisansıyla sunulur. Harita karoları OpenFreeMap tarafından sağlanır. Hava durumu verisi Open-Meteo hizmetinden alınır ve CC BY 4.0 lisanslıdır. Baraj doluluk verisi dolulukorani.com hizmetinden alınır ve CC BY 4.0 lisanslıdır; ham ölçümlerin sahibi ilgili su idareleridir. Yer arama Photon hizmetiyle yapılır.\n# Güncellemeler\nUygulama, kullanıcı izin verdiğinde yeni sürümleri indirebilir. Kurulum her zaman kullanıcı onayıyla yapılır. Otomatik indirme ayarlardan kapatılabilir.\n# Sorumluluğun sınırlandırılması\nYürürlükteki mevzuatın izin verdiği ölçüde, uygulamanın kullanımından veya kullanılamamasından doğan doğrudan ya da dolaylı zararlardan geliştirici sorumlu tutulamaz. Kasıt ve ağır kusur hâlleri ile kanunen sorumluluğun sınırlandırılamadığı diğer durumlarda bu sınırlama uygulanmaz.\n# Kişisel verilerin korunması\nKişisel verilerin korunmasına ilişkin esaslar Gizlilik Politikası ve Aydınlatma Metni’nde düzenlenmiştir.\n# Uygulanacak hukuk ve yetki\nBu koşullara Türk hukuku uygulanır. Tüketici mevzuatından doğan yetkili merci ve mahkemelerin yetkisi saklı kalmak üzere, uyuşmazlıklarda İstanbul Mahkemeleri ve İcra Daireleri yetkilidir.\n# Değişiklikler\nKoşullar güncellenebilir. Güncel metin uygulamada ve vardimi.site adresinde yayımlanır. Önemli değişikliklerde uygulama yeniden onay isteyebilir.\n# İletişim\nE-posta: mete.menderes34@gmail.com</string>
     <string name="privacy_title">Gizlilik Politikası</string>
     <string name="terms_title">Kullanım Koşulları</string>
@@ -336,7 +336,6 @@
     <string name="place_search">Yer ara</string>
     <string name="place_popular">Popüler yerler</string>
     <string name="place_none">Sonuç bulunamadı.</string>
-    <string name="place_nearest_stop">En yakın durak: %1$s · %2$d m</string>
     <string name="place_attr">Arama: Photon · © OpenStreetMap katkıcıları</string>
     <string name="city_dams">Baraj doluluk</string>
     <string name="dams_week">7 günde %1$s puan</string>
@@ -372,4 +371,87 @@
     <string name="plan_alight">İn: %1$s</string>
     <string name="plan_wait">yaklaşık %1$d dk bekleme</string>
     <string name="plan_transfer_one">1 aktarma</string>
+    <string name="towards">%1$s yönüne</string>
+    <string name="vehicle_count">%1$d araç</string>
+    <string name="variant_no_shape">Bu ek güzergâhın yol çizgisi açık veride yok; ana güzergâh çizilir.</string>
+    <string name="live_down">Canlı konum alınamıyor: %1$s</string>
+    <string name="live_down_hint">Aşağıdaki planlı sefer saatlerini kullanabilirsiniz.</string>
+    <string name="live_down_next">%1$s durağından sıradaki planlı kalkışlar: %2$s</string>
+    <string name="live_none">Canlı veri yok</string>
+    <string name="retry">Yeniden dene</string>
+    <string name="err_timeout">sunucu yanıt vermiyor</string>
+    <string name="err_bad_reply">sunucu geçersiz yanıt verdi</string>
+    <string name="err_offline">bağlantı yok</string>
+    <string name="plan_saved">Sefer servisi yanıt vermiyor. %1$s tarihli kayıtlı tarife gösteriliyor.</string>
+    <string name="planned_title">Planlı sefer saatleri</string>
+    <string name="planned_note">Kalkış saatine göre tahminidir; trafik hesaba katılmaz.</string>
+    <string name="update_background">Uygulamadan çıktığınızda güncelleme devam eder.</string>
+    <string name="rail_announcements">Metro İstanbul duyuruları</string>
+    <string name="park_tariff">Ücret tarifesi</string>
+    <string name="park_monthly">Aylık abonelik: %1$d TL</string>
+    <string name="park_updated">Doluluk güncellemesi: %1$s</string>
+    <string name="park_price_show">Ücretler</string>
+    <string name="park_no_tariff">Ücret bilgisi alınamadı.</string>
+    <string name="layer_accident">Trafik olayları</string>
+    <string name="event_accident">Trafik kazası</string>
+    <string name="event_breakdown">Araç arızası</string>
+    <string name="event_work">Yol çalışması</string>
+    <string name="event_other">Trafik duyurusu</string>
+    <string name="percent">%%%1$d</string>
+    <string name="change_direction">Yönü değiştir</string>
+    <string name="no_times">Sefer saati alınamadı.</string>
+    <string name="departures_here">Bu duraktan kalkacaklar</string>
+    <string name="departures_note">Planlı kalkış saatleridir.</string>
+    <string name="all_announcements">Ayrıntı</string>
+    <string name="operating_hours">Çalışma saatleri</string>
+    <string name="recent_journeys">Son yolculuklar</string>
+    <string name="recent_places">Son gidilenler</string>
+    <string name="news_iett">İETT</string>
+    <string name="news_metro">Metro İstanbul</string>
+    <string name="metro_route_map">Güzergâhı haritada göster</string>
+    <string name="chip_line">Hat</string>
+    <string name="chip_quota">Kota</string>
+    <string name="chip_traffic">Trafik</string>
+    <string name="chip_filter">Filtre</string>
+    <string name="traffic_europe">Avrupa</string>
+    <string name="traffic_asia">Asya</string>
+    <string name="cat_all">Tümü</string>
+    <string name="cat_bus">Otobüs</string>
+    <string name="cat_metrobus">Metrobüs</string>
+    <string name="cat_rail">Raylı</string>
+    <string name="cat_ferry">İskele</string>
+    <string name="cat_minibus">Minibüs</string>
+    <string name="cat_park">Otopark</string>
+    <string name="cat_garage">Garaj</string>
+    <string name="variant_other">Diğer güzergâh %1$d</string>
+    <string name="line_page">Hat sayfası</string>
+    <string-array name="place_types">
+        <item>Mahalle / semt</item>
+        <item>Cadde / sokak</item>
+        <item>Yeme içme</item>
+        <item>Mağaza</item>
+        <item>Okul</item>
+        <item>Sağlık</item>
+        <item>İbadet yeri</item>
+        <item>Kamu</item>
+        <item>Banka / ATM</item>
+        <item>Akaryakıt</item>
+        <item>Otopark</item>
+        <item>Konaklama</item>
+        <item>Kültür</item>
+        <item>Gezilecek yer</item>
+        <item>Park</item>
+        <item>Spor</item>
+        <item>Doğa</item>
+        <item>Bina / site</item>
+        <item>Ulaşım</item>
+        <item>İş yeri</item>
+        <item>Yer</item>
+    </string-array>
+    <string name="near_you">Yakınında</string>
+    <string name="near_allow">Yakındaki yerler için konum izni ver</string>
+    <string name="picked_point">Seçilen nokta</string>
+    <string name="tab_places">Yerler</string>
+    <string name="layer_places">Haritada yerler</string>
+    <string name="layer_places_sub">Mağaza, okul, sağlık, gezilecek yer vb. yakınlaştırınca görünür</string>
 </resources>

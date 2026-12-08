@@ -97,15 +97,15 @@
     <string name="free_short">free</string>
     <string name="closed">Closed now</string>
     <string name="menu_rail">Rail system</string>
-    <string name="menu_rail_sub">Metro, tram, funicular, cable car</string>
+    <string name="menu_rail_sub">Marmaray, metro, tram, funicular, cable car</string>
     <string name="search_rail">Search line</string>
     <string name="search_station">Search station</string>
     <string name="service_alerts">Service alerts</string>
     <string name="menu_garage">İETT garages</string>
     <string name="menu_garage_sub">Garage locations</string>
     <string name="search_garage">Search garage</string>
-    <string name="menu_metrobus">Metrobus stops</string>
-    <string name="menu_metrobus_sub">All metrobus stops</string>
+    <string name="menu_metrobus">Metrobus</string>
+    <string name="menu_metrobus_sub">Stops, route and live vehicles</string>
     <string name="menu_fleet">Whole fleet</string>
     <string name="menu_fleet_sub">See live vehicles on the map</string>
     <string name="section_live">Live</string>
@@ -198,7 +198,7 @@
         <item>Brown</item>
         <item>Graphite</item>
     </string-array>
-    <string name="privacy_text"># Privacy Policy and Notice\nThis text is prepared under the information obligation of Turkish Personal Data Protection Law No. 6698. Last updated: 1 December 2026.\n# Data controller\nDeveloper: mmetem55\n# Is personal data collected?\nThe developer does not collect, record, store or transfer any personal data of users to its own servers. The app requires no account, membership or sign-in and contains no advertising, tracking or analytics tools. The information needed for the app’s functions is processed only on the user’s device. Connections to third-party services are described below.\n# Information stored on the device\nFavourite lines and stops, recent searches, appearance and notification choices and error logs are stored only on the user’s device. Error logs never leave the device unless the user shares them.\n# Location\nLocation permission is optional and based on the user’s explicit consent. It can be withdrawn at any time in the device settings. Location is processed only on the device to show nearby stops, sort by distance and show position, heading and speed on the map, and is never sent to a server. The only exception is that, to show the weather on the City data screen, the approximate position rounded to three decimal places is sent to the Open-Meteo service.\n# Third-party services\nTo provide the service the app connects directly from the device to: the İBB Open Data Portal, İETT, Metro İstanbul, İSPARK, the İBB Traffic and Air Quality services, the AFAD earthquake service, Open-Meteo, OpenFreeMap map tiles, dolulukorani.com reservoir data, the Photon place search service and GitHub. In these connections the user’s IP address and the requested content, such as a line code or a searched place name, reach the relevant provider. Place search sends only the typed text, never the location. The GitHub connection is made only when a version check is run or, with automatic updates on, when a new version is checked. These providers are separate data controllers under their own privacy terms and some are located abroad. The developer has no access to this information.\n# Purpose and legal basis\nThe information described above is processed on the device by automated means to provide the service. The legal basis is performance of a contract and legitimate interest, provided that fundamental rights and freedoms are not harmed, under Article 5, paragraph 2 of the Law. For location the legal basis is explicit consent.\n# Backup\nFavourites, settings and theme are included in the Android operating system’s backup service. Backup can be turned off in the device settings.\n# Notifications\nNotifications about announcements on favourite lines and about new versions are created on the device. Notification permission is optional.\n# Retention\nInformation is kept only on the user’s device. It is deleted entirely when the app data is cleared or the app is uninstalled.\n# Security\nConnections to services use encrypted channels. Before an app update is installed, its checksum, package name and signature are verified. Installation always requires the user’s confirmation.\n# Your rights\nUnder Article 11 of the Law you may learn whether your personal data is processed, request information if it is, learn the purpose of processing and whether it is used accordingly, know the third parties to whom it is transferred in Türkiye or abroad, request correction if it is incomplete or incorrect, request deletion or destruction, request that these actions be notified to third parties to whom the data was transferred, object to a result against you arising from exclusively automated analysis, and claim compensation for damage caused by unlawful processing. Because the developer does not process personal data, these rights are exercised by deleting the data on the device. Requests may be sent to the address in the Contact section. The right to complain to the Personal Data Protection Board is reserved.\n# Contact\nEmail: mete.menderes34@gmail.com</string>
+    <string name="privacy_text"># Privacy Policy and Notice\nThis text is prepared under the information obligation of Turkish Personal Data Protection Law No. 6698. Last updated: 8 December 2026.\n# Data controller\nDeveloper: mmetem55\n# Is personal data collected?\nThe developer does not collect, record, store or transfer any personal data of users to its own servers. The app requires no account, membership or sign-in and contains no advertising, tracking or analytics tools. The information needed for the app’s functions is processed only on the user’s device. Connections to third-party services are described below.\n# Information stored on the device\nFavourite lines and stops, recent searches, journey history, appearance and notification choices and error logs are stored only on the user’s device. Error logs never leave the device unless the user shares them.\n# Location\nLocation permission is optional and based on the user’s explicit consent. It can be withdrawn at any time in the device settings. Location is processed only on the device to show nearby stops, sort by distance and show position, heading and speed on the map, and is never sent to a server. The only exception is that, to show the weather on the City data screen, the approximate position rounded to three decimal places is sent to the Open-Meteo service.\n# Third-party services\nTo provide the service the app connects directly from the device to: the İBB Open Data Portal, İETT, Metro İstanbul, İSPARK, the İBB Traffic and Air Quality services, the AFAD earthquake service, Open-Meteo, OpenFreeMap map tiles, dolulukorani.com reservoir data, the Photon place search service and GitHub. In these connections the user’s IP address and the requested content, such as a line code or a searched place name, reach the relevant provider. Place search sends only the typed text, never the location. The GitHub connection is made only when a version check is run or, with automatic updates on, when a new version is checked. These providers are separate data controllers under their own privacy terms and some are located abroad. The developer has no access to this information.\n# Purpose and legal basis\nThe information described above is processed on the device by automated means to provide the service. The legal basis is performance of a contract and legitimate interest, provided that fundamental rights and freedoms are not harmed, under Article 5, paragraph 2 of the Law. For location the legal basis is explicit consent.\n# Backup\nFavourites, settings and theme are included in the Android operating system’s backup service. Backup can be turned off in the device settings.\n# Notifications\nNotifications about announcements on favourite lines and about new versions are created on the device. Notification permission is optional.\n# Retention\nInformation is kept only on the user’s device. It is deleted entirely when the app data is cleared or the app is uninstalled.\n# Security\nConnections to services use encrypted channels. Before an app update is installed, its checksum, package name and signature are verified. Installation always requires the user’s confirmation.\n# Your rights\nUnder Article 11 of the Law you may learn whether your personal data is processed, request information if it is, learn the purpose of processing and whether it is used accordingly, know the third parties to whom it is transferred in Türkiye or abroad, request correction if it is incomplete or incorrect, request deletion or destruction, request that these actions be notified to third parties to whom the data was transferred, object to a result against you arising from exclusively automated analysis, and claim compensation for damage caused by unlawful processing. Because the developer does not process personal data, these rights are exercised by deleting the data on the device. Requests may be sent to the address in the Contact section. The right to complain to the Personal Data Protection Board is reserved.\n# Contact\nEmail: mete.menderes34@gmail.com</string>
     <string name="terms_text"># Terms of Use\nThese terms govern the use of the Vardı mı? app. Anyone using the app is deemed to have accepted them. Last updated: 1 December 2026.\n# Developer\nDeveloper: mmetem55\n# Not an official app\nVardı mı? is not an official app of İETT, İBB, Metro İstanbul, İSPARK, AFAD or any other public body. It has no affiliation with or endorsement from these organisations. Names and trademarks belong to their respective owners.\n# Nature of the service\nThe app is free and provided as open source by an independent developer. The service is provided as is; uninterrupted or error-free operation is not promised.\n# Data\nData is taken as is from publicly available sources. Accuracy, timeliness and uninterrupted access are not guaranteed. Arrival times, delay information and traffic conditions are estimates, and timetables may change. The developer is not responsible for changes or outages in the source services.\n# User obligations\nThe app must not be used while driving. Responsibility for journeys and other decisions rests with the user. Using the app in a way that disrupts or overloads the app or the source services, or that is unlawful, is prohibited.\n# Intellectual property and licence\nThe software is provided under the GNU GPL-3.0 or later licence. The licence terms apply. The source code is available on the app’s GitHub page.\n# Third-party data sources\nThe licence and usage terms of third-party data apply. İBB and İETT data is covered by the İBB Open Data Licence. Map data belongs to OpenStreetMap contributors and is provided under the ODbL licence. Map tiles are provided by OpenFreeMap. Weather data comes from Open-Meteo and is licensed under CC BY 4.0. Reservoir level data comes from dolulukorani.com and is licensed under CC BY 4.0; the raw measurements belong to the relevant water authorities. Place search uses the Photon service.\n# Updates\nWith the user’s permission the app may download new versions. Installation always requires the user’s confirmation. Automatic download can be turned off in the settings.\n# Limitation of liability\nTo the extent permitted by applicable law, the developer cannot be held liable for direct or indirect damages arising from the use or inability to use the app. This limitation does not apply in cases of intent or gross negligence or where liability cannot be limited by law.\n# Protection of personal data\nThe principles on the protection of personal data are set out in the Privacy Policy and Notice.\n# Governing law and jurisdiction\nTurkish law applies to these terms. Without prejudice to the authority and courts competent under consumer legislation, the Istanbul Courts and Enforcement Offices have jurisdiction over disputes.\n# Changes\nThe terms may be updated. The current text is published in the app and at vardimi.site. For significant changes the app may ask for acceptance again.\n# Contact\nEmail: mete.menderes34@gmail.com</string>
     <string name="privacy_title">Privacy Policy</string>
     <string name="terms_title">Terms of Use</string>
@@ -336,7 +336,6 @@
     <string name="place_search">Search places</string>
     <string name="place_popular">Popular places</string>
     <string name="place_none">No results.</string>
-    <string name="place_nearest_stop">Nearest stop: %1$s · %2$d m</string>
     <string name="place_attr">Search: Photon · © OpenStreetMap contributors</string>
     <string name="city_dams">Reservoir levels</string>
     <string name="dams_week">%1$s points in 7 days</string>
@@ -372,4 +371,87 @@
     <string name="plan_alight">Get off: %1$s</string>
     <string name="plan_wait">about %1$d min wait</string>
     <string name="plan_transfer_one">1 transfer</string>
+    <string name="towards">Towards %1$s</string>
+    <string name="vehicle_count">%1$d vehicles</string>
+    <string name="variant_no_shape">The open data has no road line for this extra route; the main route is drawn.</string>
+    <string name="live_down">Live positions unavailable: %1$s</string>
+    <string name="live_down_hint">You can use the planned departure times below.</string>
+    <string name="live_down_next">Next planned departures from %1$s: %2$s</string>
+    <string name="live_none">No live data</string>
+    <string name="retry">Try again</string>
+    <string name="err_timeout">server not responding</string>
+    <string name="err_bad_reply">invalid server response</string>
+    <string name="err_offline">no connection</string>
+    <string name="plan_saved">The timetable service is not responding. Showing the copy saved on %1$s.</string>
+    <string name="planned_title">Planned times</string>
+    <string name="planned_note">Estimated from the departure time; traffic is not considered.</string>
+    <string name="update_background">The update continues after you leave the app.</string>
+    <string name="rail_announcements">Metro İstanbul announcements</string>
+    <string name="park_tariff">Price list</string>
+    <string name="park_monthly">Monthly pass: %1$d TL</string>
+    <string name="park_updated">Occupancy updated: %1$s</string>
+    <string name="park_price_show">Prices</string>
+    <string name="park_no_tariff">Price information is unavailable.</string>
+    <string name="layer_accident">Traffic events</string>
+    <string name="event_accident">Traffic accident</string>
+    <string name="event_breakdown">Broken-down vehicle</string>
+    <string name="event_work">Road works</string>
+    <string name="event_other">Traffic notice</string>
+    <string name="percent">%1$d%%</string>
+    <string name="change_direction">Change direction</string>
+    <string name="no_times">Departure times are unavailable.</string>
+    <string name="departures_here">Departing from this stop</string>
+    <string name="departures_note">Planned departure times.</string>
+    <string name="all_announcements">Details</string>
+    <string name="operating_hours">Operating hours</string>
+    <string name="recent_journeys">Recent journeys</string>
+    <string name="recent_places">Recent places</string>
+    <string name="news_iett">İETT</string>
+    <string name="news_metro">Metro İstanbul</string>
+    <string name="metro_route_map">Show the route on the map</string>
+    <string name="chip_line">Line</string>
+    <string name="chip_quota">Quota</string>
+    <string name="chip_traffic">Traffic</string>
+    <string name="chip_filter">Filter</string>
+    <string name="traffic_europe">Europe</string>
+    <string name="traffic_asia">Asia</string>
+    <string name="cat_all">All</string>
+    <string name="cat_bus">Bus</string>
+    <string name="cat_metrobus">Metrobus</string>
+    <string name="cat_rail">Rail</string>
+    <string name="cat_ferry">Piers</string>
+    <string name="cat_minibus">Minibus</string>
+    <string name="cat_park">Parking</string>
+    <string name="cat_garage">Garages</string>
+    <string name="variant_other">Other route %1$d</string>
+    <string name="line_page">Line page</string>
+    <string-array name="place_types">
+        <item>Neighbourhood</item>
+        <item>Street</item>
+        <item>Food and drink</item>
+        <item>Shop</item>
+        <item>School</item>
+        <item>Health</item>
+        <item>Place of worship</item>
+        <item>Public service</item>
+        <item>Bank / ATM</item>
+        <item>Fuel</item>
+        <item>Car park</item>
+        <item>Lodging</item>
+        <item>Culture</item>
+        <item>Sight</item>
+        <item>Park</item>
+        <item>Sport</item>
+        <item>Nature</item>
+        <item>Building</item>
+        <item>Transport</item>
+        <item>Business</item>
+        <item>Place</item>
+    </string-array>
+    <string name="near_you">Near you</string>
+    <string name="near_allow">Allow location to see places nearby</string>
+    <string name="picked_point">Selected spot</string>
+    <string name="tab_places">Places</string>
+    <string name="layer_places">Places on the map</string>
+    <string name="layer_places_sub">Shops, schools, health, sights and more appear when zoomed in</string>
 </resources>

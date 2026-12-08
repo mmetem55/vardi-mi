@@ -21,15 +21,24 @@ object Updater {
     private const val CKAN = "https://data.ibb.gov.tr/api/3/action/package_show?id="
     private const val DAY = 24L * 3600_000
     // modification stamps of the data that is bundled in the APK
-    private val BUNDLED = mapOf("shapes" to "2026-03-18T10:40:04.965979", "transit" to "2025-03-12T06:00:07.538249|2026-11-04T11:40:01.552618|f2")
+    private val BUNDLED = mapOf("shapes" to "2026-03-18T10:40:04.965979", "transit" to "2025-03-12T06:00:07.538249|2026-11-04T11:40:01.552618|f3")
 
-    /** One low-priority thread: weekly updates never compete with the UI for CPU. */
-    private val bg = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() } }.asCoroutineDispatcher()
+    /** Two low-priority threads (database and data packs run side by side) that never compete with the UI for CPU. */
+    private val bg = java.util.concurrent.Executors.newFixedThreadPool(2) { r -> Thread { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() } }.asCoroutineDispatcher()
     /** The database (line list, stop list, routes) and the data packs (geometry, timetables, city data) update separately. */
     val dbRunning = MutableStateFlow(false)
     val dbStep = MutableStateFlow("")
     val running = MutableStateFlow(false)
     val step = MutableStateFlow("")
+    /** 0..1 of the whole run, for the notification and the settings page. */
+    val dbProgress = MutableStateFlow(0f)
+    val progress = MutableStateFlow(0f)
+    /** Inside one step: [part] 0..1 of the step [index] of [count]. */
+    private class Span(val flow: MutableStateFlow<Float>, var index: Int = 0, var count: Int = 1) {
+        fun set(part: Float) { flow.value = ((index + part.coerceIn(0f, 1f)) / count).coerceIn(0f, 1f) }
+    }
+    private val dbSpan = Span(dbProgress)
+    private val packSpan = Span(progress)
     private val dbLock = Mutex()
     private val packLock = Mutex()
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("updates", Context.MODE_PRIVATE)
@@ -37,7 +46,11 @@ object Updater {
     fun updatedAt(ctx: Context, key: String) = prefs(ctx).getLong("${key}_at", 0L)
 
     /** Opportunistic start-up check: only on Wi-Fi / unmetered, at most weekly. */
-    suspend fun maybeRun(ctx: Context) { if (!Net.isSaver && System.currentTimeMillis() - lastCheck(ctx) > 7 * DAY) runAll(ctx, false) }
+    suspend fun maybeRun(ctx: Context) {
+        if (Net.isSaver || System.currentTimeMillis() - lastCheck(ctx) <= 7 * DAY) return
+        // in the service it survives leaving the app; if Android refuses a background start, run it here
+        if (runCatching { com.mmetem55.vardimi.system.UpdateService.start(ctx.applicationContext, "auto") }.isFailure) runAll(ctx, false)
+    }
 
     /** Weekly or on a data change: the database first, then the data packs. Returns true when nothing failed, so a job can ask to be retried. */
     suspend fun runAll(ctx: Context, force: Boolean): Boolean {
@@ -48,27 +61,30 @@ object Updater {
         return ok
     }
 
-    private suspend fun runSteps(ctx: Context, state: MutableStateFlow<String>, steps: List<Pair<String, suspend () -> Unit>>): Boolean {
+    private suspend fun runSteps(ctx: Context, state: MutableStateFlow<String>, span: Span, steps: List<Pair<String, suspend () -> Unit>>): Boolean {
         var failed = false
-        for ((k, f) in steps) {
-            state.value = k
+        span.count = steps.size
+        for ((i, step) in steps.withIndex()) {
+            val (k, f) = step
+            state.value = k; span.index = i; span.set(0f)
             val t0 = System.currentTimeMillis()
             try { f(); android.util.Log.i("VardiUpdate", "$k done in ${(System.currentTimeMillis() - t0) / 1000} s") } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) { failed = true; android.util.Log.w("VardiUpdate", "$k failed: $e") }
         }
+        span.index = steps.size; span.set(0f)
         return !failed
     }
 
     /** Database: line list, stop list and route files. Checked against size and SHA-256 records before and after. */
     suspend fun runDatabase(ctx: Context, force: Boolean): Boolean = withContext(bg) {
         if (!dbLock.tryLock()) return@withContext true
-        dbRunning.value = true
+        dbRunning.value = true; dbProgress.value = 0f
         try {
             if (Net.isSaver && !force) return@withContext true
             val bad = Integrity.verifyDb(ctx, deep = force || System.currentTimeMillis() - Integrity.dbVerifiedAt(ctx) > 7 * DAY)
             val f = force || bad.isNotEmpty()
-            val ok = runSteps(ctx, dbStep, listOf(
+            val ok = runSteps(ctx, dbStep, dbSpan, listOf(
                 "static" to { updateStamped(ctx, "static", 7, f) { Repo.refreshStatic() } },
-                "routes" to { val n = Repo.refreshRoutes(bad.isNotEmpty()); Repo.fillRoutes(); if (n > 0 || force) prefs(ctx).edit().putLong("routes_at", System.currentTimeMillis()).apply() }))
+                "routes" to { val report = { done: Int, total: Int -> dbSpan.set(if (total == 0) 1f else done / total.toFloat()) }; val n = Repo.refreshRoutes(bad.isNotEmpty(), report); Repo.fillRoutes(report); Repo.refreshPlans(); if (n > 0 || force) prefs(ctx).edit().putLong("routes_at", System.currentTimeMillis()).apply() }))
             Integrity.recordDb(ctx)
             ok
         } finally { dbStep.value = ""; dbRunning.value = false; dbLock.unlock() }
@@ -77,11 +93,11 @@ object Updater {
     /** Data packs: route geometry, minibus timetables, traffic road segments, city data. */
     suspend fun runPacks(ctx: Context, force: Boolean): Boolean = withContext(bg) {
         if (!packLock.tryLock()) return@withContext true
-        running.value = true
+        running.value = true; progress.value = 0f
         try {
             if (Net.isSaver && !force) return@withContext true
             Integrity.verify(ctx, deep = force || System.currentTimeMillis() - Integrity.verifiedAt(ctx) > 7 * DAY)
-            runSteps(ctx, step, listOf(
+            runSteps(ctx, step, packSpan, listOf(
                 "city" to { updateStamped(ctx, "city", 7, force) { Extra.refreshAll() } },
                 "transit" to { updateMinibus(ctx, force) }, "segments" to { updateSegments(ctx, force) }, "shapes" to { updateShapes(ctx, force) }))
         } finally { step.value = ""; running.value = false; packLock.unlock() }
@@ -118,7 +134,7 @@ object Updater {
         val url = pk.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return
         val tmp = File(ctx.filesDir, "dl/shapes.geojson"); val out = File(ctx.filesDir, "shapes.bin")
         // the download survives an interruption (Range resume); the converted file replaces the old one only when it is complete
-        if (!Http.fetchFile(url, tmp, pk.sizes[url] ?: 0L, 120_000)) throw IOException("shapes download incomplete")
+        if (!Http.fetchFile(url, tmp, pk.sizes[url] ?: 0L, 120_000) { got, total -> packSpan.set(0.9f * got / total) }) throw IOException("shapes download incomplete")
         try {
             val n = convertShapes(tmp, File(ctx.filesDir, "shapes.tmp"))
             if (n > 1000 && File(ctx.filesDir, "shapes.tmp").renameTo(out)) { Integrity.record(ctx, out); p.edit().putString("shapes_mod", pk.modified).putLong("shapes_at", System.currentTimeMillis()).apply(); Shapes.load(ctx) }
@@ -207,12 +223,13 @@ object Updater {
     // ---------------------------------------------------------------- minibus timetables (GTFS + line numbers), rebuilt on the device
     private suspend fun updateMinibus(ctx: Context, force: Boolean) {
         val p = prefs(ctx); val g = pkg("public-transport-gtfs-data") ?: return; val l = pkg("minibus-hatlari-verisi") ?: return
-        val stamp = g.modified + "|" + l.modified + "|f2"
+        val stamp = g.modified + "|" + l.modified + "|f3"
         if (!force && stamp == p.getString("transit_mod", BUNDLED["transit"])) return
         val dir = File(ctx.filesDir, "dl/gtfs").apply { mkdirs() }
         var done = false
         try {
-            for (n in listOf("routes", "trips", "calendar", "frequencies", "stop_times", "stops", "shapes")) { val u = g.urls["$n.csv"] ?: return; if (!Http.fetchFile(u, File(dir, "$n.csv"), g.sizes[u] ?: 0L)) throw IOException("$n.csv incomplete") }
+            val files = listOf("routes", "trips", "calendar", "frequencies", "stop_times", "stops", "shapes")
+            for ((fi, n) in files.withIndex()) { packSpan.set(0.8f * fi / files.size); val u = g.urls["$n.csv"] ?: return; if (!Http.fetchFile(u, File(dir, "$n.csv"), g.sizes[u] ?: 0L)) throw IOException("$n.csv incomplete") }
             val lu = l.urls.entries.firstOrNull { it.key.endsWith(".geojson") }?.value ?: return
             if (!Http.fetchFile(lu, File(dir, "lines.geojson"), l.sizes[lu] ?: 0L)) throw IOException("lines.geojson incomplete")
             val json = buildMinibus(dir) ?: throw IOException("minibus data rejected")
@@ -250,9 +267,11 @@ object Updater {
     }
 
     private fun buildMinibus(dir: File): String? {
-        val AG = mapOf("37" to ("b" to "Minibüs"), "19" to ("b" to "Taksi Dolmuş"), "6" to ("f" to "Şehir Hatları"), "20" to ("f" to "İDO"), "48" to ("f" to "Turyol"), "33" to ("f" to "Dentur Avrasya"))
+        val AG = mapOf("37" to ("b" to "Minibüs"), "19" to ("b" to "Taksi Dolmuş"), "6" to ("f" to "Şehir Hatları"), "20" to ("f" to "İDO"), "48" to ("f" to "Turyol"), "33" to ("f" to "Dentur Avrasya"), "4" to ("r" to "TCDD"))
+        // the TCDD lines are listed under internal names: show the line codes passengers see
+        val RAIL = mapOf("Marmaray" to "B1", "Marmaray1" to "B1", "Marmaray2" to "B2")
         val routes = HashMap<String, Pair<String, String>>(); val agencyOf = HashMap<String, String>() // id -> short,long
-        csvRows(File(dir, "routes.csv")) { h, r -> val a = r[h["agency_id"]!!]; if (a in AG) { routes[r[h["route_id"]!!]] = r[h["route_short_name"]!!] to r[h["route_long_name"]!!]; agencyOf[r[h["route_id"]!!]] = a } }
+        csvRows(File(dir, "routes.csv")) { h, r -> val a = r[h["agency_id"]!!]; if (a in AG) { routes[r[h["route_id"]!!]] = r[h["route_short_name"]!!].let { RAIL[it] ?: it } to r[h["route_long_name"]!!]; agencyOf[r[h["route_id"]!!]] = a } }
         if (routes.size < 100) return null
         class Trip(val id: String, val route: String, val service: String, val head: String, val dir: String, val shape: String)
         val trips = ArrayList<Trip>()

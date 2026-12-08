@@ -1,5 +1,10 @@
 package com.mmetem55.vardimi.data
 
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,14 +25,16 @@ object Extra {
     private lateinit var disk: DiskCache
     fun init(dir: File) { disk = DiskCache(File(dir, "extra")) }
 
-    private suspend fun cached(name: String, maxAge: Long, force: Boolean, fetch: () -> String): String? = withContext(Dispatchers.IO) {
+    private suspend fun cached(name: String, maxAge: Long, force: Boolean, preferStored: Boolean = false, fetch: () -> String): String? = withContext(Dispatchers.IO) {
+        // [preferStored]: search and journey planning take whatever copy is on the device instead of waiting for the network
+        if (preferStored) disk.readAny(name)?.let { return@withContext it }
         if (!force) disk.read(name, maxAge)?.let { return@withContext it }
         runCatching { fetch().takeIf { it.length > 5 && (!name.endsWith(".json") || Http.looksJson(it)) }?.also { disk.write(name, it) } }.getOrNull() ?: disk.readAny(name)
     }
 
     /** Live occupancy: İSPARK updates every few minutes, so 4 min cache. */
-    suspend fun parks(force: Boolean = false): List<Park>? {
-        val j = cached("ispark.json", Net.ttl(4 * 60_000L), force) { Http.get(ISPARK) } ?: return null
+    suspend fun parks(force: Boolean = false, preferStored: Boolean = false): List<Park>? {
+        val j = cached("ispark.json", Net.ttl(4 * 60_000L), force, preferStored) { Http.get(ISPARK) } ?: return null
         return runCatching {
             val a = JSONArray(j)
             List(a.length()) { i -> a.getJSONObject(i).let { o ->
@@ -40,8 +47,8 @@ object Extra {
     /** Forces a fresh copy of the rail and garage data. */
     suspend fun refreshAll() { garages(true); railLines(true); railStations(true) }
 
-    suspend fun garages(force: Boolean = false): List<Garage>? {
-        val j = cached("garaj.json", 7 * 24 * 3600_000L, force) { Http.soap(HDG, "GetGaraj_json") } ?: return null
+    suspend fun garages(force: Boolean = false, preferStored: Boolean = false): List<Garage>? {
+        val j = cached("garaj.json", 7 * 24 * 3600_000L, force, preferStored) { Http.soap(HDG, "GetGaraj_json") } ?: return null
         return runCatching {
             val a = JSONArray(j)
             (0 until a.length()).mapNotNull { i ->
@@ -54,8 +61,8 @@ object Extra {
 
     private fun data(j: String): JSONArray = JSONObject(j).optJSONArray("Data") ?: JSONArray()
 
-    suspend fun railLines(force: Boolean = false): List<RailLine>? {
-        val j = cached("rail_lines.json", 7 * 24 * 3600_000L, force) { Http.get("$METRO/GetLines") } ?: return null
+    suspend fun railLines(force: Boolean = false, preferStored: Boolean = false): List<RailLine>? {
+        val j = cached("rail_lines.json", 7 * 24 * 3600_000L, force, preferStored) { Http.get("$METRO/GetLines") } ?: return null
         return runCatching {
             val a = data(j)
             (0 until a.length()).map { i -> a.getJSONObject(i).let { o ->
@@ -89,8 +96,37 @@ object Extra {
         r
     }
 
-    suspend fun railStations(force: Boolean = false): List<RailStation>? {
-        val j = cached("rail_stations.json", 7 * 24 * 3600_000L, force) { Http.get("$METRO/GetStations") } ?: return null
+    /**
+     * Every departure of one day from a station in one direction, in minutes (after midnight: 1440+).
+     * The service returns about one hour per request, so the day is asked hour by hour and kept for a day; the last copy is used offline.
+     */
+    suspend fun railDay(stationId: Int, directionId: Int, day: String, firstHour: Int, force: Boolean = false): List<Int>? = withContext(Dispatchers.IO) {
+        val name = "rail_day_${stationId}_${directionId}_$day.json"
+        fun parse(j: String?) = j?.let { runCatching { val a = JSONArray(it); List(a.length()) { i -> a.getInt(i) } }.getOrNull() }
+        if (!force) parse(disk.read(name, Net.ttl(24 * 3600_000L)))?.let { return@withContext it }
+        // the next date of the wanted day type
+        val c = java.util.Calendar.getInstance(Repo.IST)
+        fun type() = when (c.get(java.util.Calendar.DAY_OF_WEEK)) { java.util.Calendar.SATURDAY -> "C"; java.util.Calendar.SUNDAY -> "P"; else -> "I" }
+        while (type() != day) c.add(java.util.Calendar.DAY_OF_MONTH, 1)
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { timeZone = Repo.IST }.format(c.time)
+        val fetched = runCatching {
+            val gate = Semaphore(4)
+            coroutineScope {
+                (firstHour.coerceIn(0, 23)..23).map { h -> async { gate.withPermit {
+                    val body = JSONObject().put("BoardingStationId", stationId).put("DirectionId", directionId).put("DateTime", "%sT%02d:00:00".format(java.util.Locale.US, date, h))
+                    val t = data(Http.postJson("$METRO/GetTimeTable", body.toString())).optJSONObject(0)?.optJSONObject("TimeInfos")?.optJSONArray("Times")
+                    if (t == null) emptyList() else (0 until t.length()).mapNotNull { i ->
+                        val p = t.getString(i).split(':'); val hh = p.getOrNull(0)?.toIntOrNull(); val mm = p.getOrNull(1)?.toIntOrNull()
+                        if (hh == null || mm == null) null else hh * 60 + mm + if (hh < 3) 1440 else 0
+                    }
+                } } }.awaitAll().flatten().distinct().sorted()
+            }
+        }.getOrNull()
+        if (!fetched.isNullOrEmpty()) { disk.write(name, JSONArray(fetched).toString()); fetched } else parse(disk.readAny(name)) ?: fetched
+    }
+
+    suspend fun railStations(force: Boolean = false, preferStored: Boolean = false): List<RailStation>? {
+        val j = cached("rail_stations.json", 7 * 24 * 3600_000L, force, preferStored) { Http.get("$METRO/GetStations") } ?: return null
         return runCatching {
             val a = data(j)
             (0 until a.length()).mapNotNull { i ->
@@ -99,6 +135,71 @@ object Extra {
                 RailStation(o.optInt("Id"), o.optString("Description").ifBlank { o.optString("Name") }, o.optInt("LineId"), o.optString("LineName"), o.optInt("Order"), la, lo,
                     d.optInt("Lift"), d.optInt("Escolator"), d.optBoolean("WC"), d.optBoolean("BabyRoom"), d.optBoolean("Masjid"))
             }
+        }.getOrNull()
+    }
+
+    enum class EventKind { Accident, Breakdown, Work, Other }
+    class TrafficEvent(val id: Long, val lat: Double, val lon: Double, val kind: EventKind, val text: String, val textEn: String, val time: String)
+
+    // "Kazasker" is a neighbourhood, not an accident
+    private val ACCIDENT = Regex("(^|[^a-zçğıöşü])kaza(?!sker)")
+
+    /** Current announcements of the İBB Transportation Management Center: accidents, broken-down vehicles, road works, closures. */
+    suspend fun trafficEvents(): List<TrafficEvent>? {
+        val j = cached("olay.json", Net.ttl(2 * 60_000L), false) { Http.get("https://tkmservices.ibb.gov.tr/web/api/IntensityMap/v1/CurrentAnnouncement") } ?: return null
+        return runCatching {
+            val a = JSONArray(j)
+            val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = Repo.IST }
+            val shown = java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).apply { timeZone = Repo.IST }
+            val now = System.currentTimeMillis()
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.getJSONObject(i)
+                val la = o.optString("yKoordinat").toDoubleOrNull() ?: return@mapNotNull null
+                val lo = o.optString("xKoordinat").toDoubleOrNull() ?: return@mapNotNull null
+                // a stored copy may be old: finished events are left out
+                val end = runCatching { iso.parse(o.optString("BitisTarihi"))?.time }.getOrNull()
+                if (end != null && end < now) return@mapNotNull null
+                val text = o.optString("Metin").trim()
+                val words = text.lowercase(java.util.Locale("tr"))
+                val kind = when {
+                    ACCIDENT.containsMatchIn(words) -> EventKind.Accident
+                    "arıza" in words -> EventKind.Breakdown
+                    "çalışma" in words || "inşaat" in words -> EventKind.Work
+                    else -> EventKind.Other
+                }
+                val start = runCatching { iso.parse(o.optString("GirisTarihi")) }.getOrNull()
+                TrafficEvent(o.optLong("Id"), la, lo, kind, text, o.optString("MetinIng").trim(), start?.let { shown.format(it) }.orEmpty())
+            }
+        }.getOrNull()
+    }
+
+    data class RailNews(val title: String, val text: String, val date: String = "", val live: Boolean = false) {
+        /** Line codes named in the title ("M7", "T3", "TF2"). */
+        val lines: List<String> get() = Regex("\\b(M\\d{1,2}[AB]?|TF\\d|T\\d|F\\d)\\b").findAll(title).map { it.value }.distinct().toList()
+    }
+
+    /** Metro İstanbul's announcements (HTML turned into plain text). */
+    suspend fun railAnnouncements(force: Boolean = false): List<RailNews> {
+        val j = cached("rail_news.json", Net.ttl(5 * 60_000L), force) { Http.get("$METRO/GetAnnouncements/tr") } ?: return emptyList()
+        return runCatching {
+            val a = data(j)
+            (0 until a.length()).mapNotNull { i ->
+                val o = a.getJSONObject(i); val title = o.optString("Title").trim()
+                val text = android.text.Html.fromHtml(o.optString("Content"), android.text.Html.FROM_HTML_MODE_COMPACT).toString().replace(Regex("\n{2,}"), "\n").trim()
+                if (title.isEmpty()) null else RailNews(title, text, o.optString("StartDate").take(10))
+            }.sortedByDescending { it.date }.take(12)
+        }.getOrDefault(emptyList())
+    }
+
+    data class ParkDetail(val tariff: List<String>, val monthly: Int, val address: String, val updated: String)
+
+    /** Price list and address of one car park. */
+    suspend fun parkDetail(id: Int): ParkDetail? {
+        val j = cached("ispark_$id.json", 6 * 3600_000L, false) { Http.get("$ISPARK" + "Detay?id=$id") } ?: return null
+        return runCatching {
+            val o = JSONArray(j).getJSONObject(0)
+            ParkDetail(o.optString("tariff").split(';').map { it.trim() }.filter { it.isNotEmpty() && it != "null" }, o.optDouble("monthlyFee", 0.0).toInt(),
+                o.optString("address").takeIf { it != "null" }.orEmpty(), o.optString("updateDate").takeIf { it != "null" }.orEmpty())
         }.getOrNull()
     }
 
@@ -111,7 +212,7 @@ object Extra {
                 val o = a.getJSONObject(i)
                 if (!o.optBoolean("IsActive")) return@mapNotNull null
                 val t = runCatching { java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.US).apply { timeZone = Repo.IST }.parse(o.optString("UpdateDate").substringBefore('.'))!!.time }.getOrDefault(0L)
-                if (now - t > 3 * 24 * 3600_000L) null else RailStatus(o.optInt("LineId"), o.optString("LineName"), o.optString("Description").trim(), o.optString("UpdateDate").take(16).replace('T', ' '))
+                if (now - t > 90 * 24 * 3600_000L) null else RailStatus(o.optInt("LineId"), o.optString("LineName"), o.optString("Description").trim(), o.optString("UpdateDate").take(16).replace('T', ' '))
             }
         }.getOrDefault(emptyList())
     }

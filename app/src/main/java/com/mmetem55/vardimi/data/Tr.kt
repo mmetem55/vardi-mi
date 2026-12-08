@@ -53,6 +53,7 @@ object Tr {
     /** Display capitalisation for upper- or lower-case names: "ÜMRANİYE - kazım karabekir" -> "Ümraniye - Kazım Karabekir". */
     fun nice(s: String): String = Regex("\\p{L}+").replace(s) { m ->
         val w = m.value
+        if (w == "TCDD") return@replace w // an acronym, not a shouted word
         val allUp = w == w.uppercase(TR) && w.length > 1
         val base = if (allUp || w == w.lowercase(TR)) w.lowercase(TR) else w
         base.replaceFirstChar { it.titlecase(TR) }

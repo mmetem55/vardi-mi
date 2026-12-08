@@ -1,6 +1,14 @@
 package com.mmetem55.vardimi.ui.screens
 
-import com.mmetem55.vardimi.ui.components.StatBox
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.LazyRow
+import com.mmetem55.vardimi.ui.components.DirectionSwitch
+import com.mmetem55.vardimi.ui.components.DirOption
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -32,13 +40,14 @@ import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.ListPage
 import com.mmetem55.vardimi.ui.components.ScreenHeader
 import com.mmetem55.vardimi.ui.components.SectionCard
-import com.mmetem55.vardimi.ui.components.Segmented
 import com.mmetem55.vardimi.ui.components.StarButton
 import com.mmetem55.vardimi.ui.components.dist
 import com.mmetem55.vardimi.ui.components.me
 import com.mmetem55.vardimi.ui.map.MapState
 import com.mmetem55.vardimi.ui.map.Poi
 import com.mmetem55.vardimi.ui.map.PoiSet
+import com.mmetem55.vardimi.data.Transit
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
@@ -52,42 +61,130 @@ private fun RailBadge(name: String, rgb: Int) {
 }
 
 @Composable
-fun RailScreen(onBack: () -> Unit, onLine: (Int) -> Unit) {
+fun RailScreen(onBack: () -> Unit, onLine: (Int) -> Unit, onTransit: (String) -> Unit) {
+    val ctx = LocalContext.current
+    // Marmaray and the other TCDD line are not in the Metro İstanbul service: they come from the İBB GTFS timetables
+    val tcddReady by Transit.ready.collectAsState()
+    var announcements by remember { mutableStateOf<List<Extra.RailNews>>(emptyList()) }
+    LaunchedEffect(Unit) { Transit.load(ctx) }
     val cs = MaterialTheme.colorScheme
     var lines by remember { mutableStateOf<List<Extra.RailLine>?>(null) }
     var status by remember { mutableStateOf<List<Extra.RailStatus>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    fun load(force: Boolean) { scope.launch { busy = true; lines = Extra.railLines() ?: lines ?: emptyList(); status = Extra.railStatus(force); busy = false } }
+    fun load(force: Boolean) { scope.launch { busy = true; lines = Extra.railLines() ?: lines ?: emptyList(); status = Extra.railStatus(force); announcements = Extra.railAnnouncements(force); busy = false } }
     LaunchedEffect(Unit) { load(false) }
     var q by rememberSaveable { mutableStateOf("") }
     val list = remember(lines, q) { val k = trLower(q.trim()); lines?.filter { k.isEmpty() || trLower(it.name).contains(k) || trLower(it.desc).contains(k) } }
     ListPage(stringResource(R.string.menu_rail), stringResource(R.string.menu_rail_sub), onBack, list, { it.id }, stringResource(R.string.search_rail), q, { q = it }, { load(true) }, busy,
         header = {
             val general = status.filter { s -> lines?.none { it.id == s.lineId } != false } // only announcements that belong to no single line
-            if (general.isNotEmpty()) AlertBox(general.map { it.text })
+            val tcdd = remember(tcddReady, q) { val k = trLower(q.trim()); Transit.routes("r").sortedWith(compareBy({ it.name }, { r -> -r.dirs.maxOf { it.stops.size } })).filter { k.isEmpty() || trLower(it.title).contains(k) || trLower(it.name).contains(k) } }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (general.isNotEmpty()) AlertBox(general.map { it.text })
+                val news = metroNews(status.filter { it !in general }, announcements)
+                if (news.isNotEmpty() && q.isBlank()) RailNewsStrip(news, lines.orEmpty())
+                tcdd.forEach { r ->
+                    // operating hours come from today's departures of both directions
+                    val hours = remember(r) { r.dirs.flatMap { Transit.departures(it, Repo.dayType()) }.let { if (it.isEmpty()) "" else "${Transit.fmt(it.min())} – ${Transit.fmt(it.max())}" } }
+                    CompactRow(null, r.title, hours, { onTransit(r.id) }, stop = false, badgeContent = { RailBadge(r.name, Transit.RAIL_COLOR) },
+                        trailing = { val f by Repo.favMisc.collectAsState(); StarButton("ML:${r.id}" in f) { Repo.toggleFav("ML:${r.id}") } })
+                }
+            }
         }) { l ->
         CompactRow(null, l.desc.ifBlank { l.name }, "${l.first} – ${l.last}", { onLine(l.id) }, stop = false, badgeContent = { RailBadge(l.name, l.rgb) },
             trailing = { val f by Repo.favMisc.collectAsState(); StarButton("RL:${l.id}" in f) { Repo.toggleFav("RL:${l.id}") } })
     }
 }
 
-/** Schedule summary of a rail line direction: next train from the first station, typical interval, first and last service. */
+/** Whole-day departures of one station and direction in the same card as the bus timetables. */
 @Composable
-private fun RailSchedule(line: Extra.RailLine?, first: Extra.RailStation?, dir: Extra.RailDirection?) {
-    var times by remember(first?.id, dir?.id) { mutableStateOf<List<Int>?>(null) }
-    LaunchedEffect(first?.id, dir?.id) {
-        if (first == null || dir == null) return@LaunchedEffect
-        times = Extra.railTimes(first.id, dir)?.times?.map { t -> t.split(':').let { (it.getOrNull(0)?.toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) } }
+private fun RailTimetable(station: Extra.RailStation?, dir: Extra.RailDirection?, line: Extra.RailLine?) {
+    var day by rememberSaveable { mutableStateOf(Repo.dayType()) }
+    var times by remember(station?.id, dir?.id, day) { mutableStateOf<List<Int>?>(null) }
+    var loading by remember(station?.id, dir?.id, day) { mutableStateOf(true) }
+    LaunchedEffect(station?.id, dir?.id, day, line?.id) {
+        if (station == null || dir == null || line == null) return@LaunchedEffect
+        times = Extra.railDay(station.id, dir.id, day, line.first.substringBefore(':').toIntOrNull() ?: 5)
+        loading = false
     }
-    val now = Repo.nowMinutes()
-    val t = times
-    val next = t?.firstOrNull()?.let { (it - now).let { d -> if (d < -60) d + 1440 else d } }
-    val gaps = t?.zipWithNext { a, b -> b - a }?.filter { it in 1..60 }?.sorted()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatBox(stringResource(R.string.next_trip), next?.let { if (it <= 0) stringResource(R.string.arriving) else "$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1.2f), true)
-        StatBox(stringResource(R.string.every), gaps?.getOrNull(gaps.size / 2)?.let { "~$it ${stringResource(R.string.min_short)}" } ?: "—", Modifier.weight(1f))
-        StatBox(stringResource(R.string.first_last), line?.let { "${it.first}–${it.last}" } ?: "—", Modifier.weight(1.4f))
+    val plan = remember(times, day) { times.orEmpty().map { com.mmetem55.vardimi.data.Departure("r", "r", day, "%02d:%02d".format((it / 60) % 24, it % 60)) } }
+    TimetableCard(plan, "r", day, { day = it }, null, emptyList(), nightWraps = true, loading = loading)
+    if (!loading && times.isNullOrEmpty() && line != null) Hint(stringResource(R.string.operating_hours) + ": ${line.first} – ${line.last}")
+}
+
+/**
+ * Metro İstanbul announcements as a row of cards; a card opens the full text in a sheet.
+ * Pressing shrinks the card slightly instead of drawing a ripple.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RailNewsStrip(list: List<Extra.RailNews>, lines: List<Extra.RailLine>) {
+    val cs = MaterialTheme.colorScheme
+    var open by rememberSaveable { mutableStateOf(-1) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Filled.Campaign, null, Modifier.size(20.dp), tint = cs.primary)
+            Text(stringResource(R.string.rail_announcements), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(list.size) { i ->
+                val n = list[i]
+                val source = remember { MutableInteractionSource() }
+                val pressed by source.collectIsPressedAsState()
+                val scale by animateFloatAsState(if (pressed) .96f else 1f, label = "press")
+                Column(
+                    Modifier.width(236.dp).height(164.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow)
+                        .clickable(source, indication = null) { open = i }.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    NewsHead(n, lines)
+                    Text(n.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.all_announcements), style = MaterialTheme.typography.labelMedium, color = cs.primary)
+                        Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = cs.primary)
+                    }
+                }
+            }
+        }
+    }
+    list.getOrNull(open)?.let { n ->
+        ModalBottomSheet(onDismissRequest = { open = -1 }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NewsHead(n, lines)
+                Text(n.title, style = MaterialTheme.typography.titleLarge)
+                Text(n.text, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Live service notices first, then the published announcements. */
+internal fun metroNews(status: List<Extra.RailStatus>, announcements: List<Extra.RailNews>): List<Extra.RailNews> =
+    status.sortedByDescending { it.updated }.map { Extra.RailNews("${it.line} · ${it.text}", it.text, it.updated, live = true) } + announcements
+
+/** Line badges with the date. */
+@Composable
+internal fun NewsHead(n: Extra.RailNews, lines: List<Extra.RailLine>) {
+    val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        NewsBadges(n, lines)
+        Spacer(Modifier.weight(1f))
+        if (n.date.isNotBlank()) Text(n.date.take(10).split('-').reversed().joinToString("."), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+    }
+}
+
+/** The lines an announcement is about, in their colours; a general icon when it names none. */
+@Composable
+private fun NewsBadges(n: Extra.RailNews, lines: List<Extra.RailLine>) {
+    val cs = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        val named = n.lines.take(4)
+        if (named.isEmpty()) Box(Modifier.size(24.dp).clip(CircleShape).background(cs.secondaryContainer), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Info, null, Modifier.size(15.dp), tint = cs.onSecondaryContainer) }
+        named.forEach { code ->
+            val rgb = lines.firstOrNull { it.name == code }?.rgb ?: 0xFF5F6B7A.toInt()
+            Text(code, Modifier.clip(RoundedCornerShape(8.dp)).background(Color(rgb)).padding(horizontal = 8.dp, vertical = 3.dp), color = readable(rgb), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
     }
 }
 
@@ -117,16 +214,18 @@ fun RailLineScreen(lineId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Unit, onS
     val list = remember(shown, q) { val k = trLower(q.trim()); shown?.filter { k.isEmpty() || trLower(it.name).contains(k) } }
     // the two end-to-end directions of the line: the one that ends at the last station runs in ascending order
     val mainDirs = rdirs.take(2).takeIf { it.size == 2 }
+    val onlyDir = rdirs.singleOrNull() // one-way ring (T3)
     val ascFirst = remember(mainDirs, ordered) { val last = ordered?.lastOrNull()?.name?.let { Tr.fold(it) }; mainDirs?.let { m -> last == null || Tr.fold(m[0].name.substringAfter("->")).trim().let { d -> d.contains(last) || last.contains(d) } || !(Tr.fold(m[1].name.substringAfter("->")).trim().let { d -> d.contains(last) || last.contains(d) }) } ?: true }
     fun set(focus: Int?) = railPoiSet(line, ordered ?: emptyList(), focus)
     ListPage(line?.name ?: "", line?.desc, onBack, list, { it.id }, stringResource(R.string.search_station), q, { q = it },
         header = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                RailSchedule(line, shown?.firstOrNull(), mainDirs?.let { m -> if (rev == ascFirst) m[1] else m[0] })
-                if (mainDirs != null) {
-                    val asc = if (ascFirst) mainDirs[0] else mainDirs[1]; val desc = if (ascFirst) mainDirs[1] else mainDirs[0]
-                    Segmented(listOf(false to "→ " + asc.name.substringAfter("->").trim(), true to "→ " + desc.name.substringAfter("->").trim()), rev, { rev = it })
-                }
+                val current = mainDirs?.let { m -> if (rev == ascFirst) m[1] else m[0] } ?: onlyDir
+                if (mainDirs != null) DirectionSwitch(listOf(false, true).map { back ->
+                    val d = if (back == ascFirst) mainDirs[1] else mainDirs[0]
+                    DirOption(back.toString(), d.name.substringAfter("->").trim(), null, d.name.substringBefore("->").trim())
+                }, rev.toString(), { rev = it.toBoolean() })
+                RailTimetable(shown?.firstOrNull(), current, line)
                 if (alerts.isNotEmpty()) AlertBox(alerts.map { it.text })
             }
         },
@@ -165,6 +264,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
     var lines by remember { mutableStateOf<List<Extra.RailLine>>(emptyList()) }
     var dirTimes by remember { mutableStateOf<List<Extra.RailTimes>?>(null) }
     var sel by rememberSaveable { mutableStateOf(0) }
+    var dirs by remember { mutableStateOf<List<Extra.RailDirection>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { stations = Extra.railStations() ?: emptyList(); lines = Extra.railLines() ?: emptyList() }
@@ -174,7 +274,10 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
     suspend fun load(force: Boolean) {
         val lid = st?.lineId ?: return; busy = true
         val all = Extra.railDirections(lid).filter { d -> d.name.count { c -> c == '>' } == 1 }
-        dirTimes = kotlinx.coroutines.coroutineScope { all.map { d -> async { Extra.railTimes(stationId, d, force) } }.map { it.await() } }.filterNotNull().filter { it.times.isNotEmpty() }
+        dirs = all
+        val answers = kotlinx.coroutines.coroutineScope { all.map { d -> async { Extra.railTimes(stationId, d, force) } }.map { it.await() } }.filterNotNull()
+        // at night no direction has a next train: the main two stay, so their timetable can still be read
+        dirTimes = answers.filter { it.times.isNotEmpty() }.ifEmpty { answers.take(2) }
         busy = false
     }
     LaunchedEffect(st?.lineId) { load(false) }
@@ -187,7 +290,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
                 IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { scope.launch { load(true) } }, busy = busy)
             }
         })
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (st != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 line?.let { RailBadge(it.name, it.rgb) }
                 if (st.lift > 0) Facility(Icons.Filled.Elevator, "${st.lift}")
@@ -195,7 +298,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
                 if (st.wc) Facility(Icons.Filled.Wc, null); if (st.baby) Facility(Icons.Filled.ChildFriendly, null); if (st.masjid) Facility(Icons.Filled.Mosque, null)
             }
             val dt = dirTimes ?: emptyList()
-            if (dt.size > 1) Segmented(dt.mapIndexed { i, d -> i to d.dirName.substringAfter("->").trim().let { "→ $it" } }, sel.coerceIn(0, dt.size - 1), { sel = it })
+            DirectionSwitch(dt.mapIndexed { i, d -> DirOption("$i", d.dirName.substringAfter("->").trim(), null, d.dirName.substringBefore("->").trim()) }, "${sel.coerceIn(0, (dt.size - 1).coerceAtLeast(0))}", { sel = it.toInt() })
             SectionCard(stringResource(R.string.next_trains)) {
                 val t = dt.getOrNull(sel.coerceIn(0, (dt.size - 1).coerceAtLeast(0))) ?: if (dirTimes == null) null else Extra.RailTimes(0, "", emptyList())
                 if (t == null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Hint("…") }
@@ -216,6 +319,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
                     Hint(stringResource(R.string.timetable_based))
                 }
             }
+            dt.getOrNull(sel.coerceIn(0, (dt.size - 1).coerceAtLeast(0)))?.let { t -> st?.let { RailTimetable(it, dirs.firstOrNull { d -> d.id == t.directionId }, line) } }
         }
     }
 }

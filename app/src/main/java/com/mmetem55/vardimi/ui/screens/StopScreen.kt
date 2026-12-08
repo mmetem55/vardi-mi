@@ -22,6 +22,8 @@ import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.*
 import com.mmetem55.vardimi.data.Eta
 import com.mmetem55.vardimi.data.Repo
+import com.mmetem55.vardimi.ui.components.Monogram
+import com.mmetem55.vardimi.ui.components.ServiceAlert
 import com.mmetem55.vardimi.data.StopDb
 import com.mmetem55.vardimi.data.Tr
 import com.mmetem55.vardimi.ui.components.CompactRow
@@ -67,6 +69,7 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
     var throttled by remember { mutableStateOf(false) }
 
     val failed = remember(code) { mutableStateListOf<String>() }
+    var lastError by remember(code) { mutableStateOf("") }
     // lines load in parallel and show up one by one as each answer arrives
     suspend fun fetch(ls: List<String>, maxAge: Long) {
         loading = true
@@ -74,13 +77,24 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
             ls.map { l -> async {
                 val r = Repo.live(l, maxAge)
                 if (r.throttled) throttled = true
-                if (r.error != null && r.vehicles.isEmpty()) { if (l !in failed) failed += l } else { failed.remove(l); results[l] = Repo.etas(l, code, r.vehicles); ages[l] = r.ageMs }
+                if (r.error != null && r.vehicles.isEmpty()) { if (l !in failed) failed += l; lastError = r.error } else { failed.remove(l); results[l] = Repo.etas(l, code, r.vehicles); ages[l] = r.ageMs }
             } }.forEach { it.await() }
         }
         Repo.quotaRefresh(); loading = false
     }
     // opening costs at most 3 calls (4 for metrobüs
     LaunchedEffect(lines.isNotEmpty(), code) { if (lines.isNotEmpty()) fetch(lines.take(if (only != null) 4 else 3), if (only != null) 90_000L else Repo.LINE_TTL) }
+
+    // departures from the planned timetable: lines that begin here have no approaching vehicle to count
+    val board by produceState(emptyList<Repo.Board>(), lines) {
+        value = coroutineScope { lines.map { l -> async { if (Repo.startsAt(l, code)) Repo.departureBoard(l, code).filter { it.origin } else emptyList() } }.flatMap { it.await() } }
+            .sortedBy { Repo.minutesUntil(it.times.first()) }
+    }
+    // while the live service fails or no vehicle is on the way, the lines concerned are answered from the timetable too
+    val planned by produceState(emptyList<Repo.Board>(), failed.toList(), results.keys.toList(), filter, loading) {
+        val without = (failed + results.filter { it.value.isEmpty() }.keys).distinct().filter { filter == null || it == filter }.take(8)
+        value = without.flatMap { Repo.departureBoard(it, code) }.filter { !it.origin }.sortedBy { Repo.minutesUntil(it.times.first()) }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -111,7 +125,14 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                     }
                 }
             }
-            item {
+            val departing = board.filter { filter == null || it.hat == filter }
+            if (departing.isNotEmpty()) item(key = "departures") {
+                SectionCard(stringResource(R.string.departures_here), extraLarge = true) {
+                    departing.take(12).forEach { BoardRow(it, { onOpenLine(it.hat) }) }
+                    Hint(stringResource(R.string.departures_note))
+                }
+            }
+            item(key = "eta") {
                 SectionCard(extraLarge = true) {
                     SectionTitle(stringResource(R.string.eta_title)) {
                         IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!loading) scope.launch { fetch(filter?.let { listOf(it) } ?: results.keys.toList(), Repo.REFRESH_MIN) } }, busy = loading)
@@ -130,9 +151,14 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                         val all = (filter?.let { listOf(it) } ?: results.keys.toList()).flatMap { l -> results[l].orEmpty().map { e -> l to e } }.sortedBy { it.second.minutes }
                         all.take(10).forEach { (l, e) -> EtaRow(l, e, showBadge = true, onClick = { onOpenLine(l) }) }
                         val done = (filter?.let { listOf(it) } ?: results.keys.toList()).let { it.isNotEmpty() && it.all { l -> ages.containsKey(l) } }
-                        if (all.isEmpty() && done && !loading) Hint(stringResource(R.string.no_eta))
+                        if (all.isEmpty() && done && !loading && planned.isEmpty() && departing.isEmpty()) Hint(stringResource(R.string.no_eta))
                         if (throttled) Hint(stringResource(R.string.throttled))
-                        if (failed.isNotEmpty()) Hint(stringResource(R.string.eta_failed, failed.joinToString(" · ")))
+                        if (failed.isNotEmpty()) ServiceAlert(stringResource(R.string.live_down, lastError), stringResource(R.string.eta_failed, failed.joinToString(" · ")))
+                        if (planned.isNotEmpty()) {
+                            Text(stringResource(R.string.planned_title), style = MaterialTheme.typography.titleSmall)
+                            planned.forEach { BoardRow(it, { onOpenLine(it.hat) }, approx = true) }
+                            Hint(stringResource(R.string.planned_note))
+                        }
                         ages.values.minOrNull()?.takeIf { it >= 0 }?.let { Hint(stringResource(R.string.updated_ago, (it / 1000).toInt())) }
                     }
                 }
@@ -143,6 +169,24 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                 CompactRow(l, h?.name ?: l, h?.let { "%.1f km · ${it.tarife}".format(it.km) }, { onOpenLine(l) },
                     trailing = { StarButton(l in favLines) { Repo.toggleFavLine(l) } })
             }
+        }
+    }
+}
+
+/** One line of the departure board: where it goes, the planned times and the minutes until the next one. */
+@Composable
+private fun BoardRow(b: Repo.Board, onClick: () -> Unit, approx: Boolean = false) {
+    val cs = MaterialTheme.colorScheme
+    val wait = Repo.minutesUntil(b.times.first())
+    Row(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Monogram(b.hat, large = false)
+        Column(Modifier.weight(1f)) {
+            Text("→ " + b.dest, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Hint(b.times.joinToString(" · ") { (if (approx) "~" else "") + "%02d:%02d".format(it / 60, it % 60) })
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(if (wait == 0) stringResource(R.string.arriving) else (if (approx) "~" else "") + wait, style = MaterialTheme.typography.titleLarge, color = cs.primary)
+            if (wait > 0) Hint(stringResource(R.string.min_short))
         }
     }
 }

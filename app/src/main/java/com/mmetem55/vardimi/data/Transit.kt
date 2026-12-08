@@ -14,25 +14,31 @@ object Transit {
     class Dir(val head: String, val stops: List<String>, val off: IntArray, val svc: List<Svc>, val poly: String)
     class Route(val id: String, val name: String, val group: String, val no: String, val dirs: List<Dir>, val mode: String = "b", val agency: String = "") {
         /** ferries are known by their long name ("BEŞİKTAŞ - KABATAŞ - …"), minibuses by the line name */
-        val title: String get() = if (mode == "f") group.ifBlank { name } else name
-        val subtitle: String get() = if (mode == "f") agency else group
+        val title: String get() = when (mode) { "f" -> group.ifBlank { name }; "r" -> group.split('-').joinToString(" - ") { Tr.nice(it.trim()) }; else -> name }
+        val subtitle: String get() = when (mode) { "f" -> agency; "r" -> if (name == "B1") "Marmaray" else ""; else -> group }
         /** short badge text: the line number when known, else initials */
-        val badge: String get() = if (mode == "f") name.take(5).uppercase() else no.ifBlank { name.split(Regex("[^\\p{L}0-9]+")).filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase() }
+        val badge: String get() = if (mode == "r") name else if (mode == "f") name.take(5).uppercase() else no.ifBlank { name.split(Regex("[^\\p{L}0-9]+")).filter { it.isNotBlank() }.take(3).joinToString("") { it.take(1) }.uppercase() }
     }
+
+    /** Colour of the TCDD suburban lines on the map and in badges. */
+    const val RAIL_COLOR = 0xFF00695C.toInt()
 
     val ready = MutableStateFlow(false)
     var routes: List<Route> = emptyList(); private set
     var stops: Map<String, Stop> = emptyMap(); private set
     /** stop id -> (route, direction index, index within the direction) */
     var index: Map<String, List<Triple<Route, Int, Int>>> = emptyMap(); private set
-    private var loading = false
+    private val loadLock = kotlinx.coroutines.sync.Mutex()
 
     suspend fun load(ctx: Context) = withContext(Dispatchers.IO) {
-        if (ready.value || loading) return@withContext
-        loading = true
-        runCatching {
+        if (ready.value) return@withContext
+        loadLock.lock() // a second caller waits for the data instead of continuing without it
+        if (!ready.value) runCatching {
             val f = java.io.File(ctx.filesDir, "transit.json")
-            val o = JSONObject((if (f.exists()) f.inputStream() else ctx.assets.open("transit.json")).bufferedReader(Charsets.UTF_8).use { it.readText() })
+            fun read(i: java.io.InputStream) = i.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            // a copy built by an older version has no rail lines: the bundled data is used until it is rebuilt
+            val own = if (f.exists()) read(f.inputStream()).takeIf { it.contains("\"m\":\"r\"") } else null
+            val o = JSONObject(own ?: read(ctx.assets.open("transit.json")))
             val so = o.getJSONObject("stops"); val sm = HashMap<String, Stop>(so.length() * 2)
             for (k in so.keys()) { val a = so.getJSONArray(k); sm[k] = Stop(k, a.getString(0), a.getDouble(1), a.getDouble(2)) }
             val ra = o.getJSONArray("routes")
@@ -49,13 +55,13 @@ object Transit {
                 rs += route
                 dirs.forEachIndexed { di, d -> d.stops.forEachIndexed { si, sid -> idx.getOrPut(sid) { ArrayList() } += Triple(route, di, si) } }
             }
-            routes = rs.sortedBy { Tr.fold(it.name) }; stops = sm; index = idx
+            routes = rs.sortedBy { Tr.fold(it.name) }; stops = sm; index = idx; modeStops.clear(); labels.clear(); named = null
             ready.value = true
         }
-        loading = false
+        loadLock.unlock()
     }
 
-    suspend fun reload(ctx: Context) { ready.value = false; loading = false; load(ctx) }
+    suspend fun reload(ctx: Context) { ready.value = false; load(ctx) }
 
     private val modeStops = HashMap<String, List<Stop>>()
     /** Stops served by routes of one mode ("b" minibus/dolmuş, "f" ferry). */
@@ -118,12 +124,17 @@ object Transit {
 
     /** About 570 minibus stops are only named "Minibüs Durağı" in the open data; they get the nearest named place as a hint. */
     fun isGeneric(name: String) = Tr.fold(name).trim().let { it.isEmpty() || it == "minibus duragi" || it == "durak" || it == "duragi" }
-    private val labels = HashMap<String, String>()
+    private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** Stops with a real name, listed once: checking every name again for every unnamed stop took tens of seconds. */
+    @Volatile private var named: List<Stop>? = null
+
     fun label(s: Stop): String = labels.getOrPut(s.id) {
         if (!isGeneric(s.name)) return@getOrPut Tr.nice(s.name)
         var best: String? = null; var bd = 220.0
         fun d(la: Double, lo: Double): Double { val x = Math.toRadians(lo - s.lon) * Math.cos(Math.toRadians(s.lat)); val y = Math.toRadians(la - s.lat); return Math.sqrt(x * x + y * y) * 6371000.0 }
-        for (o in stops.values) if (o !== s && !isGeneric(o.name)) { val m = d(o.lat, o.lon); if (m < bd) { bd = m; best = Tr.nice(o.name) } }
+        val others = named ?: stops.values.filter { !isGeneric(it.name) }.also { named = it }
+        // the box (about 220 m) rules out nearly every stop before the distance is computed
+        for (o in others) if (Math.abs(o.lat - s.lat) < 0.002 && Math.abs(o.lon - s.lon) < 0.0027) { val m = d(o.lat, o.lon); if (m < bd) { bd = m; best = Tr.nice(o.name) } }
         Repo.stops.value?.let { db -> runCatching { for (i in com.mmetem55.vardimi.Native.nearest(s.lat, s.lon, 3)) { val m = d(db.lat[i], db.lon[i]); if (m < bd) { bd = m; best = Tr.nice(db.names[i]) } } } }
         best?.let { "${Tr.nice(s.name.ifBlank { "Minibüs Durağı" })} · $it" } ?: Tr.nice(s.name.ifBlank { "Minibüs Durağı" })
     }

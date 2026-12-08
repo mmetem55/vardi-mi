@@ -1,5 +1,8 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.data.Departure
+import com.mmetem55.vardimi.ui.components.DirectionSwitch
+import com.mmetem55.vardimi.ui.components.DirOption
 import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,25 +156,27 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
     val next = if (today) times.firstOrNull { it >= now } else null
     val primary = cs.primary.toArgb()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(route?.let { title(it.title) } ?: "", route?.subtitle?.takeIf { it.isNotBlank() }?.let { title(it) }, Modifier.padding(top = 8.dp), onBack, trailing = {
+        val rail = route?.mode == "r"
+        ScreenHeader(route?.let { if (rail) it.name else title(it.title) } ?: "", route?.let { if (rail) it.title else title(it.subtitle) }?.takeIf { it.isNotBlank() }, Modifier.padding(top = 8.dp), onBack, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val f by Repo.favMisc.collectAsState(); IconAction(if ("ML:$routeId" in f) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder, null, { Repo.toggleFav("ML:$routeId") }, active = "ML:$routeId" in f)
             if (route != null && dir != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), {
                 val pts = dir.stops.mapNotNull { Transit.stops[it] }
                 val line = dir.poly.takeIf { it.isNotBlank() }?.let { Transit.decode(it) } ?: pts.map { it.lat to it.lon }
-                onPoi(PoiSet(title(route.title), pts.map { Poi("m${it.id}", it.lat, it.lon, Transit.label(it), null, primary, null, "stop") }, line = line, lineColor = primary))
+                val color = if (rail) Transit.RAIL_COLOR else primary
+                onPoi(PoiSet(if (rail) route.name else title(route.title), pts.map { Poi("m${it.id}", it.lat, it.lon, Transit.label(it), if (rail) route.name else null, color, if (rail) "tstop:${it.id}" else null, if (rail) "rail" else if (route.mode == "f") "ferry" else "minibus") }, line = line, lineColor = color))
             })
             }
         })
         if (route == null || dir == null) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }; return@Column }
         LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (route.dirs.size > 1) item(key = "dirs") {
-                val same = route.dirs.map { it.head }.distinct().size < route.dirs.size
-                val labels = route.dirs.mapIndexed { i, d -> i to "→ " + title(if (same) (Transit.stops[d.stops.last()]?.name ?: d.head) else d.head) + if (route.dirs.size > 2) " · ${d.stops.size}" else "" }
-                if (route.dirs.size <= 2) Segmented(labels, di, { di = it })
-                else androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(labels.size) { k -> FilterChip(di == labels[k].first, { di = labels[k].first }, { Text(labels[k].second) }) } }
+                DirectionSwitch(route.dirs.mapIndexed { i, d ->
+                    val same = route.dirs.map { it.head }.distinct().size < route.dirs.size
+                    DirOption("$i", title(if (same) (Transit.stops[d.stops.last()]?.name ?: d.head) else d.head), null, Transit.stops[d.stops.first()]?.let { Transit.label(it) }.orEmpty())
+                }, "$di", { di = it.toInt() })
             }
-            item(key = "days") { Segmented(listOf("I" to stringResource(R.string.day_weekday), "C" to stringResource(R.string.day_sat), "P" to stringResource(R.string.day_sun)), day, { day = it }) }
+            if (route.mode != "r") item(key = "days") { Segmented(listOf("I" to stringResource(R.string.day_weekday), "C" to stringResource(R.string.day_sat), "P" to stringResource(R.string.day_sun)), day, { day = it }) }
             item(key = "near") {
                 val pos by rememberLocation(ms)
                 val near = remember(pos, dir) { pos?.let { p -> dir.stops.indices.minByOrNull { i -> Transit.stops[dir.stops[i]]?.let { dist(p.first, p.second, it.lat, it.lon) } ?: Int.MAX_VALUE } } }
@@ -189,7 +194,12 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
                     }
                 }
             }
-            if (times.isEmpty()) item(key = "none") { Hint(stringResource(R.string.mb_no_service)) } else {
+            if (route.mode == "r") item(key = "rail-times") {
+                // the same timetable card as for buses, filled from the İBB GTFS departure windows
+                val plan = remember(dir, day) { times.map { Departure("r", "r", day, Transit.fmt(it)) } }
+                TimetableCard(plan, "r", day, { day = it }, null, emptyList(), nightWraps = true, selected = sel, onPick = { sel = if (it == sel) null else it })
+                Hint(stringResource(R.string.mb_tap_hint))
+            } else if (times.isEmpty()) item(key = "none") { Hint(stringResource(R.string.mb_no_service)) } else {
                 item(key = "stats") {
                     val hw = Transit.headway(dir, day, if (today) now else 0)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -269,10 +279,11 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
     }.sortedBy { it.second.firstOrNull() ?: Int.MAX_VALUE } }
     val primary = cs.primary.toArgb()
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        ScreenHeader(stop?.let { Transit.label(it) } ?: "", stringResource(R.string.mb_note), Modifier.padding(top = 8.dp), onBack, trailing = {
+        val railStop = rows.any { it.first.first.mode == "r" }
+        ScreenHeader(stop?.let { Transit.label(it) } ?: "", if (railStop) "Marmaray · TCDD" else stringResource(R.string.mb_note), Modifier.padding(top = 8.dp), onBack, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val f by Repo.favMisc.collectAsState(); IconAction(if ("MS:$stopId" in f) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder, null, { Repo.toggleFav("MS:$stopId") }, active = "MS:$stopId" in f)
-            if (stop != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), { onPoi(PoiSet(Transit.label(stop), listOf(Poi("m${stop.id}", stop.lat, stop.lon, Transit.label(stop), null, primary, null, "stop")), focus = "m${stop.id}")) })
+            if (stop != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), { onPoi(PoiSet(Transit.label(stop), listOf(Poi("m${stop.id}", stop.lat, stop.lon, Transit.label(stop), null, if (railStop) Transit.RAIL_COLOR else primary, null, if (railStop) "rail" else if (rows.any { it.first.first.mode == "f" }) "ferry" else "minibus")), focus = "m${stop.id}")) })
             }
         })
         if (stop == null) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }; return@Column }
@@ -282,7 +293,7 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(r.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Monogram(r.badge, large = false)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(title(r.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (r.mode == "r") r.title else title(r.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Hint("→ " + title(d.head))
                         Text(if (up.isEmpty()) (firstAny?.let { stringResource(R.string.mb_first_at, Transit.fmt(it)) } ?: "—") else up.joinToString("  ") { Transit.fmt(it) }, style = MaterialTheme.typography.bodyMedium, color = cs.primary, fontWeight = FontWeight.Medium)
                     }

@@ -35,10 +35,16 @@ import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.Monogram
 import com.mmetem55.vardimi.ui.components.SectionCard
-import com.mmetem55.vardimi.ui.components.Segmented
 import com.mmetem55.vardimi.ui.components.StarButton
 import com.mmetem55.vardimi.ui.components.stopMeta
 import com.mmetem55.vardimi.ui.map.MiniMap
+import com.mmetem55.vardimi.data.Route
+import com.mmetem55.vardimi.data.Shapes
+import com.mmetem55.vardimi.data.Variants
+import com.mmetem55.vardimi.ui.components.DirOption
+import com.mmetem55.vardimi.ui.components.DirectionSwitch
+import com.mmetem55.vardimi.ui.components.ServiceAlert
+import com.mmetem55.vardimi.ui.components.VariantChips
 import kotlinx.coroutines.launch
 
 private sealed interface TItem { data class StopAt(val i: Int) : TItem; data class Gap(val i: Int) : TItem }
@@ -72,14 +78,22 @@ fun LineScreen(
         ann = Repo.announcements().filter { it.hat == code }
         if (live == null || live!!.ageMs > Repo.LINE_TTL) refresh(Repo.LINE_TTL) // opening costs at most one call, and none if data is fresh
     }
-    val stops = route?.dirs?.get(dir) ?: emptyList()
-    val variants = remember(plan, dir) { variantMarks(plan, dir) }
-    val vehicles = remember(live, dir) { live?.vehicles?.filter { it.yon == null || it.yon == dir } ?: emptyList() }
+    val extraName = stringResource(R.string.variant_other)
+    val variants = remember(plan, dir) { Variants.of(plan, code, dir) { extraName.format(it) } }
+    val shapesReady by Shapes.ready.collectAsState()
+    // the stops of the chosen route (an extra route skips part of the main one)
+    val stops = remember(route, dir, variant, shapesReady) { route?.dirs?.get(dir)?.let { Variants.stopsOn(code, dir, variant, it) } ?: emptyList() }
+    val shownRoute = remember(code, dir, stops) { if (stops.isEmpty()) null else Route(code, mapOf(dir to stops)) }
+    val inDir = remember(live, dir) { Variants.inDirection(live?.vehicles.orEmpty(), dir) }
+    val vehicles = remember(inDir, variant, variants, shapesReady) {
+        val vs = Variants.onRoute(inDir, variant, variants)
+        Shapes.pick(code, dir, variant)?.let { Shapes.points(it) }?.let { (la, lo) -> Variants.headed(vs, la, lo) } ?: vs
+    }
 
     // vehicle -> stop / between stops
-    val placement = remember(route, dir, vehicles) {
+    val placement = remember(shownRoute, dir, vehicles) {
         val atStopMap = HashMap<Int, MutableList<Vehicle>>(); val gapMap = HashMap<Int, MutableList<Vehicle>>()
-        val r = route
+        val r = shownRoute
         if (r != null) for (v in vehicles) {
             val p = Repo.place(r, dir, v) ?: continue
             val i = p.toInt(); val f = p - i
@@ -134,16 +148,26 @@ fun LineScreen(
                 }
             }
             val dirs = route?.dirs?.keys?.toList() ?: emptyList()
-            if (dirs.size > 1) item {
-                Segmented(dirs.map { d -> d to ("→ " + (route?.dirs?.get(d)?.lastOrNull()?.name ?: d)) }, dir, { dir = it })
+            if (dirs.size > 1) item(key = "dirs") {
+                DirectionSwitch(dirs.map { d -> DirOption(d, route?.dirs?.get(d)?.lastOrNull()?.name ?: d, live?.takeIf { it.ageMs >= 0 }?.let { Variants.inDirection(it.vehicles, d).size }, route?.dirs?.get(d)?.firstOrNull()?.name.orEmpty()) }, dir, { dir = it })
             }
             if (variants.isNotEmpty()) item(key = "variants-$dir") {
-                androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item { FilterChip(variant == null, { variant = null }, { Text(stringResource(R.string.main_route)) }) }
-                    items(variants.size, key = { variants[it].code }) { n ->
-                        val v = variants[n]
-                        FilterChip(variant == v.code, { variant = if (variant == v.code) null else v.code }, { Text(if (v.km > 0) "${v.mark} · %.0f km".format(v.km) else v.mark) })
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    VariantChips(variants, variant, { c -> if (live == null) null else Variants.onRoute(inDir, c, variants).size }, { variant = it })
+                    variants.firstOrNull { it.code == variant }?.let { v ->
+                        Hint(listOfNotNull(v.name.ifBlank { null }, v.km.takeIf { it > 0 }?.let { "%.1f km".format(it) }).joinToString(" · "))
+                        if (!v.hasShape) Hint(stringResource(R.string.variant_no_shape))
                     }
+                }
+            }
+            live?.error?.let { err ->
+                item(key = "live-down") {
+                    val next = plan.filter { it.yon == dir && it.gunTipi == Repo.dayType() && (variant == null || it.guzergah == variant) && toMin(it.time) >= Repo.nowMinutes() }.map { it.time }.distinct().sorted().take(4)
+                    ServiceAlert(
+                        stringResource(R.string.live_down, err),
+                        if (next.isEmpty()) stringResource(R.string.live_down_hint) else stringResource(R.string.live_down_next, stops.firstOrNull()?.name ?: code, next.joinToString(" · ")),
+                        action = stringResource(R.string.retry), onAction = { if (!loading) refresh(Repo.REFRESH_MIN) },
+                    )
                 }
             }
             if (atStop != null) item {
@@ -159,13 +183,13 @@ fun LineScreen(
             item {
                 Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Box {
-                        MiniMap(route, dir, vehicles, Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.extraLarge), variant) { onShowMap(dir, null, variant) }
+                        MiniMap(shownRoute, dir, vehicles, Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.extraLarge), variant) { onShowMap(dir, null, variant) }
                         Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!loading) refresh(Repo.REFRESH_MIN) }, busy = loading)
                             IconAction(Icons.Filled.OpenInFull, stringResource(R.string.show_on_map), { onShowMap(dir, null, variant) })
                         }
                         val l = live
-                        AssistChip({}, { Text(when { l == null -> "…"; l.throttled -> stringResource(R.string.throttled); else -> "${vehicles.size} · " + stringResource(R.string.updated_ago, (l.ageMs.coerceAtLeast(0) / 1000).toInt()) }) },
+                        AssistChip({}, { Text(when { l == null -> "…"; l.throttled -> stringResource(R.string.throttled); l.ageMs < 0 -> stringResource(R.string.live_none); else -> "${vehicles.size} · " + stringResource(R.string.updated_ago, (l.ageMs.coerceAtLeast(0) / 1000).toInt()) }) },
                             modifier = Modifier.align(Alignment.BottomStart).padding(8.dp), colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)))
                     }
                 }
@@ -173,7 +197,7 @@ fun LineScreen(
             if (ann.isNotEmpty()) item {
                 SectionCard(stringResource(R.string.announcements_title)) { ann.forEach { Text(it.msg, style = MaterialTheme.typography.bodyMedium); Hint(it.time) } }
             }
-            item { TimetableCard(plan, dir, dayType, { dayType = it }, variant) }
+            item { TimetableCard(plan, dir, dayType, { dayType = it }, variant, variants, Repo.timetableSavedAt(code)) }
             item {
                 val cs = MaterialTheme.colorScheme
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

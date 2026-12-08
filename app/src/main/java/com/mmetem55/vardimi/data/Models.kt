@@ -26,7 +26,7 @@ class Route(val hat: String, val dirs: Map<String, List<RouteStop>>) {
 data class Vehicle(
     val door: String, val lat: Double, val lon: Double, val speed: Double /* km/h, -1 = unknown yet */, val time: String,
     val hat: String?, val yon: String?, val nearestStop: Int?, val plate: String?, val operator: String?,
-    val dest: String? = null, val heading: Double = 0.0, val ts: Long = 0L,
+    val dest: String? = null, val heading: Double = 0.0, val ts: Long = 0L, val guzergah: String? = null,
 )
 
 data class LiveResult(val vehicles: List<Vehicle>, val ageMs: Long, val throttled: Boolean, val error: String? = null)

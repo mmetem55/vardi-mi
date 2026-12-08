@@ -16,6 +16,7 @@ object Traffic {
     private const val BASE = "https://tkmservices.ibb.gov.tr/web/api/TrafficData"
 
     val index = MutableStateFlow<Int?>(null) // 0..100 city-wide
+    val sides = MutableStateFlow<Pair<Int, Int>?>(null) // European and Anatolian side, when the service reports them
     val status = MutableStateFlow("") // geometry download state
     @Volatile var ready = false; private set
 
@@ -196,7 +197,11 @@ object Traffic {
         if (System.currentTimeMillis() - idxAt < Net.ttl(60_000) && index.value != null) return@withContext
         try {
             val c = open("v1/TrafficIndex_Sc1_Cont", 20_000)
-            try { if (c.responseCode == 200) index.value = org.json.JSONObject(c.inputStream.bufferedReader().readText()).optInt("TI", -1).takeIf { it >= 0 }; idxAt = System.currentTimeMillis() } finally { c.disconnect() }
+            try { if (c.responseCode == 200) org.json.JSONObject(c.inputStream.bufferedReader().readText()).let { j ->
+                index.value = j.optInt("TI", -1).takeIf { it >= 0 }
+                val av = j.optInt("TI_Av", -1); val an = j.optInt("TI_An", -1)
+                sides.value = if (av >= 0 && an >= 0) av to an else null
+            }; idxAt = System.currentTimeMillis() } finally { c.disconnect() }
         } catch (_: Exception) {}
     }
 
