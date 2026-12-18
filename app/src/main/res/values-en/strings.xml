@@ -456,4 +456,20 @@
     <string name="layer_places_sub">Shops, schools, health, sights and more appear when zoomed in</string>
     <string name="stop_directions">Directions</string>
     <string name="stop_direction_to">Toward %1$s</string>
+    <string name="set_perf">Performance</string>
+    <string name="set_perf_sub">Rust core, memory usage and on-device benchmarks</string>
+    <string name="perf_open">Open performance</string>
+    <string name="perf_title">Performance</string>
+    <string name="perf_sub">On-device runtime and speed summary</string>
+    <string name="perf_core_title">Native core</string>
+    <string name="perf_engine">Engine</string>
+    <string name="perf_abi">Architecture</string>
+    <string name="perf_stops">Loaded stops</string>
+    <string name="perf_page_size">Page alignment</string>
+    <string name="perf_mem_title">Memory usage</string>
+    <string name="perf_bench_title">Live benchmark</string>
+    <string name="perf_bench_hint">Queries run strictly on-device without network access.</string>
+    <string name="perf_bench_run">Run benchmark</string>
+    <string name="perf_bench_running">Measuring…</string>
+    <string name="perf_opt_title">Active optimizations</string>
 </resources>

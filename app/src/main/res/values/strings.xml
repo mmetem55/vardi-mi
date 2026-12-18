@@ -454,6 +454,22 @@
     <string name="tab_places">Yerler</string>
     <string name="layer_places">Haritada yerler</string>
     <string name="layer_places_sub">Mağaza, okul, sağlık, gezilecek yer vb. yakınlaştırınca görünür</string>
-    <string name="stop_directions">Yol Tarifi Al</string>
+    <string name="stop_directions">Yol tarifi</string>
     <string name="stop_direction_to">%1$s Yönü</string>
+    <string name="set_perf">Performans</string>
+    <string name="set_perf_sub">Rust çekirdeği, bellek kullanımı ve cihaz içi hız testleri</string>
+    <string name="perf_open">Performansı aç</string>
+    <string name="perf_title">Performans</string>
+    <string name="perf_sub">Cihaz içi çalışma ve hız özeti</string>
+    <string name="perf_core_title">Yerel çekirdek</string>
+    <string name="perf_engine">Motor</string>
+    <string name="perf_abi">Mimari</string>
+    <string name="perf_stops">Yüklü durak</string>
+    <string name="perf_page_size">Sayfa hizalaması</string>
+    <string name="perf_mem_title">Bellek kullanımı</string>
+    <string name="perf_bench_title">Canlı hız testi</string>
+    <string name="perf_bench_hint">Sorgular yalnızca cihazda çalıştırılır; ağ kullanılmaz.</string>
+    <string name="perf_bench_run">Testi çalıştır</string>
+    <string name="perf_bench_running">Ölçülüyor…</string>
+    <string name="perf_opt_title">Etkin optimizasyonlar</string>
 </resources>

@@ -26,6 +26,7 @@ import com.mmetem55.vardimi.ui.screens.Legal
 import com.mmetem55.vardimi.ui.screens.LineScreen
 import com.mmetem55.vardimi.ui.screens.LinesScreen
 import com.mmetem55.vardimi.ui.screens.LogsScreen
+import com.mmetem55.vardimi.ui.screens.PerfScreen
 import com.mmetem55.vardimi.ui.screens.MetrobusScreen
 import com.mmetem55.vardimi.ui.screens.MoreScreen
 import com.mmetem55.vardimi.ui.screens.NewsScreen
@@ -49,6 +50,7 @@ sealed interface Page {
     data object Plan : Page
     data object Settings : Page
     data object Logs : Page
+    data object Perf : Page
     data object About : Page
     data object City : Page
     data class TransitHome(val mode: String) : Page
@@ -138,8 +140,9 @@ fun App() {
                     Page.Lines -> LinesScreen(onOpen = { stack.add(Page.Line(it)) }, onBack = { stack.removeLast() })
                     Page.Stops -> StopsScreen(ms, onOpen = { stack.add(Page.Stop(it)) }, onBack = { stack.removeLast() })
                     Page.Plan -> PlanScreen(ms, plan, onBack = { stack.removeLast() }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)
-                    Page.Settings -> SettingsScreen(onBack = { stack.removeLast() }, onLogs = { stack.add(Page.Logs) }, onAbout = { stack.add(Page.About) })
+                    Page.Settings -> SettingsScreen(onBack = { stack.removeLast() }, onLogs = { stack.add(Page.Logs) }, onPerf = { stack.add(Page.Perf) }, onAbout = { stack.add(Page.About) })
                     Page.Logs -> LogsScreen { stack.removeLast() }
+                    Page.Perf -> PerfScreen { stack.removeLast() }
                     Page.About -> AboutScreen { stack.removeLast() }
                     Page.City -> CityScreen(ms) { stack.removeLast() }
                     is Page.TransitHome -> TransitScreen(ms, top.mode, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, { stack.add(Page.TransitStop(it)) })

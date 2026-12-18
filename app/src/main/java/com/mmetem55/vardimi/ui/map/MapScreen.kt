@@ -2,7 +2,12 @@ package com.mmetem55.vardimi.ui.map
 
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import android.Manifest
 import android.content.Context
 import android.graphics.RectF
@@ -472,18 +477,21 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             }
         }
 
-        val activeStop = ms.stopSelected
         val activeMap = map
-        if (activeStop != null && activeMap != null && !ms.searching) {
-            val pt = remember(activeStop, camTick, activeMap) { activeMap.projection.toScreenLocation(LatLng(activeStop.lat, activeStop.lon)) }
+        var lastStop by remember { mutableStateOf<StopBubble?>(null) }
+        ms.stopSelected?.let { lastStop = it }
+        if (lastStop != null && activeMap != null && !ms.searching) {
+            val s = lastStop!!
+            val pt = remember(s, camTick, activeMap) { activeMap.projection.toScreenLocation(LatLng(s.lat, s.lon)) }
             StopCalloutBubble(
-                stop = activeStop,
+                stop = s,
+                visible = ms.stopSelected != null,
                 anchorX = pt.x,
                 anchorY = pt.y,
-                onDetails = { ms.stopSelected = null; onStop(activeStop.code) },
+                onDetails = { ms.stopSelected = null; onStop(s.code) },
                 onDirections = {
                     ms.stopSelected = null
-                    onRoute(com.mmetem55.vardimi.data.Places.Place(activeStop.name, activeStop.lat, activeStop.lon, activeStop.sub, "stop"))
+                    onRoute(com.mmetem55.vardimi.data.Places.Place(s.name, s.lat, s.lon, s.sub, "stop"))
                 },
             )
         }
@@ -622,10 +630,11 @@ private fun LineChip(ms: MapState, line: String, onOpenLine: (String) -> Unit) {
 }
 
 
-/** Modern compact stop callout bubble anchored above the tapped stop marker. */
+/** Fixed-width compact stop callout anchored above the tapped stop pin with zero first-frame ghost and smooth pop animation. */
 @Composable
 private fun StopCalloutBubble(
     stop: StopBubble,
+    visible: Boolean,
     anchorX: Float,
     anchorY: Float,
     onDetails: () -> Unit,
@@ -636,41 +645,61 @@ private fun StopCalloutBubble(
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     val screenW = with(density) { cfg.screenWidthDp.dp.toPx() }
     val screenH = with(density) { cfg.screenHeightDp.dp.toPx() }
-    var bubbleW by remember { mutableIntStateOf(0) }
-    var bubbleH by remember { mutableIntStateOf(0) }
+    val bubbleWidthDp = 248.dp
+    val bubbleW = with(density) { bubbleWidthDp.toPx() }
+    var bubbleH by remember(stop.code) { mutableIntStateOf(0) }
+    val measured = bubbleH > 0
     val marginPx = with(density) { 12.dp.toPx() }
-    val arrowH = with(density) { 9.dp.toPx() }
+    val arrowH = with(density) { 8.dp.toPx() }
     val gapPx = with(density) { 10.dp.toPx() }
+
+    val animProgress by animateFloatAsState(
+        targetValue = if (visible && measured) 1f else 0f,
+        animationSpec = tween(durationMillis = if (visible) 180 else 120, easing = FastOutSlowInEasing),
+        label = "stopBubble",
+    )
+    if (!visible && animProgress <= 0.01f) return
 
     val leftPx = (anchorX - bubbleW / 2f).coerceIn(marginPx, (screenW - bubbleW - marginPx).coerceAtLeast(marginPx))
     val topPx = (anchorY - bubbleH - arrowH - gapPx).coerceIn(marginPx, (screenH - bubbleH - arrowH - marginPx).coerceAtLeast(marginPx))
-    val pointerOffset = (anchorX - leftPx).coerceIn(with(density) { 20.dp.toPx() }, (bubbleW - with(density) { 20.dp.toPx() }).coerceAtLeast(with(density) { 20.dp.toPx() }))
+    val pointerEdge = with(density) { 18.dp.toPx() }
+    val pointerOffset = (anchorX - leftPx).coerceIn(pointerEdge, (bubbleW - pointerEdge).coerceAtLeast(pointerEdge))
+    val pivotX = (pointerOffset / bubbleW).coerceIn(0.08f, 0.92f)
+    val scale = 0.88f + 0.12f * animProgress
+    val slideY = (1f - animProgress) * with(density) { 8.dp.toPx() }
 
     Column(
         modifier = Modifier
             .offset { androidx.compose.ui.unit.IntOffset(leftPx.toInt(), topPx.toInt()) }
+            .graphicsLayer {
+                alpha = if (measured) animProgress else 0f
+                scaleX = scale
+                scaleY = scale
+                translationY = slideY
+                transformOrigin = TransformOrigin(pivotX, 1f)
+            }
             .zIndex(2f),
     ) {
         Surface(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
             color = cs.surfaceContainerHigh,
-            shadowElevation = 8.dp,
+            shadowElevation = 6.dp,
             tonalElevation = 4.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f)),
             modifier = Modifier
-                .widthIn(min = 210.dp, max = 300.dp)
-                .onGloballyPositioned { c -> bubbleW = c.size.width; bubbleH = c.size.height },
+                .width(bubbleWidthDp)
+                .onGloballyPositioned { c -> bubbleH = c.size.height },
         ) {
             Row(
-                modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                modifier = Modifier.height(IntrinsicSize.Min),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onDetails)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .clickable(enabled = visible, onClick = onDetails)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
                 ) {
                     Text(
                         text = stop.name,
@@ -683,7 +712,7 @@ private fun StopCalloutBubble(
                     if (stop.sub.isNotBlank()) {
                         Text(
                             text = stop.sub,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall,
                             color = cs.onSurfaceVariant,
                             maxLines = 1,
                             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -692,10 +721,11 @@ private fun StopCalloutBubble(
                 }
                 Column(
                     modifier = Modifier
+                        .width(68.dp)
                         .fillMaxHeight()
                         .background(cs.primary)
-                        .clickable(onClick = onDirections)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .clickable(enabled = visible, onClick = onDirections)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -703,7 +733,7 @@ private fun StopCalloutBubble(
                         imageVector = Icons.Filled.Directions,
                         contentDescription = stringResource(R.string.stop_directions),
                         tint = cs.onPrimary,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -711,16 +741,17 @@ private fun StopCalloutBubble(
                         style = MaterialTheme.typography.labelSmall,
                         color = cs.onPrimary,
                         maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
             }
         }
         androidx.compose.foundation.Canvas(
             modifier = Modifier
-                .width(with(density) { bubbleW.coerceAtLeast(1).toDp() })
-                .height(9.dp),
+                .width(bubbleWidthDp)
+                .height(8.dp),
         ) {
-            val half = 8.dp.toPx()
+            val half = 7.dp.toPx()
             val edge = half + 4.dp.toPx()
             if (size.width <= edge * 2f) return@Canvas
             val px = pointerOffset.coerceIn(edge, (size.width - edge).coerceAtLeast(edge))

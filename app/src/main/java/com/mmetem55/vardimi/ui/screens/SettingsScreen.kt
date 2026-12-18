@@ -40,7 +40,7 @@ import com.mmetem55.vardimi.ui.components.SmallButton
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbout: () -> Unit = {}) {
+fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf: () -> Unit = {}, onAbout: () -> Unit = {}) {
     val ctx = LocalContext.current
     val hats by Repo.hats.collectAsState(); val db by Repo.stops.collectAsState()
     val quota by Repo.quota.collectAsState(); val prog by Repo.routeProgress.collectAsState()
@@ -101,6 +101,10 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onAbou
                 if (crashes > 0) Text(stringResource(R.string.crash_banner), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 Hint(stringResource(R.string.set_logs_sub))
                 SmallButton(stringResource(R.string.logs_open) + if (crashes > 0) " ($crashes)" else "", onLogs, Icons.Filled.BugReport, filled = crashes > 0)
+            }
+            SectionCard(stringResource(R.string.set_perf)) {
+                Hint(stringResource(R.string.set_perf_sub))
+                SmallButton(stringResource(R.string.perf_open), onPerf, Icons.Filled.Speed)
             }
             AppUpdateCard()
             SectionCard(stringResource(R.string.about_title)) {
