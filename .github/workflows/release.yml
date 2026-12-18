@@ -112,10 +112,10 @@ jobs:
         run: cargo install cargo-ndk --locked
 
       - name: Build Rust native core (libvardi.so)
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.2.11394342
         run: |
           set -euo pipefail
+          export ANDROID_NDK_HOME="${ANDROID_HOME}/ndk/26.2.11394342"
+          export ANDROID_NDK_ROOT="${ANDROID_NDK_HOME}"
           cd app/src/main/rust
           cargo ndk \
             -t arm64-v8a \
