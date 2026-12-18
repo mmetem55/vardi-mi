@@ -1,5 +1,17 @@
 # Sürüm Notları
 
+## 0.3.0
+
+- **Rust: geo.rs tamsayı tipi düzeltildi, prebuilt betikleri eklendi**
+- **CI: ANDROID_NDK_HOME ve ANDROID_NDK_ROOT yolu düzeltildi**
+- **CI: android-actions kaldırıldı, hazır sdkmanager kullanıldı**
+- **Hibrit Rust çekirdeği ve harita durak baloncuğu (0.3.0)**
+  - vardi.cpp ve router.cpp işlevleri RwLock ve FxHashMap ile Rust (libvardi.so) çekirdeğine taşındı.
+  - WayGraph A* araması NodeHeap ile, PlaceIndex Türkçe arama ve katlama işlemleri optimize edildi.
+  - Haritada duraklara dokununca açılan kompakt bilgi ve yol tarifi baloncuğu eklendi.
+  - Sürüm 0.3.0 (versionCode 13) olarak güncellendi ve GitHub Actions Rust derleme adımı eklendi.
+- **ci: add automated release workflow with changelog and v1-v3 signing**
+
 ## 0.2.9
 
 ### Yeni
