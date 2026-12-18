@@ -318,10 +318,10 @@ jobs:
 
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${ASSETS[@]}" --clobber
-            gh release edit "${TAG}" --title "Vardı mı? ${VERSION}" --notes-file release_notes.md
+            gh release edit "${TAG}" --title "${VERSION}" --notes-file release_notes.md
           else
             gh release create "${TAG}" "${ASSETS[@]}" \
               --target "${TARGET_SHA}" \
-              --title "Vardı mı? ${VERSION}" \
+              --title "${VERSION}" \
               --notes-file release_notes.md
           fi
