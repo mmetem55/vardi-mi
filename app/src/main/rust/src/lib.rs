@@ -1,12 +1,13 @@
 mod geo;
 mod hash;
+mod live;
 mod places;
 mod router;
 mod shapes;
 mod ways;
 
 use jni::objects::{JByteArray, JDoubleArray, JFloatArray, JIntArray, JObject, JString};
-use jni::sys::{jboolean, jdouble, jdoubleArray, jint, jintArray, jsize, jstring};
+use jni::sys::{jboolean, jdouble, jdoubleArray, jint, jintArray, jlong, jsize, jstring};
 use jni::JNIEnv;
 
 fn read_doubles(env: &JNIEnv, arr: &JDoubleArray) -> Vec<f64> {
@@ -367,5 +368,50 @@ pub extern "system" fn Java_com_mmetem55_vardimi_Native_wayRoute(
     match ways::route(&data, &lens, layer, from_lat, from_lon, to_lat, to_lon) {
         Some(coords) => make_double_array(&env, &coords),
         None => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_extractSoapResult(
+    mut env: JNIEnv,
+    _this: JObject,
+    xml: JString,
+    method: JString,
+) -> jstring {
+    let xml_s: String = match env.get_string(&xml) {
+        Ok(s) => s.into(),
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let method_s: String = match env.get_string(&method) {
+        Ok(s) => s.into(),
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let out = live::extract_soap_result(&xml_s, &method_s);
+    match env.new_string(out) {
+        Ok(st) => st.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_parseVehicles(
+    mut env: JNIEnv,
+    _this: JObject,
+    json: JString,
+    hat_filter: JString,
+    now_ms: jlong,
+) -> jstring {
+    let json_s: String = match env.get_string(&json) {
+        Ok(s) => s.into(),
+        Err(_) => return std::ptr::null_mut(),
+    };
+    let hat_s: String = match env.get_string(&hat_filter) {
+        Ok(s) => s.into(),
+        Err(_) => String::new(),
+    };
+    let out = live::parse_vehicles(&json_s, &hat_s, now_ms as i64);
+    match env.new_string(out) {
+        Ok(st) => st.into_raw(),
+        Err(_) => std::ptr::null_mut(),
     }
 }

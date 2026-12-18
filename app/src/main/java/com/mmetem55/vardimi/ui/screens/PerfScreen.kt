@@ -42,6 +42,7 @@ private data class BenchResult(
     val trafficKb: Int,
     val wayRouteMs: Double,
     val wayRoutePts: Int,
+    val liveParseMs: Double,
 )
 
 private data class MemSnap(
@@ -107,6 +108,19 @@ fun PerfScreen(onBack: () -> Unit) {
                 val wr = WayGraph.route(ctx, WayGraph.ROADS, 41.0369 to 28.9851, 41.0256 to 28.9744)
                 val wayRouteMs = (System.nanoTime() - t5) / 1e6
 
+                // Synthetic 100-bus payload benchmark (zero network)
+                val sampleBus = buildString {
+                    append('[')
+                    repeat(100) { i ->
+                        if (i > 0) append(',')
+                        append("{\"kapino\":\"B$i\",\"enlem\":\"41.0${i % 10}82\",\"boylam\":\"28.9${i % 10}84\",\"son_konum_saati\":\"2026-12-19 01:40:00\",\"hatkodu\":\"142B\",\"yon\":\"G\",\"yakindurakkodu\":\"123456\"}")
+                    }
+                    append(']')
+                }
+                val t6 = System.nanoTime()
+                Native.parseVehicles(sampleBus, "142B", System.currentTimeMillis())
+                val liveParseMs = (System.nanoTime() - t6) / 1e6
+
                 BenchResult(
                     nearestMs, lastN.size,
                     inBoxMs, lastB.size,
@@ -114,6 +128,7 @@ fun PerfScreen(onBack: () -> Unit) {
                     geoJsonMs, gj.length / 1024,
                     trafficMs, trafficKb,
                     wayRouteMs, wr?.size ?: 0,
+                    liveParseMs,
                 )
             }
             bench = res
@@ -160,6 +175,7 @@ fun PerfScreen(onBack: () -> Unit) {
                         PerfRow("Rust stopsGeoJson", String.format("%.1f ms · %d KB", b.geoJsonMs, b.geoJsonKb))
                         PerfRow("Rust trafficGeoJson", b.trafficMs?.let { String.format("%.1f ms · %d KB", it, b.trafficKb) } ?: "Veri yok")
                         PerfRow("Rust wayRoute (A*)", String.format("%.2f ms · %d nokta", b.wayRouteMs, b.wayRoutePts))
+                        PerfRow("Rust parseVehicles (×100)", String.format("%.2f ms", b.liveParseMs))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SmallButton(
@@ -178,7 +194,8 @@ fun PerfScreen(onBack: () -> Unit) {
                     Hint("• LTO fat + opt-level=3 + panic=abort + strip")
                     Hint("• Rust wayRoute (yerel zigzag çözücü + A*)")
                     Hint("• Rust trafficGeoJson (JVM kopyasız + O(N) seçim)")
-                    Hint("• PlaceIndex UTF-8 Rust arama & viewport filtresi")
+                    Hint("• PlaceIndex ön-katlanmış ASCII bayt arama")
+                    Hint("• Rust parseVehicles + SOAP çıkarıcı (eski iz temizliği)")
                     Hint("• Rust stopsGeoJson + decodeShape (LRU 48)")
                     Hint("• DisposableEffect kamera dinleyici temizliği")
                 }

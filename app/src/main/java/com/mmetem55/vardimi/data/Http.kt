@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.data
 
+import com.mmetem55.vardimi.Native
+
 import java.io.File
 import kotlinx.coroutines.ensureActive
 import java.net.HttpURLConnection
@@ -7,7 +9,7 @@ import java.net.URL
 
 object Http {
     private const val NS = "http://tempuri.org/"
-    const val UA = "VardiMi/0.2.9 (open-source Android; github.com/mmetem55/vardi-mi)"
+    const val UA = "VardiMi/0.3.0 (open-source Android; github.com/mmetem55/vardi-mi)"
     /** Cheap sanity check before a response is cached: well-formed JSON with at least [min] top-level items. */
     fun looksJson(s: String, min: Int = 1): Boolean = runCatching {
         when (val v = org.json.JSONTokener(s.trim()).nextValue()) { is org.json.JSONArray -> v.length() >= min; is org.json.JSONObject -> v.length() >= min; else -> false }
@@ -132,13 +134,15 @@ object Http {
             val code = c.responseCode
             if (code != 200) throw Status(code)
             val txt = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val s = txt.indexOf("Result>")
-            if (s < 0) return ""
-            val start = s + 7
-            val end = txt.lastIndexOf("</${method}Result>")
-            if (end < start) return ""
-            val inner = txt.substring(start, end)
-            return if (inner.startsWith("<")) inner else unesc(inner)
+            return runCatching { Native.extractSoapResult(txt, method) }.getOrElse {
+                val s = txt.indexOf("Result>")
+                if (s < 0) return ""
+                val start = s + 7
+                val end = txt.lastIndexOf("</${method}Result>")
+                if (end < start) return ""
+                val inner = txt.substring(start, end)
+                if (inner.startsWith("<")) inner else unesc(inner)
+            }
         } finally { c.disconnect() }
     }
 }

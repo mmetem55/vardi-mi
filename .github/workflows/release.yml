@@ -132,6 +132,62 @@ jobs:
           python3 tools/build_legal_pages.py
           python3 tools/build_site_data.py
 
+      - name: Refresh curated places (Photon geocoder)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          cp app/src/main/assets/places.json "${RUNNER_TEMP}/places.json.bak"
+          if python3 tools/build_places.py && [ "$(wc -c < app/src/main/assets/places.json)" -gt 2000 ]; then
+            echo "places.json refreshed"
+          else
+            mv "${RUNNER_TEMP}/places.json.bak" app/src/main/assets/places.json
+            echo "Keeping committed places.json"
+          fi
+
+      - name: Refresh İETT planned departures (plans.zip)
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          if python3 tools/build_plans.py "${RUNNER_TEMP}/plans.zip" && [ "$(wc -c < "${RUNNER_TEMP}/plans.zip")" -gt 102400 ]; then
+            mv "${RUNNER_TEMP}/plans.zip" app/src/main/assets/plans.zip
+            echo "plans.zip refreshed"
+          else
+            echo "Keeping committed plans.zip"
+          fi
+
+      - name: Cache Turkey OSM PBF
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/osm
+          key: osm-turkey-${{ github.run_id }}
+          restore-keys: |
+            osm-turkey-
+
+      - name: Refresh OSM place index & road/rail ways (places_osm.bin, ways.bin)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/osm"
+          python3 -m pip install --quiet osmium
+          cp app/src/main/assets/places_osm.bin "${RUNNER_TEMP}/places_osm.bin.bak"
+          cp app/src/main/assets/ways.bin "${RUNNER_TEMP}/ways.bin.bak"
+          if python3 tools/build_place_index.py "${RUNNER_TEMP}/osm" && [ "$(wc -c < app/src/main/assets/places_osm.bin)" -gt 500000 ]; then
+            echo "places_osm.bin refreshed"
+          else
+            mv "${RUNNER_TEMP}/places_osm.bin.bak" app/src/main/assets/places_osm.bin
+            echo "Keeping committed places_osm.bin"
+          fi
+          if python3 tools/build_ways.py "${RUNNER_TEMP}/osm" && [ "$(wc -c < app/src/main/assets/ways.bin)" -gt 1000000 ]; then
+            echo "ways.bin refreshed"
+          else
+            mv "${RUNNER_TEMP}/ways.bin.bak" app/src/main/assets/ways.bin
+            echo "Keeping committed ways.bin"
+          fi
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

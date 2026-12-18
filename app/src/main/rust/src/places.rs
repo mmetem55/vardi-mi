@@ -9,8 +9,11 @@ struct PlaceStore {
     lat: Vec<i32>,
     lon: Vec<i32>,
     types: Vec<i8>,
-    offsets: Vec<i32>,
-    names: Vec<u8>,
+    /// Byte offsets into `folded` (length = n + 1).
+    offsets: Vec<u32>,
+    /// All place names pre-folded once at init (Turkish -> ASCII lowercase).
+    /// Eliminates per-query UTF-8 decoding, char folding, and heap allocations.
+    folded: Vec<u8>,
 }
 
 impl PlaceStore {
@@ -20,19 +23,15 @@ impl PlaceStore {
             lon: Vec::new(),
             types: Vec::new(),
             offsets: Vec::new(),
-            names: Vec::new(),
+            folded: Vec::new(),
         }
     }
 
     #[inline]
     fn name_bytes(&self, i: usize) -> &[u8] {
-        let s = self.offsets[i].max(0) as usize;
-        let e = self.offsets[i + 1].max(s as i32) as usize;
-        if e <= self.names.len() {
-            &self.names[s..e]
-        } else {
-            &[]
-        }
+        let s = self.offsets[i] as usize;
+        let e = self.offsets[i + 1] as usize;
+        &self.folded[s..e]
     }
 
     #[inline]
@@ -49,47 +48,48 @@ fn store() -> &'static RwLock<PlaceStore> {
 }
 
 #[inline]
-fn fold_char(c: char) -> char {
-    match c {
-        'a'..='z' | '0'..='9' => c,
-        'I' | 'İ' | 'ı' => 'i',
-        'A'..='Z' => ((c as u8) + 32) as char,
-        'Ş' | 'ş' => 's',
-        'Ğ' | 'ğ' => 'g',
-        'Ü' | 'ü' => 'u',
-        'Ö' | 'ö' => 'o',
-        'Ç' | 'ç' => 'c',
-        _ => c.to_lowercase().next().unwrap_or(c),
+fn fold_into(src: &str, out: &mut Vec<u8>) {
+    for c in src.chars() {
+        match c {
+            'a'..='z' | '0'..='9' | ' ' | '-' | '.' | '/' => out.push(c as u8),
+            'I' | 'İ' | 'ı' => out.push(b'i'),
+            'A'..='Z' => out.push((c as u8) + 32),
+            'Ş' | 'ş' => out.push(b's'),
+            'Ğ' | 'ğ' => out.push(b'g'),
+            'Ü' | 'ü' => out.push(b'u'),
+            'Ö' | 'ö' => out.push(b'o'),
+            'Ç' | 'ç' => out.push(b'c'),
+            c if c.is_ascii() => out.push((c as u8).to_ascii_lowercase()),
+            _ => {
+                let mut buf = [0u8; 4];
+                for lc in c.to_lowercase() {
+                    let s = lc.encode_utf8(&mut buf);
+                    out.extend_from_slice(s.as_bytes());
+                }
+            }
+        }
     }
 }
 
-/// Returns char position of folded `q` inside UTF-8 `hay`, reusing `buf` to avoid allocations.
-fn find_folded(hay: &str, q: &[char], buf: &mut Vec<char>) -> Option<usize> {
-    if q.is_empty() {
+#[inline]
+fn find_subslice(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    let nlen = needle.len();
+    if nlen == 0 {
         return Some(0);
     }
-    let first = q[0];
-    let q_len = q.len();
-    buf.clear();
-    buf.extend(hay.chars().map(fold_char));
-    if buf.len() < q_len {
+    if hay.len() < nlen {
         return None;
     }
-    let end = buf.len() - q_len;
-    for i in 0..=end {
-        if buf[i] != first {
-            continue;
-        }
-        let mut ok = true;
-        for k in 1..q_len {
-            if buf[i + k] != q[k] {
-                ok = false;
-                break;
+    let first = needle[0];
+    let limit = hay.len() - nlen;
+    let mut i = 0usize;
+    while i <= limit {
+        if hay[i] == first {
+            if nlen == 1 || &hay[i..i + nlen] == needle {
+                return Some(i);
             }
         }
-        if ok {
-            return Some(i);
-        }
+        i += 1;
     }
     None
 }
@@ -99,13 +99,27 @@ pub fn init(lat: Vec<i32>, lon: Vec<i32>, types: Vec<i8>, offsets: Vec<i32>, nam
     if offsets.len() <= n {
         return;
     }
+    // Pre-fold every name ONCE into compact lowercase ASCII/UTF-8 bytes.
+    let mut folded = Vec::with_capacity(names.len());
+    let mut f_offs = Vec::with_capacity(n + 1);
+    f_offs.push(0u32);
+    for i in 0..n {
+        let s = offsets[i].max(0) as usize;
+        let e = (offsets[i + 1].max(s as i32) as usize).min(names.len());
+        if let Ok(raw) = std::str::from_utf8(&names[s..e]) {
+            fold_into(raw, &mut folded);
+        }
+        f_offs.push(folded.len() as u32);
+    }
+    folded.shrink_to_fit();
+
     let mut st = store().write().unwrap_or_else(|e| e.into_inner());
     *st = PlaceStore {
         lat,
         lon,
         types,
-        offsets,
-        names,
+        offsets: f_offs,
+        folded,
     };
 }
 
@@ -116,10 +130,16 @@ pub fn search(query: &str, has_near: bool, near_lat: f64, near_lon: f64, limit: 
     if limit <= 0 {
         return Vec::new();
     }
-    let q_chars: Vec<char> = query.trim().chars().map(fold_char).collect();
-    if q_chars.len() < 2 {
+    let trimmed = query.trim();
+    if trimmed.chars().count() < 2 {
         return Vec::new();
     }
+    let mut q_bytes = Vec::with_capacity(trimmed.len());
+    fold_into(trimmed, &mut q_bytes);
+    if q_bytes.len() < 2 {
+        return Vec::new();
+    }
+
     let st = store().read().unwrap_or_else(|e| e.into_inner());
     let n = st.lat.len().min(st.lon.len()).min(st.types.len());
     if n == 0 || st.offsets.len() <= n {
@@ -127,17 +147,16 @@ pub fn search(query: &str, has_near: bool, near_lat: f64, near_lon: f64, limit: 
     }
 
     let mut groups: [Vec<i32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
-    let mut scratch: Vec<char> = Vec::with_capacity(128);
+    let q = q_bytes.as_slice();
     for i in 0..n {
-        if let Ok(name) = std::str::from_utf8(st.name_bytes(i)) {
-            if let Some(pos) = find_folded(name, &q_chars, &mut scratch) {
-                let g = if pos == 0 {
-                    if st.types[i] == 0 { 0 } else { 1 }
-                } else {
-                    2
-                };
-                groups[g].push(i as i32);
-            }
+        let hay = st.name_bytes(i);
+        if let Some(pos) = find_subslice(hay, q) {
+            let g = if pos == 0 {
+                if st.types[i] == 0 { 0 } else { 1 }
+            } else {
+                2
+            };
+            groups[g].push(i as i32);
         }
     }
 

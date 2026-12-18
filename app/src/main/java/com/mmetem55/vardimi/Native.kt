@@ -31,4 +31,8 @@ object Native {
     external fun trafficGeoJson(south: Double, west: Double, north: Double, east: Double, zoom: Double, cong: ByteArray, major: ByteArray): String
     /** Decodes inflated ways.bin cell buffers, builds the local graph, and runs A* natively in Rust. */
     external fun wayRoute(cellsData: ByteArray, cellLens: IntArray, layer: Int, fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): DoubleArray?
+    /** Extracts and XML-unescapes <{method}Result>...</{method}Result> natively in Rust. */
+    external fun extractSoapResult(xml: String, method: String): String
+    /** Parses live İETT vehicle JSON, tracks speed/heading with stale eviction, and returns compact \x1e/\x1f records. */
+    external fun parseVehicles(json: String, hatFilter: String, nowMs: Long): String
 }

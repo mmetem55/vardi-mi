@@ -555,6 +555,26 @@ object Repo {
 
     private fun parseVehicles(json: String, hat: String?): List<Vehicle> {
         if (json.isBlank()) return emptyList()
+        val native = runCatching { Native.parseVehicles(json, hat.orEmpty(), System.currentTimeMillis()) }.getOrNull()
+        if (native != null) {
+            if (native.isEmpty()) return emptyList()
+            val recs = native.split('')
+            val out = ArrayList<Vehicle>(recs.size)
+            for (r in recs) {
+                val f = r.split('')
+                if (f.size < 14) continue
+                val lat = f[1].toDoubleOrNull() ?: continue
+                val lon = f[2].toDoubleOrNull() ?: continue
+                out += Vehicle(
+                    f[0], lat, lon, f[3].toDoubleOrNull() ?: -1.0, f[4],
+                    f[5].ifEmpty { null }, f[6].ifEmpty { null }, f[7].toIntOrNull(),
+                    f[8].ifEmpty { null }, f[9].ifEmpty { null }, f[10].ifEmpty { null },
+                    f[11].toDoubleOrNull() ?: 0.0, f[12].toLongOrNull() ?: System.currentTimeMillis(),
+                    f[13].ifEmpty { null },
+                )
+            }
+            return out
+        }
         val a = JSONArray(json); val out = ArrayList<Vehicle>(a.length())
         val now = System.currentTimeMillis()
         for (i in 0 until a.length()) {
