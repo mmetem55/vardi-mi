@@ -1,0 +1,294 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/build.gradle.kts"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.ver.outputs.should_release }}
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check versionName change and existing release
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NEW_VER=$(grep -oE 'versionName\s*=\s*"[^"]+"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          if [ -z "$NEW_VER" ]; then
+            echo "versionName could not be read from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          TAG="v${NEW_VER}"
+          echo "version=${NEW_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual trigger for ${TAG}"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git rev-parse HEAD~1 >/dev/null 2>&1; then
+            OLD_VER=$(git show HEAD~1:app/build.gradle.kts 2>/dev/null | grep -oE 'versionName\s*=\s*"[^"]+"' | head -n1 | sed -E 's/.*"([^"]+)".*/\1/' || true)
+          else
+            OLD_VER=""
+          fi
+
+          if [ "$NEW_VER" = "$OLD_VER" ]; then
+            echo "versionName did not change (${NEW_VER}); skipping release."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; skipping."
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "New version detected: ${OLD_VER:-none} -> ${NEW_VER} (${TAG})"
+          echo "should_release=true" >> "$GITHUB_OUTPUT"
+
+  build-and-release:
+    needs: check-version
+    if: needs.check-version.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.check-version.outputs.version }}
+      TAG: ${{ needs.check-version.outputs.tag }}
+    steps:
+      - name: Checkout repository (full history & tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK components
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;26.2.11394342" \
+            "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build unsigned release APKs
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Align, sign (v1-v3), verify APKs, and generate SHA256SUMS
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${KEYSTORE_BASE64}" ] || [ -z "${KEYSTORE_PASSWORD}" ] || [ -z "${KEY_ALIAS}" ] || [ -z "${KEY_PASSWORD}" ]; then
+            echo "Missing signing secrets! Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in GitHub Secrets." >&2
+            exit 1
+          fi
+
+          BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
+          ZIPALIGN="${BUILD_TOOLS}/zipalign"
+          APKSIGNER="${BUILD_TOOLS}/apksigner"
+          APK_DIR="app/build/outputs/apk/release"
+          KEYSTORE_FILE="${RUNNER_TEMP}/vardimi.jks"
+
+          echo "${KEYSTORE_BASE64}" | tr -d '\n\r ' | base64 -d > "${KEYSTORE_FILE}"
+
+          mkdir -p dist
+
+          for ABI in universal arm64-v8a armeabi-v7a x86_64; do
+            SRC="${APK_DIR}/app-${ABI}-release-unsigned.apk"
+            if [ ! -f "$SRC" ]; then
+              echo "Expected unsigned APK not found: $SRC" >&2
+              ls -la "$APK_DIR" >&2
+              exit 1
+            fi
+
+            ALIGNED="${RUNNER_TEMP}/VardiMi-${VERSION}-${ABI}-aligned.apk"
+            OUT="dist/VardiMi-${VERSION}-${ABI}.apk"
+
+            "${ZIPALIGN}" -f -P 16 4 "${SRC}" "${ALIGNED}"
+
+            "${APKSIGNER}" sign \
+              --ks "${KEYSTORE_FILE}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              --min-sdk-version 21 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --out "${OUT}" \
+              "${ALIGNED}"
+
+            echo "=== Verifying ${OUT} ==="
+            "${APKSIGNER}" verify -v --min-sdk-version 21 "${OUT}"
+            "${ZIPALIGN}" -c -P 16 4 "${OUT}"
+          done
+
+          cd dist
+          sha256sum VardiMi-"${VERSION}"-*.apk > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Remove temporary keystore file
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/vardimi.jks" "${RUNNER_TEMP}"/*-aligned.apk
+
+      - name: Generate release notes and update CHANGELOG.md
+        id: changelog
+        run: |
+          python3 - << 'PYEOF'
+          import os, re, subprocess, pathlib
+
+          ver = os.environ["VERSION"]
+          tag = os.environ["TAG"]
+
+          tags_raw = subprocess.check_output(
+              ["git", "tag", "--sort=-v:refname"], text=True
+          ).strip().splitlines()
+          prev_tag = next((t for t in tags_raw if t not in (tag, ver)), None)
+
+          commit_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD"
+          print(f"Commit range: {commit_range}")
+
+          SEP_REC = "\x1e"
+          SEP_FLD = "\x1f"
+          log_out = subprocess.check_output(
+              ["git", "log", commit_range, "--no-merges", f"--pretty=format:%s{SEP_FLD}%b{SEP_REC}"],
+              text=True,
+          )
+
+          commits = []
+          for rec in log_out.split(SEP_REC):
+              rec = rec.strip()
+              if not rec:
+                  continue
+              parts = rec.split(SEP_FLD, 1)
+              subject = parts[0].strip()
+              body = parts[1].strip() if len(parts) > 1 else ""
+              if "[skip ci]" in subject and "CHANGELOG" in subject:
+                  continue
+              if subject:
+                  commits.append((subject, body))
+
+          if commits:
+              release_changes = "\n".join(f"- {subj}" for subj, _ in commits)
+          else:
+              release_changes = f"- {ver} sürümü"
+
+          release_notes = f"""## Vardı mı? {ver}
+
+          ### Değişiklikler
+
+          {release_changes}
+
+          ### Dosyalar
+          | Dosya | Kullanım |
+          |---|---|
+          | `VardiMi-{ver}-universal.apk` | Tüm cihazlar |
+          | `VardiMi-{ver}-arm64-v8a.apk` | arm64 cihazlar |
+          | `VardiMi-{ver}-armeabi-v7a.apk` | arm32 cihazlar |
+          | `VardiMi-{ver}-x86_64.apk` | x86_64 cihazlar |
+
+          Tüm değişiklikler: [CHANGELOG.md](https://github.com/mmetem55/vardi-mi/blob/main/CHANGELOG.md)
+          """
+          release_notes = "\n".join(line.lstrip() for line in release_notes.splitlines()) + "\n"
+          pathlib.Path("release_notes.md").write_text(release_notes, encoding="utf-8")
+
+          cl_lines = []
+          for subj, body in commits:
+              cl_lines.append(f"- **{subj}**")
+              if body:
+                  for bline in body.splitlines():
+                      bline = bline.strip()
+                      if bline:
+                          cl_lines.append(f"  {bline}")
+          cl_section = f"## {ver}\n\n" + ("\n".join(cl_lines) if cl_lines else f"- **{ver} sürümü**") + "\n\n"
+
+          cl_path = pathlib.Path("CHANGELOG.md")
+          cl_text = cl_path.read_text(encoding="utf-8") if cl_path.exists() else "# Sürüm Notları\n\n"
+
+          if not re.search(rf"^##\s+{re.escape(ver)}\b", cl_text, re.M):
+              m_first = re.search(r"^##\s+", cl_text, re.M)
+              if m_first:
+                  new_cl = cl_text[:m_first.start()] + cl_section + cl_text[m_first.start():]
+              else:
+                  new_cl = cl_text.rstrip() + "\n\n" + cl_section
+              cl_path.write_text(new_cl, encoding="utf-8")
+              print(f"Updated CHANGELOG.md with {len(commits)} commits for {ver}")
+          else:
+              print(f"CHANGELOG.md already has section for {ver}; skipping edit.")
+          PYEOF
+
+      - name: Commit updated CHANGELOG.md
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet CHANGELOG.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add CHANGELOG.md
+            git commit -m "docs: update CHANGELOG.md for ${VERSION} [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "No CHANGELOG.md changes to commit."
+          fi
+
+      - name: Create GitHub Release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ASSETS=(
+            "dist/VardiMi-${VERSION}-universal.apk"
+            "dist/VardiMi-${VERSION}-arm64-v8a.apk"
+            "dist/VardiMi-${VERSION}-armeabi-v7a.apk"
+            "dist/VardiMi-${VERSION}-x86_64.apk"
+            "dist/SHA256SUMS"
+          )
+
+          TARGET_SHA="$(git rev-parse HEAD)"
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+            gh release edit "${TAG}" --title "Vardı mı? ${VERSION}" --notes-file release_notes.md
+          else
+            gh release create "${TAG}" "${ASSETS[@]}" \
+              --target "${TARGET_SHA}" \
+              --title "Vardı mı? ${VERSION}" \
+              --notes-file release_notes.md
+          fi
