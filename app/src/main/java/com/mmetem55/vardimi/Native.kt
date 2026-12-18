@@ -17,4 +17,14 @@ object Native {
     external fun routerBuild(lat: DoubleArray, lon: DoubleArray, patOff: IntArray, patStops: IntArray, patTime: FloatArray, patWait: FloatArray, patMode: IntArray, patLine: IntArray)
     /** [count, per journey: totalMinX10, legs, per leg: kind(0 walk, 1 ride), a, b, c, minX10, waitX10]. */
     external fun routerQuery(oLat: Double, oLon: Double, dLat: Double, dLon: Double, maxAlt: Int): IntArray
+    /** Builds the full MapLibre FeatureCollection JSON for all stops in one pre-allocated Rust buffer. */
+    external fun stopsGeoJson(lat: DoubleArray, lon: DoubleArray, codes: IntArray): String
+    /** Decodes a shapes.bin zigzag-varint route segment into interleaved [lat0, lon0, ...] in Rust. */
+    external fun decodeShape(buf: ByteArray, off: Int, len: Int): DoubleArray?
+    /** Loads OSM place metadata + UTF-8 names into compact native Rust memory. */
+    external fun placesInit(lat: IntArray, lon: IntArray, types: ByteArray, offsets: IntArray, utf8Names: ByteArray)
+    /** Fast native Turkish-folded single-query place search returning matching indices. */
+    external fun placesSearch(query: String, hasNear: Boolean, nearLat: Double, nearLon: Double, limit: Int): IntArray
+    /** Fast native viewport place filter for map icons returning ranked indices. */
+    external fun placesInView(south: Double, west: Double, north: Double, east: Double, topRank: Int, limit: Int): IntArray
 }

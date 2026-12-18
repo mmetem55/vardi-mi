@@ -34,6 +34,8 @@ private data class BenchResult(
     val inBoxHits: Int,
     val placeMs: Double,
     val placeHits: Int,
+    val geoJsonMs: Double,
+    val geoJsonKb: Int,
 )
 
 private data class MemSnap(
@@ -82,7 +84,11 @@ fun PerfScreen(onBack: () -> Unit) {
                 val places = PlaceIndex.search(ctx, "taksim", limit = 20)
                 val placeMs = (System.nanoTime() - t2) / 1e6
 
-                BenchResult(nearestMs, lastN.size, inBoxMs, lastB.size, placeMs, places.size)
+                val d = db
+                val t3 = System.nanoTime()
+                val gj = if (d != null) Native.stopsGeoJson(d.lat, d.lon, d.codes) else ""
+                val geoJsonMs = (System.nanoTime() - t3) / 1e6
+                BenchResult(nearestMs, lastN.size, inBoxMs, lastB.size, placeMs, places.size, geoJsonMs, gj.length / 1024)
             }
             bench = res
             mem = readMem()
@@ -125,6 +131,7 @@ fun PerfScreen(onBack: () -> Unit) {
                         PerfRow("Native.nearest (×100)", String.format("%.3f ms · %d", b.nearestMs, b.nearestHits))
                         PerfRow("Native.inBox (×20)", String.format("%.3f ms · %d", b.inBoxMs, b.inBoxHits))
                         PerfRow("PlaceIndex (\"taksim\")", String.format("%.2f ms · %d", b.placeMs, b.placeHits))
+                        PerfRow("Rust stopsGeoJson", String.format("%.1f ms · %d KB", b.geoJsonMs, b.geoJsonKb))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SmallButton(
@@ -142,7 +149,9 @@ fun PerfScreen(onBack: () -> Unit) {
                     Hint("• FxHashMap + RwLock (Rust geo & RAPTOR)")
                     Hint("• LTO fat + opt-level=3 + panic=abort + strip")
                     Hint("• WayGraph NodeHeap (zero-boxing A*)")
-                    Hint("• PlaceIndex ASCII fast-path folding")
+                    Hint("• PlaceIndex UTF-8 Rust arama & viewport filtresi")
+                    Hint("• Rust stopsGeoJson + decodeShape (LRU 48)")
+                    Hint("• DisposableEffect kamera dinleyici temizliği")
                 }
             }
         }

@@ -14,7 +14,9 @@ object Shapes {
     /** Everything a reader needs, published with one write so a reload can never mix old offsets with a new buffer. */
     private class Snap(val byCode: Map<String, Variant>, val byHat: Map<String, MutableList<Variant>>)
     @Volatile private var snap = Snap(emptyMap(), emptyMap())
-    private val cache = ConcurrentHashMap<String, Pair<DoubleArray, DoubleArray>>()
+    private val cache = object : LinkedHashMap<String, Pair<DoubleArray, DoubleArray>>(48, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<DoubleArray, DoubleArray>>?) = size > 48
+    }
     private val rx = Regex("^(.+)_([GD])_D(\\d+)$")
 
     fun init(ctx: Context, scope: CoroutineScope) { scope.launch(Dispatchers.IO) { load(ctx) } }
@@ -39,7 +41,7 @@ object Shapes {
                 }
                 p += dl
             }
-            snap = Snap(codeMap, hatMap); cache.clear()
+            snap = Snap(codeMap, hatMap); synchronized(cache) { cache.clear() }
             ready.value = true
         }
     }
@@ -53,15 +55,26 @@ object Shapes {
     fun pick(hat: String, dir: String, code: String? = null): Variant? =
         variant(code)?.takeIf { it.hat == hat && it.dir == dir } ?: variants(hat, dir).let { l -> l.firstOrNull { it.isMain } ?: l.maxByOrNull { it.length } }
 
-    /** Decoded (lat[], lon[]). */
-    fun points(v: Variant): Pair<DoubleArray, DoubleArray> = runCatching { cache.getOrPut(v.code) {
-        val b = v.buf; var p = v.off
-        val n = i32(b, p); p += 4
-        val la = DoubleArray(n); val lo = DoubleArray(n)
-        var a = 0L; var o = 0L
-        fun rd(): Long { var r = 0L; var s = 0; while (true) { val x = b[p++].toInt() and 0xFF; r = r or ((x and 0x7F).toLong() shl s); if (x < 0x80) break; s += 7 }; return (r ushr 1) xor -(r and 1) }
-        for (i in 0 until n) { a += rd(); o += rd(); la[i] = a / 1e6; lo[i] = o / 1e6 }
-        if (cache.size > 40) cache.clear()
-        la to lo
-    } }.getOrElse { DoubleArray(0) to DoubleArray(0) }
+    /** Decoded (lat[], lon[]) via Rust core with bounded LRU cache. */
+    fun points(v: Variant): Pair<DoubleArray, DoubleArray> = runCatching {
+        synchronized(cache) { cache[v.code]?.let { return@runCatching it } }
+        val inter = runCatching { com.mmetem55.vardimi.Native.decodeShape(v.buf, v.off, v.len) }.getOrNull()
+        val decoded: Pair<DoubleArray, DoubleArray> = if (inter != null) {
+            val n = inter.size / 2
+            val la = DoubleArray(n)
+            val lo = DoubleArray(n)
+            for (i in 0 until n) { la[i] = inter[i * 2]; lo[i] = inter[i * 2 + 1] }
+            la to lo
+        } else {
+            val b = v.buf; var p = v.off
+            val n = i32(b, p); p += 4
+            val la = DoubleArray(n); val lo = DoubleArray(n)
+            var a = 0L; var o = 0L
+            fun rd(): Long { var r = 0L; var s = 0; while (true) { val x = b[p++].toInt() and 0xFF; r = r or ((x and 0x7F).toLong() shl s); if (x < 0x80) break; s += 7 }; return (r ushr 1) xor -(r and 1) }
+            for (i in 0 until n) { a += rd(); o += rd(); la[i] = a / 1e6; lo[i] = o / 1e6 }
+            la to lo
+        }
+        synchronized(cache) { cache[v.code] = decoded }
+        decoded
+    }.getOrElse { DoubleArray(0) to DoubleArray(0) }
 }

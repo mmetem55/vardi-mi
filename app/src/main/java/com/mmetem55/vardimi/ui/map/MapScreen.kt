@@ -177,8 +177,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             m.cameraPosition = CameraPosition.Builder().target(LatLng(41.0136, 28.9550)).zoom(11.5).build()
             m.addOnCameraIdleListener { camTick++; bearingNow = m.cameraPosition.bearing.toFloat(); syncStopScreen(m) }
             m.addOnCameraMoveListener { syncStopScreen(m) }
-            mapView.addOnCameraIsChangingListener { syncStopScreen(m) }
-            mapView.addOnCameraDidChangeListener { syncStopScreen(m) }
+            // Managed in DisposableEffect below to prevent listener leaks
             // a pan hands the map back to the user (like Google Maps); a manual rotation leaves compass mode
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener { override fun onMoveBegin(d: org.maplibre.android.gestures.MoveGestureDetector) { msRef.track = 0 }; override fun onMove(d: org.maplibre.android.gestures.MoveGestureDetector) {}; override fun onMoveEnd(d: org.maplibre.android.gestures.MoveGestureDetector) {} })
             m.addOnRotateListener(object : MapLibreMap.OnRotateListener { override fun onRotateBegin(d: org.maplibre.android.gestures.RotateGestureDetector) { if (msRef.track == 2) msRef.track = 1 }; override fun onRotate(d: org.maplibre.android.gestures.RotateGestureDetector) {}; override fun onRotateEnd(d: org.maplibre.android.gestures.RotateGestureDetector) {} })
@@ -234,6 +233,20 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         }
     }
 
+    DisposableEffect(mapView, map) {
+        val m = map ?: return@DisposableEffect onDispose { }
+        val changing = org.maplibre.android.maps.MapView.OnCameraIsChangingListener { syncStopScreen(m) }
+        val changed = org.maplibre.android.maps.MapView.OnCameraDidChangeListener { syncStopScreen(m) }
+        mapView.addOnCameraIsChangingListener(changing)
+        mapView.addOnCameraDidChangeListener(changed)
+        onDispose {
+            mapView.removeOnCameraIsChangingListener(changing)
+            mapView.removeOnCameraDidChangeListener(changed)
+        }
+    }
+
+    LaunchedEffect(ms.focusLine) { prevPos.clear() }
+
     LaunchedEffect(map, dark) {
         val m = map ?: return@LaunchedEffect
         style = null
@@ -241,8 +254,18 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     }
 
     // all stops: JSON is built off the main thread, once per database load
-    val stopsJson by produceState<String?>(null, db) { value = db?.let { d -> withContext(Dispatchers.Default) { StringBuilder().also { sb -> for (i in 0 until d.size) { if (i > 0) sb.append(','); sb.append(MapKit.pt(d.lat[i], d.lon[i], "\"c\":${d.codes[i]}")) } }.toString() } } }
-    LaunchedEffect(style, stopsJson) { stopsJson?.let { style?.src("stops")?.setGeoJson(MapKit.fc(it)) } }
+    val stopsGeo by produceState<String?>(null, db) {
+        value = db?.let { d ->
+            withContext(Dispatchers.Default) {
+                runCatching { com.mmetem55.vardimi.Native.stopsGeoJson(d.lat, d.lon, d.codes) }.getOrElse {
+                    MapKit.fc(StringBuilder(d.size * 80).also { sb ->
+                        for (i in 0 until d.size) { if (i > 0) sb.append(','); sb.append(MapKit.pt(d.lat[i], d.lon[i], "\"c\":${d.codes[i]}")) }
+                    }.toString())
+                }
+            }
+        }
+    }
+    LaunchedEffect(style, stopsGeo) { stopsGeo?.let { style?.src("stops")?.setGeoJson(it) } }
     // fallback marker for a one-off fix (no live tracking): static point with its accuracy unknown
     LaunchedEffect(style, ms.user) { if (ms.fix == null) style?.src("user")?.setGeoJson(ms.user?.let { MapKit.userPoint(it.latitude, it.longitude, 20f, Float.NaN) } ?: MapKit.fc("")) }
 
@@ -324,14 +347,29 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val focus = ms.focusLine != null; val st = style ?: return@LaunchedEffect
         val road = ms.focusLine?.let { Shapes.pick(it, ms.focusDir, ms.focusVariant) }?.let { Shapes.points(it) }
         val vs = road?.let { (la, lo) -> Variants.headed(ms.vehicles, la, lo) } ?: ms.vehicles
-        fun json(pos: (Vehicle) -> Pair<Double, Double>) = MapKit.fc(vs.joinToString(",") { v -> val p = pos(v); MapKit.vehicleFeature(v, p.first, p.second, focus, v.door == ms.selected?.door) })
-        if (!focus || vs.size > 80) { st.src("veh")?.setGeoJson(json { it.lat to it.lon }); vs.forEach { prevPos[it.door] = it.lat to it.lon }; return@LaunchedEffect }
+        val sb = StringBuilder(vs.size * 140 + 48)
+        val selDoor = ms.selected?.door
+        fun buildJson(e: Double, from: Map<String, Pair<Double, Double>>?): String {
+            sb.setLength(0)
+            sb.append("{\"type\":\"FeatureCollection\",\"features\":[")
+            for (i in vs.indices) {
+                if (i > 0) sb.append(',')
+                val v = vs[i]
+                val f = from?.get(v.door)
+                val la = if (f != null) f.first + (v.lat - f.first) * e else v.lat
+                val lo = if (f != null) f.second + (v.lon - f.second) * e else v.lon
+                sb.append(MapKit.vehicleFeature(v, la, lo, focus, v.door == selDoor))
+            }
+            sb.append("]}")
+            return sb.toString()
+        }
+        if (!focus || vs.size > 80) { st.src("veh")?.setGeoJson(buildJson(1.0, null)); vs.forEach { prevPos[it.door] = it.lat to it.lon }; return@LaunchedEffect }
         val from = vs.associate { it.door to (prevPos[it.door] ?: (it.lat to it.lon)) }
         val t0 = System.currentTimeMillis(); val dur = 2200L
         while (true) {
             val t = ((System.currentTimeMillis() - t0).toDouble() / dur).coerceAtMost(1.0); val e = t * t * (3 - 2 * t) // smoothstep
-            st.src("veh")?.setGeoJson(json { v -> val f = from[v.door]!!; (f.first + (v.lat - f.first) * e) to (f.second + (v.lon - f.second) * e) })
-            if (t >= 1.0) break; delay(50)
+            st.src("veh")?.setGeoJson(buildJson(e, from))
+            if (t >= 1.0) break; delay(66)
         }
         vs.forEach { prevPos[it.door] = it.lat to it.lon }
     }

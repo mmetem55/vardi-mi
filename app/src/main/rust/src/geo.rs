@@ -399,3 +399,24 @@ pub fn locate_on_route(rlat: &[f64], rlon: &[f64], blat: f64, blon: f64, hint: i
     let (bj, bt) = project_along(&rlat[..n], &rlon[..n], blat, blon, hint, 5, 4);
     (bj as f64) + bt
 }
+
+
+/// Builds the full MapLibre GeoJSON FeatureCollection for all stops in one pre-allocated Rust buffer.
+pub fn stops_geojson(lat: &[f64], lon: &[f64], codes: &[i32]) -> String {
+    use std::fmt::Write;
+    let n = lat.len().min(lon.len()).min(codes.len());
+    let mut s = String::with_capacity(n * 84 + 48);
+    s.push_str(r#"{"type":"FeatureCollection","features":["#);
+    for i in 0..n {
+        if i > 0 {
+            s.push(',');
+        }
+        let _ = write!(
+            s,
+            r#"{{"type":"Feature","geometry":{{"type":"Point","coordinates":[{:.6},{:.6}]}},"properties":{{"c":{}}}}}"#,
+            lon[i], lat[i], codes[i]
+        );
+    }
+    s.push_str("]}");
+    s
+}

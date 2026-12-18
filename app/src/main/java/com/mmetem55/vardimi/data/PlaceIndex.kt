@@ -45,8 +45,30 @@ object PlaceIndex {
             val lengths = bytes(n)
             val start = IntArray(n + 1)
             for (i in 0 until n) start[i + 1] = start[i] + (lengths[i].toInt() and 0xFF)
-            val text = String(bytes(r.readInt()), Charsets.UTF_8).toCharArray()
+            val rawNames = bytes(r.readInt())
+            val utf8Off = IntArray(n + 1)
+            var bp = 0
+            val text = String(rawNames, Charsets.UTF_8).toCharArray()
             require(text.size == start[n])
+            // Compute exact UTF-8 byte offsets per entry for compact Rust storage
+            for (i in 0 until n) {
+                utf8Off[i] = bp
+                var cc = start[i]
+                val ce = start[i + 1]
+                while (cc < ce) {
+                    val ch = text[cc++].code
+                    bp += when {
+                        ch < 0x80 -> 1
+                        ch < 0x800 -> 2
+                        ch in 0xD800..0xDBFF -> { if (cc < ce) cc++; 4 }
+                        else -> 3
+                    }
+                }
+            }
+            utf8Off[n] = bp
+            if (bp == rawNames.size) {
+                runCatching { com.mmetem55.vardimi.Native.placesInit(lat, lon, type, utf8Off, rawNames) }
+            }
             Data(text, start, lat, lon, type, area, areas, ctx.resources.getStringArray(R.array.place_types))
         }.also { Log.i("VardiPlaces", "${it.size} places in ${System.currentTimeMillis() - t} ms") }
     }.onFailure { Log.w("VardiPlaces", it) }.getOrNull().also { data = it }
@@ -116,6 +138,12 @@ object PlaceIndex {
         val d = load(ctx) ?: return emptyList()
         val q = Places.fold(query.trim()); val words = q.split(' ').filter { it.isNotEmpty() }
         if (q.length < 2) return emptyList()
+        if (words.size == 1) {
+            val fast = runCatching {
+                com.mmetem55.vardimi.Native.placesSearch(q, near != null, near?.first ?: 0.0, near?.second ?: 0.0, limit)
+            }.getOrNull()
+            if (fast != null && fast.isNotEmpty()) return fast.map { d.place(it) }
+        }
         val groups = Array(4) { ArrayList<Int>() }
         for (i in 0 until d.size) {
             val at = d.find(i, q)
@@ -160,6 +188,10 @@ object PlaceIndex {
     fun inView(ctx: Context, south: Double, west: Double, north: Double, east: Double, zoom: Double, limit: Int = 350): List<Places.Place> {
         val d = load(ctx) ?: return emptyList()
         val top = when { zoom < 13.8 -> return emptyList(); zoom < 15 -> 4; zoom < 16 -> 9; zoom < 17 -> 13; else -> 17 }
+        val fast = runCatching {
+            com.mmetem55.vardimi.Native.placesInView(south, west, north, east, top, limit)
+        }.getOrNull()
+        if (fast != null) return fast.map { d.place(it) }
         val s = (south * 1e5).toInt(); val n = (north * 1e5).toInt(); val w = (west * 1e5).toInt(); val e = (east * 1e5).toInt()
         val ranked = Array(top + 1) { ArrayList<Int>() }
         for (i in 0 until d.size) {
