@@ -721,7 +721,9 @@ private fun StopCalloutBubble(
                 .height(9.dp),
         ) {
             val half = 8.dp.toPx()
-            val px = pointerOffset.coerceIn(half + 4.dp.toPx(), size.width - half - 4.dp.toPx())
+            val edge = half + 4.dp.toPx()
+            if (size.width <= edge * 2f) return@Canvas
+            val px = pointerOffset.coerceIn(edge, (size.width - edge).coerceAtLeast(edge))
             val path = androidx.compose.ui.graphics.Path().apply {
                 moveTo(px - half, 0f)
                 lineTo(px + half, 0f)
