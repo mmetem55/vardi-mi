@@ -1,5 +1,17 @@
-/// Decodes a zigzag-varint delta-encoded polyline segment from `shapes.bin`
-/// into an interleaved `[lat0, lon0, lat1, lon1, ...]` Vec<f64>.
+use std::sync::{OnceLock, RwLock};
+
+fn store() -> &'static RwLock<Vec<u8>> {
+    static STORE: OnceLock<RwLock<Vec<u8>>> = OnceLock::new();
+    STORE.get_or_init(|| RwLock::new(Vec::new()))
+}
+
+/// Stores shapes.bin once in native Rust memory so route decoding never copies 6 MB over JNI.
+pub fn init(buf: Vec<u8>) {
+    let mut st = store().write().unwrap_or_else(|e| e.into_inner());
+    *st = buf;
+}
+
+/// Decodes a shapes.bin zigzag-varint segment at [off..off+len] into interleaved [lat0, lon0, ...].
 pub fn decode_shape(buf: &[u8], off: i32, len: i32) -> Option<Vec<f64>> {
     if off < 0 || len < 4 {
         return None;
@@ -9,48 +21,58 @@ pub fn decode_shape(buf: &[u8], off: i32, len: i32) -> Option<Vec<f64>> {
     if end > buf.len() {
         return None;
     }
-    let slice = &buf[start..end];
-    let n = u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]) as usize;
-    if n == 0 {
-        return Some(Vec::new());
-    }
-    // Sanity bound against corrupt headers (a single route never has > 500k points)
-    if n > 500_000 {
+    let data = &buf[start..end];
+    let n = i32::from_le_bytes([data[0], data[1], data[2], data[3]]);
+    if n <= 0 || n > 500_000 {
         return None;
     }
-
-    let mut out = Vec::with_capacity(n * 2);
+    let n_u = n as usize;
+    let mut out = Vec::with_capacity(n_u * 2);
     let mut p = 4usize;
-    let mut a: i64 = 0;
-    let mut o: i64 = 0;
+    let mut la = 0i64;
+    let mut lo = 0i64;
 
-    #[inline]
-    fn read_varint(data: &[u8], pos: &mut usize) -> Option<i64> {
-        let mut r: u64 = 0;
-        let mut s: u32 = 0;
+    for _ in 0..n_u {
+        let mut r = 0u64;
+        let mut s = 0u32;
         loop {
-            let x = *data.get(*pos)?;
-            *pos += 1;
+            if p >= data.len() || s >= 64 {
+                return None;
+            }
+            let x = data[p];
+            p += 1;
             r |= ((x & 0x7F) as u64) << s;
             if x < 0x80 {
                 break;
             }
             s += 7;
-            if s >= 64 {
+        }
+        la += ((r >> 1) as i64) ^ (-((r & 1) as i64));
+
+        r = 0;
+        s = 0;
+        loop {
+            if p >= data.len() || s >= 64 {
                 return None;
             }
+            let x = data[p];
+            p += 1;
+            r |= ((x & 0x7F) as u64) << s;
+            if x < 0x80 {
+                break;
+            }
+            s += 7;
         }
-        let val = (r >> 1) as i64 ^ -((r & 1) as i64);
-        Some(val)
-    }
+        lo += ((r >> 1) as i64) ^ (-((r & 1) as i64));
 
-    for _ in 0..n {
-        let da = read_varint(slice, &mut p)?;
-        let do_ = read_varint(slice, &mut p)?;
-        a = a.wrapping_add(da);
-        o = o.wrapping_add(do_);
-        out.push(a as f64 / 1e6);
-        out.push(o as f64 / 1e6);
+        out.push(la as f64 / 1e6);
+        out.push(lo as f64 / 1e6);
     }
     Some(out)
+}
+
+/// Zero-copy decode directly from the resident native shapes.bin buffer.
+pub fn decode_at(off: i32, len: i32) -> Option<Vec<f64>> {
+    let st = store().read().unwrap_or_else(|e| e.into_inner());
+    decode_shape(&st, off, len)
 }

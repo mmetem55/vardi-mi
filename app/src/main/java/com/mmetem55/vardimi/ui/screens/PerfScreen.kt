@@ -93,7 +93,7 @@ fun PerfScreen(onBack: () -> Unit) {
 
                 val d = db
                 val t3 = System.nanoTime()
-                val gj = if (d != null) Native.stopsGeoJson(d.lat, d.lon, d.codes) else ""
+                val geoJsonKb = if (d != null) Native.stopsGeoJson(d.lat, d.lon, d.codes).length / 1024 else 0
                 val geoJsonMs = (System.nanoTime() - t3) / 1e6
 
                 val (trafficMs, trafficKb) = if (Traffic.hasData() && Traffic.ready) {
@@ -125,7 +125,7 @@ fun PerfScreen(onBack: () -> Unit) {
                     nearestMs, lastN.size,
                     inBoxMs, lastB.size,
                     placeMs, places.size,
-                    geoJsonMs, gj.length / 1024,
+                    geoJsonMs, geoJsonKb,
                     trafficMs, trafficKb,
                     wayRouteMs, wr?.size ?: 0,
                     liveParseMs,
@@ -196,7 +196,9 @@ fun PerfScreen(onBack: () -> Unit) {
                     Hint("• Rust trafficGeoJson (JVM kopyasız + O(N) seçim)")
                     Hint("• PlaceIndex ön-katlanmış ASCII bayt arama")
                     Hint("• Rust parseVehicles + SOAP çıkarıcı (eski iz temizliği)")
-                    Hint("• Rust stopsGeoJson + decodeShape (LRU 48)")
+                    Hint("• Rust resident shapes.bin (6.1 MB JVM'den kaldırıldı)")
+                    Hint("• PlaceIndex UTF-8 ByteArray (~%50 daha az heap)")
+                    Hint("• Rust stopsGeoJson + decodeShapeAt (LRU 48)")
                     Hint("• DisposableEffect kamera dinleyici temizliği")
                 }
             }

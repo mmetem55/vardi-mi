@@ -415,3 +415,25 @@ pub extern "system" fn Java_com_mmetem55_vardimi_Native_parseVehicles(
         Err(_) => std::ptr::null_mut(),
     }
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_shapesInit(
+    env: JNIEnv,
+    _this: JObject,
+    buf: JByteArray,
+) {
+    shapes::init(read_bytes(&env, &buf));
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_decodeShapeAt(
+    env: JNIEnv,
+    _this: JObject,
+    off: jint,
+    len: jint,
+) -> jdoubleArray {
+    match shapes::decode_at(off, len) {
+        Some(coords) => make_double_array(&env, &coords),
+        None => std::ptr::null_mut(),
+    }
+}

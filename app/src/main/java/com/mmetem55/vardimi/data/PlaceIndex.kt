@@ -21,10 +21,10 @@ object PlaceIndex {
     /** Types worth pointing out around the user. */
     private val AROUND = setOf(2, 3, 4, 5, 6, 7, 8, 12, 13, 14)
 
-    /** All names lie in one character array; a String is made only for a place that is actually shown. */
-    private class Data(val text: CharArray, val start: IntArray, val lat: IntArray, val lon: IntArray, val type: ByteArray, val area: ShortArray, val areas: Array<String>, val types: Array<String>) {
+    /** All names lie in one compact UTF-8 byte array (~50% smaller than UTF-16 CharArray); a String is made only for displayed items. */
+    private class Data(val rawUtf8: ByteArray, val utf8Off: IntArray, val lat: IntArray, val lon: IntArray, val type: ByteArray, val area: ShortArray, val areas: Array<String>, val types: Array<String>) {
         val size get() = lat.size
-        fun name(i: Int) = String(text, start[i], start[i + 1] - start[i])
+        fun name(i: Int) = String(rawUtf8, utf8Off[i], utf8Off[i + 1] - utf8Off[i], Charsets.UTF_8)
     }
 
     @Volatile private var data: Data? = null
@@ -43,33 +43,31 @@ object PlaceIndex {
             val type = bytes(n)
             val area = ShortArray(n).also { java.nio.ByteBuffer.wrap(bytes(n * 2)).asShortBuffer().get(it) }
             val lengths = bytes(n)
-            val start = IntArray(n + 1)
-            for (i in 0 until n) start[i + 1] = start[i] + (lengths[i].toInt() and 0xFF)
             val rawNames = bytes(r.readInt())
             val utf8Off = IntArray(n + 1)
             var bp = 0
-            val text = String(rawNames, Charsets.UTF_8).toCharArray()
-            require(text.size == start[n])
-            // Compute exact UTF-8 byte offsets per entry for compact Rust storage
+            val rawLen = rawNames.size
+            // Compute exact UTF-8 byte offsets directly from bytes (zero temporary String / CharArray spike!)
             for (i in 0 until n) {
                 utf8Off[i] = bp
-                var cc = start[i]
-                val ce = start[i + 1]
-                while (cc < ce) {
-                    val ch = text[cc++].code
+                val charCount = lengths[i].toInt() and 0xFF
+                var c = 0
+                while (c < charCount && bp < rawLen) {
+                    val b0 = rawNames[bp].toInt() and 0xFF
                     bp += when {
-                        ch < 0x80 -> 1
-                        ch < 0x800 -> 2
-                        ch in 0xD800..0xDBFF -> { if (cc < ce) cc++; 4 }
-                        else -> 3
+                        b0 < 0x80 -> 1
+                        b0 < 0xE0 -> 2
+                        b0 < 0xF0 -> 3
+                        else -> { c++; 4 } // 4-byte UTF-8 = UTF-16 surrogate pair (2 chars)
                     }
+                    c++
                 }
             }
             utf8Off[n] = bp
-            if (bp == rawNames.size) {
+            if (bp == rawLen) {
                 runCatching { com.mmetem55.vardimi.Native.placesInit(lat, lon, type, utf8Off, rawNames) }
             }
-            Data(text, start, lat, lon, type, area, areas, ctx.resources.getStringArray(R.array.place_types))
+            Data(rawNames, utf8Off, lat, lon, type, area, areas, ctx.resources.getStringArray(R.array.place_types))
         }.also { Log.i("VardiPlaces", "${it.size} places in ${System.currentTimeMillis() - t} ms") }
     }.onFailure { Log.w("VardiPlaces", it) }.getOrNull().also { data = it }
 
@@ -103,7 +101,7 @@ object PlaceIndex {
         return -1
     }
 
-    private fun Data.find(i: Int, q: String) = find(text, start[i], start[i + 1], q)
+    private fun Data.find(i: Int, q: String): Int { val s = name(i); return find(s.toCharArray(), 0, s.length, q) }
 
     private fun holds(s: String, q: String): Boolean {
         val qLen = q.length
@@ -142,7 +140,7 @@ object PlaceIndex {
             val fast = runCatching {
                 com.mmetem55.vardimi.Native.placesSearch(q, near != null, near?.first ?: 0.0, near?.second ?: 0.0, limit)
             }.getOrNull()
-            if (fast != null && fast.isNotEmpty()) return fast.map { d.place(it) }
+            if (fast != null) return fast.map { d.place(it) }
         }
         val groups = Array(4) { ArrayList<Int>() }
         for (i in 0 until d.size) {

@@ -35,4 +35,8 @@ object Native {
     external fun extractSoapResult(xml: String, method: String): String
     /** Parses live İETT vehicle JSON, tracks speed/heading with stale eviction, and returns compact \x1e/\x1f records. */
     external fun parseVehicles(json: String, hatFilter: String, nowMs: Long): String
+    /** Stores shapes.bin once in native Rust memory so route decoding never copies 6 MB over JNI. */
+    external fun shapesInit(buf: ByteArray)
+    /** Zero-copy decode directly from the resident native shapes.bin buffer. */
+    external fun decodeShapeAt(off: Int, len: Int): DoubleArray?
 }

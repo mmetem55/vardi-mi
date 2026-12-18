@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Real road geometry of every İETT route variant. */
 object Shapes {
-    class Variant(val code: String, val hat: String, val dir: String, val no: Int, val name: String, val length: Int, internal val off: Int, internal val len: Int, internal val buf: ByteArray) {
+    class Variant(val code: String, val hat: String, val dir: String, val no: Int, val name: String, val length: Int, internal val off: Int, internal val len: Int) {
         val isMain get() = no == 0
     }
     val ready = MutableStateFlow(false)
@@ -26,6 +26,8 @@ object Shapes {
         runCatching {
             val f = java.io.File(ctx.filesDir, "shapes.bin")
             val b = if (f.exists()) f.readBytes() else ctx.assets.open("shapes.bin").use { it.readBytes() }
+            // Keep shapes.bin strictly in native Rust memory; local JVM ByteArray is GC'd after load.
+            com.mmetem55.vardimi.Native.shapesInit(b)
             val codeMap = HashMap<String, Variant>(); val hatMap = HashMap<String, MutableList<Variant>>()
             var p = 8; val n = i32(b, 4)
             repeat(n) {
@@ -36,7 +38,7 @@ object Shapes {
                 val length = i32(b, p); val dl = i32(b, p + 4); p += 8
                 val m = rx.find(code)
                 if (m != null) {
-                    val v = Variant(code, m.groupValues[1], m.groupValues[2], m.groupValues[3].toInt(), name, length, p, dl, b)
+                    val v = Variant(code, m.groupValues[1], m.groupValues[2], m.groupValues[3].toInt(), name, length, p, dl)
                     codeMap[code] = v; hatMap.getOrPut(v.hat) { ArrayList() } += v
                 }
                 p += dl
@@ -58,22 +60,12 @@ object Shapes {
     /** Decoded (lat[], lon[]) via Rust core with bounded LRU cache. */
     fun points(v: Variant): Pair<DoubleArray, DoubleArray> = runCatching {
         synchronized(cache) { cache[v.code]?.let { return@runCatching it } }
-        val inter = runCatching { com.mmetem55.vardimi.Native.decodeShape(v.buf, v.off, v.len) }.getOrNull()
-        val decoded: Pair<DoubleArray, DoubleArray> = if (inter != null) {
-            val n = inter.size / 2
-            val la = DoubleArray(n)
-            val lo = DoubleArray(n)
-            for (i in 0 until n) { la[i] = inter[i * 2]; lo[i] = inter[i * 2 + 1] }
-            la to lo
-        } else {
-            val b = v.buf; var p = v.off
-            val n = i32(b, p); p += 4
-            val la = DoubleArray(n); val lo = DoubleArray(n)
-            var a = 0L; var o = 0L
-            fun rd(): Long { var r = 0L; var s = 0; while (true) { val x = b[p++].toInt() and 0xFF; r = r or ((x and 0x7F).toLong() shl s); if (x < 0x80) break; s += 7 }; return (r ushr 1) xor -(r and 1) }
-            for (i in 0 until n) { a += rd(); o += rd(); la[i] = a / 1e6; lo[i] = o / 1e6 }
-            la to lo
-        }
+        val inter = com.mmetem55.vardimi.Native.decodeShapeAt(v.off, v.len) ?: return@runCatching DoubleArray(0) to DoubleArray(0)
+        val n = inter.size / 2
+        val la = DoubleArray(n)
+        val lo = DoubleArray(n)
+        for (i in 0 until n) { la[i] = inter[i * 2]; lo[i] = inter[i * 2 + 1] }
+        val decoded = la to lo
         synchronized(cache) { cache[v.code] = decoded }
         decoded
     }.getOrElse { DoubleArray(0) to DoubleArray(0) }
