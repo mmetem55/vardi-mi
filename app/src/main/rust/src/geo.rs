@@ -420,3 +420,123 @@ pub fn stops_geojson(lat: &[f64], lon: &[f64], codes: &[i32]) -> String {
     s.push_str("]}");
     s
 }
+
+
+/// Builds the full MapLibre GeoJSON FeatureCollection for visible traffic segments in Rust
+/// without boxing segment indices on the JVM or duplicating vertex arrays in Kotlin heap.
+pub fn traffic_geojson(
+    s: f64,
+    w: f64,
+    n: f64,
+    e: f64,
+    zoom: f64,
+    cong: &[i8],
+    major: &[u8],
+) -> String {
+    use std::fmt::Write;
+    const COLORS: [&str; 6] = [
+        "#9E9E9E", "#2E9E5B", "#9CCC3C", "#FFB300", "#E53935", "#8E0000",
+    ];
+    let step_z: usize = if zoom < 10.5 {
+        6
+    } else if zoom < 12.0 {
+        3
+    } else if zoom < 13.5 {
+        2
+    } else {
+        1
+    };
+    let cap: usize = if zoom < 10.5 {
+        5_000
+    } else if zoom < 12.0 {
+        11_000
+    } else if zoom < 13.5 {
+        18_000
+    } else {
+        30_000
+    };
+
+    let g = state().read().unwrap_or_else(|err| err.into_inner());
+    let n_seg = g.seg_id.len().min(cong.len());
+    if n_seg == 0 || g.seg_off.len() <= n_seg {
+        return r#"{"type":"FeatureCollection","features":[]}"#.to_string();
+    }
+
+    let mut seen = vec![false; n_seg];
+    let mut found: Vec<(u8, usize)> = Vec::with_capacity(4096);
+
+    let mut cx = vcell(s);
+    let cx_end = vcell(n);
+    while cx <= cx_end {
+        let mut cy = vcell(w);
+        let cy_end = vcell(e);
+        while cy <= cy_end {
+            if let Some(bucket) = g.v_grid.get(&key(cx, cy)) {
+                for &v in bucket {
+                    let sg = g.v_seg[v as usize] as usize;
+                    if sg < n_seg && !seen[sg] {
+                        seen[sg] = true;
+                        let c = cong[sg];
+                        if c > 0 {
+                            let big = sg < major.len() && major[sg] != 0;
+                            let prio = (if big { 2u8 } else { 0u8 }) + (if c >= 3 { 1u8 } else { 0u8 });
+                            found.push((prio, sg));
+                        }
+                    }
+                }
+            }
+            cy += 1;
+        }
+        cx += 1;
+    }
+
+    if found.is_empty() {
+        return r#"{"type":"FeatureCollection","features":[]}"#.to_string();
+    }
+
+    let take = found.len().min(cap);
+    if found.len() > take {
+        found.select_nth_unstable_by(take - 1, |a, b| b.0.cmp(&a.0));
+        found.truncate(take);
+    }
+
+    let nv = g.v_lat.len().min(g.v_lon.len());
+    let mut out = String::with_capacity(take * 144 + 64);
+    out.push_str(r#"{"type":"FeatureCollection","features":["#);
+    let mut first = true;
+    for &(_, sg) in &found {
+        let a = g.seg_off[sg].max(0) as usize;
+        let b = (g.seg_off[sg + 1].max(0) as usize).min(nv);
+        if b <= a {
+            continue;
+        }
+        let c = (cong[sg] as i32).clamp(0, 5) as usize;
+        let big = if sg < major.len() && major[sg] != 0 { 1u8 } else { 0u8 };
+        let step = ((b - a) / 2).min(step_z).max(1);
+        if !first {
+            out.push(',');
+        }
+        first = false;
+        let _ = write!(
+            out,
+            r#"{{"type":"Feature","properties":{{"color":"{}","k":{}}},"geometry":{{"type":"LineString","coordinates":["#,
+            COLORS[c], big
+        );
+        let mut k = a;
+        let mut f = true;
+        while k < b {
+            if !f {
+                out.push(',');
+            }
+            f = false;
+            let _ = write!(out, "[{},{}]", g.v_lon[k], g.v_lat[k]);
+            k += step;
+        }
+        if (b - 1 - a) % step != 0 {
+            let _ = write!(out, ",[{},{}]", g.v_lon[b - 1], g.v_lat[b - 1]);
+        }
+        out.push_str("]}}");
+    }
+    out.push_str("]}");
+    out
+}

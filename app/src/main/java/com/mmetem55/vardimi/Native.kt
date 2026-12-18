@@ -27,4 +27,8 @@ object Native {
     external fun placesSearch(query: String, hasNear: Boolean, nearLat: Double, nearLon: Double, limit: Int): IntArray
     /** Fast native viewport place filter for map icons returning ranked indices. */
     external fun placesInView(south: Double, west: Double, north: Double, east: Double, topRank: Int, limit: Int): IntArray
+    /** Builds the viewport traffic GeoJSON directly inside Rust using native segment geometry (no JVM duplication). */
+    external fun trafficGeoJson(south: Double, west: Double, north: Double, east: Double, zoom: Double, cong: ByteArray, major: ByteArray): String
+    /** Decodes inflated ways.bin cell buffers, builds the local graph, and runs A* natively in Rust. */
+    external fun wayRoute(cellsData: ByteArray, cellLens: IntArray, layer: Int, fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): DoubleArray?
 }

@@ -3,6 +3,7 @@ mod hash;
 mod places;
 mod router;
 mod shapes;
+mod ways;
 
 use jni::objects::{JByteArray, JDoubleArray, JFloatArray, JIntArray, JObject, JString};
 use jni::sys::{jboolean, jdouble, jdoubleArray, jint, jintArray, jsize, jstring};
@@ -325,4 +326,46 @@ pub extern "system" fn Java_com_mmetem55_vardimi_Native_placesInView(
 ) -> jintArray {
     let out = places::in_view(south, west, north, east, top_rank, limit);
     make_int_array(&env, &out)
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_trafficGeoJson(
+    env: JNIEnv,
+    _this: JObject,
+    s: jdouble,
+    w: jdouble,
+    n: jdouble,
+    e: jdouble,
+    zoom: jdouble,
+    cong: JByteArray,
+    major: JByteArray,
+) -> jstring {
+    let cg_u8 = read_bytes(&env, &cong);
+    let cg_i8: Vec<i8> = cg_u8.into_iter().map(|b| b as i8).collect();
+    let mj = read_bytes(&env, &major);
+    let json = geo::traffic_geojson(s, w, n, e, zoom, &cg_i8, &mj);
+    match env.new_string(json) {
+        Ok(st) => st.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_wayRoute(
+    env: JNIEnv,
+    _this: JObject,
+    cells_data: JByteArray,
+    cell_lens: JIntArray,
+    layer: jint,
+    from_lat: jdouble,
+    from_lon: jdouble,
+    to_lat: jdouble,
+    to_lon: jdouble,
+) -> jdoubleArray {
+    let data = read_bytes(&env, &cells_data);
+    let lens = read_ints(&env, &cell_lens);
+    match ways::route(&data, &lens, layer, from_lat, from_lon, to_lat, to_lon) {
+        Some(coords) => make_double_array(&env, &coords),
+        None => std::ptr::null_mut(),
+    }
 }

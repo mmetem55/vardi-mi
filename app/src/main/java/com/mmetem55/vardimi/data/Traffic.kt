@@ -21,11 +21,10 @@ object Traffic {
     @Volatile var ready = false; private set
 
     private lateinit var file: File
-    private var ids = IntArray(0); private var offs = IntArray(1); private var vLat = FloatArray(0); private var vLon = FloatArray(0)
+    private var segCount = 0
     private var idToIdx = HashMap<Int, Int>()
-    private var segLen = FloatArray(0)
 
-    private var speeds: FloatArray? = null; private var cong: ByteArray? = null; private var major: BooleanArray? = null; private var speedAt = 0L
+    private var speeds: FloatArray? = null; private var cong: ByteArray? = null; private var major: ByteArray? = null; private var speedAt = 0L
     private var idxAt = 0L
 
     private lateinit var snap: File
@@ -36,10 +35,10 @@ object Traffic {
     fun stamp() = speedAt
 
     /** Last live speeds are kept on disk, so the overlay can appear instantly on the next launch while fresh data downloads. */
-    private fun saveSnapshot(sp: FloatArray, cg: ByteArray, mj: BooleanArray) {
+    private fun saveSnapshot(sp: FloatArray, cg: ByteArray, mj: ByteArray) {
         runCatching {
             DataOutputStream(BufferedOutputStream(FileOutputStream(snap))).use { o ->
-                o.writeInt(sp.size); sp.forEach { o.writeFloat(it) }; o.write(cg); o.write(ByteArray(mj.size) { if (mj[it]) 1 else 0 })
+                o.writeInt(sp.size); sp.forEach { o.writeFloat(it) }; o.write(cg); o.write(mj)
             }
         }
     }
@@ -47,9 +46,9 @@ object Traffic {
         runCatching {
             if (!snap.exists() || System.currentTimeMillis() - snap.lastModified() > 6 * 3600_000L) return
             DataInputStream(BufferedInputStream(FileInputStream(snap), 1 shl 16)).use { d ->
-                val n = d.readInt(); if (n != ids.size) return
+                val n = d.readInt(); if (n != segCount) return
                 val sp = FloatArray(n) { d.readFloat() }; val cg = ByteArray(n); d.readFully(cg); val mb = ByteArray(n); d.readFully(mb)
-                speeds = sp; cong = cg; major = BooleanArray(n) { mb[it].toInt() == 1 }; speedAt = snap.lastModified()
+                speeds = sp; cong = cg; major = mb; speedAt = snap.lastModified()
             }
         }
     }
@@ -131,26 +130,20 @@ object Traffic {
                 for (q in 0 until m) { la[k] = d.readFloat(); lo[k] = d.readFloat(); k++ }
             }
             off[n] = k
-            ids = id; offs = off; vLat = la.copyOf(k); vLon = lo.copyOf(k)
+            val trimLat = la.copyOf(k); val trimLon = lo.copyOf(k)
+            segCount = n
+            idToIdx = HashMap<Int, Int>(n * 2).also { m -> id.forEachIndexed { i, s -> m[s] = i } }
+            // Keep geometry strictly in Rust native memory; local arrays are GC'd after this call.
+            Native.initSegments(id, off, trimLat, trimLon)
         }
-        idToIdx = HashMap<Int, Int>(ids.size * 2).also { m -> ids.forEachIndexed { i, s -> m[s] = i } }
-        segLen = FloatArray(ids.size) { sIdx ->
-            var m = 0.0
-            for (v in offs[sIdx] + 1 until offs[sIdx + 1]) {
-                val x = Math.toRadians((vLon[v] - vLon[v - 1]).toDouble()) * Math.cos(Math.toRadians(vLat[v].toDouble())); val y = Math.toRadians((vLat[v] - vLat[v - 1]).toDouble())
-                m += Math.sqrt(x * x + y * y) * 6371000.0
-            }
-            m.toFloat()
-        }
-        Native.initSegments(ids, offs, vLat, vLon)
         loadSnapshot()
         ready = true; status.value = ""
-        android.util.Log.i("VardiTraffic", "segments loaded in ${(System.nanoTime() - t0) / 1_000_000} ms (${ids.size} segments)")
+        android.util.Log.i("VardiTraffic", "segments loaded in ${(System.nanoTime() - t0) / 1_000_000} ms ($segCount segments)")
         return true
     }
 
     /** Live speeds per segment index (km/h, -1 unknown); refreshed at most every 60 s. No documented limit, so we stay gentle. */
-    private val recent = object : LinkedHashMap<String, String>(8, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>) = size > 6 }
+    private val recent = object : LinkedHashMap<String, String>(4, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, String>) = size > 3 }
     private val speedLock = kotlinx.coroutines.sync.Mutex()
     suspend fun speeds(): FloatArray? = withContext(Dispatchers.IO) {
         if (!ready) return@withContext null
@@ -165,7 +158,7 @@ object Traffic {
 
     private fun fetchSpeeds(): FloatArray? {
         return try {
-            val sp = FloatArray(ids.size) { -1f }; val cg = ByteArray(ids.size); val mj = BooleanArray(ids.size)
+            val sp = FloatArray(segCount) { -1f }; val cg = ByteArray(segCount); val mj = ByteArray(segCount)
             val c = open("v4/SegmentData")
             try {
                 if (c.responseCode != 200) return speeds
@@ -180,7 +173,7 @@ object Traffic {
                             while (r.hasNext()) when (r.nextName()) { "S" -> s = r.nextInt(); "V" -> v = r.nextInt(); "C" -> cl = r.nextInt(); "T" -> t = r.nextString(); else -> r.skipValue() }
                             r.endObject()
                             val i = idToIdx[s] ?: continue
-                            if (v > 0) sp[i] = v.toFloat(); cg[i] = cl.toByte(); mj[i] = t != "BM" // FD/FE = fast roads, bridges, tunnels
+                            if (v > 0) sp[i] = v.toFloat(); cg[i] = cl.toByte(); mj[i] = if (t != "BM") 1 else 0 // FD/FE = fast roads, bridges, tunnels
                         }
                         r.endArray()
                     }
@@ -205,41 +198,26 @@ object Traffic {
         } catch (_: Exception) {}
     }
 
-    private val COLORS = arrayOf("#9E9E9E", "#2E9E5B", "#9CCC3C", "#FFB300", "#E53935", "#8E0000") // 0 unknown, 1 free … 5 jammed
+    /** Uncached Rust traffic GeoJSON builder (used by PerfScreen benchmark). */
+    fun benchGeoJson(south: Double, west: Double, north: Double, east: Double, zoom: Double): String {
+        val cg = cong ?: return ""
+        val mj = major ?: ByteArray(0)
+        if (!ready) return ""
+        return Native.trafficGeoJson(south, west, north, east, zoom, cg, mj)
+    }
 
-    /** GeoJSON of every road that has data in the viewport, coloured by İBB's congestion class (green → red). */
+    /** GeoJSON of every road that has data in the viewport, built natively in Rust (zero JVM boxing/duplication). */
     suspend fun geoJson(south: Double, west: Double, north: Double, east: Double, zoom: Double): String = withContext(Dispatchers.Default) {
         val cg = cong
         if (!ready || cg == null) return@withContext "{\"type\":\"FeatureCollection\",\"features\":[]}"
         val tg = System.nanoTime()
         val mk = "$speedAt|${Math.round(south * 200)}|${Math.round(west * 200)}|${Math.round(north * 200)}|${Math.round(east * 200)}|${Math.round(zoom * 2)}"
         if (mk == memoKey) return@withContext memoJson
-        synchronized(recent) { recent[mk] }?.let { return@withContext it } // panning back to an area built a moment ago costs nothing
-        // every road with data is drawn at every zoom; far zoom just keeps fewer vertices per road
-        val stepZ = when { zoom < 10.5 -> 6; zoom < 12 -> 3; zoom < 13.5 -> 2; else -> 1 }
-        val mj = major
-        // fewer features when zoomed out: the biggest roads come first, the rest would be sub-pixel anyway
-        val cap = when { zoom < 10.5 -> 5000; zoom < 12 -> 11000; zoom < 13.5 -> 18000; else -> 30000 }
-        // The whole city has far more segments than the old 30 000 cap
-        val idx = Native.segmentsInBox(south, west, north, east, 2_000_000).let { a ->
-            val boxed = a.toTypedArray()
-            boxed.sortByDescending { (if (mj?.get(it) == true) 2 else 0) + (if (cg[it] >= 3) 1 else 0) }
-            boxed.toIntArray()
+        synchronized(recent) { recent[mk] }?.let { return@withContext it }
+        val mj = major ?: ByteArray(0)
+        Native.trafficGeoJson(south, west, north, east, zoom, cg, mj).also {
+            memoKey = mk; memoJson = it; synchronized(recent) { recent[mk] = it }
+            android.util.Log.i("VardiTraffic", "geoJson (Rust) built ${(System.nanoTime() - tg) / 1_000_000} ms, ${it.length / 1024} KB")
         }
-        val sb = StringBuilder("{\"type\":\"FeatureCollection\",\"features\":[")
-        var first = true; var n = 0
-        for (s in idx) {
-            val c = cg[s].toInt(); val big = mj?.get(s) == true
-            if (c <= 0) continue
-            if (++n > cap) break
-            val a = offs[s]; val b = offs[s + 1]; val step = maxOf(1, minOf(stepZ, (b - a) / 2))
-            if (!first) sb.append(','); first = false
-            sb.append("{\"type\":\"Feature\",\"properties\":{\"color\":\"").append(COLORS[c.coerceIn(0, 5)]).append("\",\"k\":").append(if (big) 1 else 0).append("},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[")
-            var k = a; var f = true
-            while (k < b) { if (!f) sb.append(','); f = false; sb.append('[').append(vLon[k]).append(',').append(vLat[k]).append(']'); k += step }
-            if ((b - 1 - a) % step != 0) sb.append(",[").append(vLon[b - 1]).append(',').append(vLat[b - 1]).append(']')
-            sb.append("]}}")
-        }
-        sb.append("]}").toString().also { memoKey = mk; memoJson = it; synchronized(recent) { recent[mk] = it }; android.util.Log.i("VardiTraffic", "geoJson built ${(System.nanoTime() - tg) / 1_000_000} ms, ${it.length / 1024} KB, $n features") }
     }
 }

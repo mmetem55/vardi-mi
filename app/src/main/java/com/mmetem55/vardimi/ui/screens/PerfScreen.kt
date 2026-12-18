@@ -18,6 +18,8 @@ import com.mmetem55.vardimi.Native
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.PlaceIndex
 import com.mmetem55.vardimi.data.Repo
+import com.mmetem55.vardimi.data.Traffic
+import com.mmetem55.vardimi.data.WayGraph
 import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.ScreenHeader
@@ -36,6 +38,10 @@ private data class BenchResult(
     val placeHits: Int,
     val geoJsonMs: Double,
     val geoJsonKb: Int,
+    val trafficMs: Double?,
+    val trafficKb: Int,
+    val wayRouteMs: Double,
+    val wayRoutePts: Int,
 )
 
 private data class MemSnap(
@@ -88,7 +94,27 @@ fun PerfScreen(onBack: () -> Unit) {
                 val t3 = System.nanoTime()
                 val gj = if (d != null) Native.stopsGeoJson(d.lat, d.lon, d.codes) else ""
                 val geoJsonMs = (System.nanoTime() - t3) / 1e6
-                BenchResult(nearestMs, lastN.size, inBoxMs, lastB.size, placeMs, places.size, geoJsonMs, gj.length / 1024)
+
+                val (trafficMs, trafficKb) = if (Traffic.hasData() && Traffic.ready) {
+                    val t4 = System.nanoTime()
+                    val tgj = Traffic.benchGeoJson(40.98, 28.92, 41.05, 29.04, 12.5)
+                    ((System.nanoTime() - t4) / 1e6) to (tgj.length / 1024)
+                } else {
+                    null to 0
+                }
+
+                val t5 = System.nanoTime()
+                val wr = WayGraph.route(ctx, WayGraph.ROADS, 41.0369 to 28.9851, 41.0256 to 28.9744)
+                val wayRouteMs = (System.nanoTime() - t5) / 1e6
+
+                BenchResult(
+                    nearestMs, lastN.size,
+                    inBoxMs, lastB.size,
+                    placeMs, places.size,
+                    geoJsonMs, gj.length / 1024,
+                    trafficMs, trafficKb,
+                    wayRouteMs, wr?.size ?: 0,
+                )
             }
             bench = res
             mem = readMem()
@@ -132,6 +158,8 @@ fun PerfScreen(onBack: () -> Unit) {
                         PerfRow("Native.inBox (×20)", String.format("%.3f ms · %d", b.inBoxMs, b.inBoxHits))
                         PerfRow("PlaceIndex (\"taksim\")", String.format("%.2f ms · %d", b.placeMs, b.placeHits))
                         PerfRow("Rust stopsGeoJson", String.format("%.1f ms · %d KB", b.geoJsonMs, b.geoJsonKb))
+                        PerfRow("Rust trafficGeoJson", b.trafficMs?.let { String.format("%.1f ms · %d KB", it, b.trafficKb) } ?: "Veri yok")
+                        PerfRow("Rust wayRoute (A*)", String.format("%.2f ms · %d nokta", b.wayRouteMs, b.wayRoutePts))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SmallButton(
@@ -148,7 +176,8 @@ fun PerfScreen(onBack: () -> Unit) {
                 SectionCard(stringResource(R.string.perf_opt_title)) {
                     Hint("• FxHashMap + RwLock (Rust geo & RAPTOR)")
                     Hint("• LTO fat + opt-level=3 + panic=abort + strip")
-                    Hint("• WayGraph NodeHeap (zero-boxing A*)")
+                    Hint("• Rust wayRoute (yerel zigzag çözücü + A*)")
+                    Hint("• Rust trafficGeoJson (JVM kopyasız + O(N) seçim)")
                     Hint("• PlaceIndex UTF-8 Rust arama & viewport filtresi")
                     Hint("• Rust stopsGeoJson + decodeShape (LRU 48)")
                     Hint("• DisposableEffect kamera dinleyici temizliği")
