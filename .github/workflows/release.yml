@@ -126,6 +126,12 @@ jobs:
             build --release
           ls -lh ../jniLibs/*/libvardi.so
 
+      - name: Regenerate lightweight prebuilt data (legal pages & site data)
+        run: |
+          set -euo pipefail
+          python3 tools/build_legal_pages.py
+          python3 tools/build_site_data.py
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 

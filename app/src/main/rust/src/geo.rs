@@ -190,7 +190,7 @@ pub fn nearest(lat: f64, lon: f64, k: i32) -> Vec<i32> {
     let mut cand: Vec<(f64, i32)> = Vec::new();
     let cx = cell_of(lat);
     let cy = cell_of(lon);
-    for r in 0..=40 {
+    for r in 0i32..=40 {
         for dx in -r..=r {
             for dy in -r..=r {
                 if dx.abs().max(dy.abs()) != r {
