@@ -155,16 +155,16 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     var bearingNow by remember { mutableFloatStateOf(0f) }
     var stopScreenX by remember { mutableFloatStateOf(Float.NaN) }
     var stopScreenY by remember { mutableFloatStateOf(Float.NaN) }
+    val onStop by rememberUpdatedState(onOpenStop)
+    val dbRef by rememberUpdatedState(db)
+    var shownLat by remember { mutableDoubleStateOf(Double.NaN) }; var shownLon by remember { mutableDoubleStateOf(Double.NaN) }; var shownBear by remember { mutableFloatStateOf(Float.NaN) }
+    val msRef by rememberUpdatedState(ms)
     fun syncStopScreen(m: MapLibreMap?) {
         val s = msRef.stopSelected
         if (m == null || s == null) { stopScreenX = Float.NaN; stopScreenY = Float.NaN; return }
         val pt = m.projection.toScreenLocation(LatLng(s.lat, s.lon))
         stopScreenX = pt.x; stopScreenY = pt.y
     }
-    val onStop by rememberUpdatedState(onOpenStop)
-    val dbRef by rememberUpdatedState(db)
-    var shownLat by remember { mutableDoubleStateOf(Double.NaN) }; var shownLon by remember { mutableDoubleStateOf(Double.NaN) }; var shownBear by remember { mutableFloatStateOf(Float.NaN) }
-    val msRef by rememberUpdatedState(ms)
 
     LaunchedEffect(mapView) {
         mapView.getMapAsync { m ->
