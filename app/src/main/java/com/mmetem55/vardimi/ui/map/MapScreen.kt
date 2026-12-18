@@ -153,6 +153,14 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     var style by remember { mutableStateOf<Style?>(null) }
     var camTick by remember { mutableIntStateOf(0) }
     var bearingNow by remember { mutableFloatStateOf(0f) }
+    var stopScreenX by remember { mutableFloatStateOf(Float.NaN) }
+    var stopScreenY by remember { mutableFloatStateOf(Float.NaN) }
+    fun syncStopScreen(m: MapLibreMap?) {
+        val s = msRef.stopSelected
+        if (m == null || s == null) { stopScreenX = Float.NaN; stopScreenY = Float.NaN; return }
+        val pt = m.projection.toScreenLocation(LatLng(s.lat, s.lon))
+        stopScreenX = pt.x; stopScreenY = pt.y
+    }
     val onStop by rememberUpdatedState(onOpenStop)
     val dbRef by rememberUpdatedState(db)
     var shownLat by remember { mutableDoubleStateOf(Double.NaN) }; var shownLon by remember { mutableDoubleStateOf(Double.NaN) }; var shownBear by remember { mutableFloatStateOf(Float.NaN) }
@@ -167,8 +175,10 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             m.uiSettings.isRotateGesturesEnabled = true; m.uiSettings.isTiltGesturesEnabled = false
             m.uiSettings.isCompassEnabled = false; m.uiSettings.isLogoEnabled = false; m.uiSettings.isAttributionEnabled = false
             m.cameraPosition = CameraPosition.Builder().target(LatLng(41.0136, 28.9550)).zoom(11.5).build()
-            m.addOnCameraIdleListener { camTick++; bearingNow = m.cameraPosition.bearing.toFloat() }
-            m.addOnCameraMoveListener { if (msRef.stopSelected != null) camTick++ }
+            m.addOnCameraIdleListener { camTick++; bearingNow = m.cameraPosition.bearing.toFloat(); syncStopScreen(m) }
+            m.addOnCameraMoveListener { syncStopScreen(m) }
+            mapView.addOnCameraIsChangingListener { syncStopScreen(m) }
+            mapView.addOnCameraDidChangeListener { syncStopScreen(m) }
             // a pan hands the map back to the user (like Google Maps); a manual rotation leaves compass mode
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener { override fun onMoveBegin(d: org.maplibre.android.gestures.MoveGestureDetector) { msRef.track = 0 }; override fun onMove(d: org.maplibre.android.gestures.MoveGestureDetector) {}; override fun onMoveEnd(d: org.maplibre.android.gestures.MoveGestureDetector) {} })
             m.addOnRotateListener(object : MapLibreMap.OnRotateListener { override fun onRotateBegin(d: org.maplibre.android.gestures.RotateGestureDetector) { if (msRef.track == 2) msRef.track = 1 }; override fun onRotate(d: org.maplibre.android.gestures.RotateGestureDetector) {}; override fun onRotateEnd(d: org.maplibre.android.gestures.RotateGestureDetector) {} })
@@ -207,7 +217,10 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                         else -> ""
                     }
                     msRef.selected = null; msRef.place = null; msRef.poiSelected = null
-                    msRef.stopSelected = StopBubble(s, name, sub, lat, lon)
+                    val sb = StopBubble(s, name, sub, lat, lon)
+                    msRef.stopSelected = sb
+                    val pt = m.projection.toScreenLocation(LatLng(lat, lon))
+                    stopScreenX = pt.x; stopScreenY = pt.y
                     camTick++
                     return@addOnMapClickListener true
                 }
@@ -482,12 +495,12 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         ms.stopSelected?.let { lastStop = it }
         if (lastStop != null && activeMap != null && !ms.searching) {
             val s = lastStop!!
-            val pt = remember(s, camTick, activeMap) { activeMap.projection.toScreenLocation(LatLng(s.lat, s.lon)) }
+            LaunchedEffect(s, activeMap) { syncStopScreen(activeMap) }
             StopCalloutBubble(
                 stop = s,
-                visible = ms.stopSelected != null,
-                anchorX = pt.x,
-                anchorY = pt.y,
+                visible = ms.stopSelected != null && !stopScreenX.isNaN() && !stopScreenY.isNaN(),
+                anchorX = stopScreenX,
+                anchorY = stopScreenY,
                 onDetails = { ms.stopSelected = null; onStop(s.code) },
                 onDirections = {
                     ms.stopSelected = null
@@ -653,8 +666,11 @@ private fun StopCalloutBubble(
     val arrowH = with(density) { 8.dp.toPx() }
     val gapPx = with(density) { 10.dp.toPx() }
 
+    val onScreen = !anchorX.isNaN() && !anchorY.isNaN() &&
+        anchorX >= -12f && anchorX <= screenW + 12f &&
+        anchorY >= 64f && anchorY <= screenH - 12f
     val animProgress by animateFloatAsState(
-        targetValue = if (visible && measured) 1f else 0f,
+        targetValue = if (visible && measured && onScreen) 1f else 0f,
         animationSpec = tween(durationMillis = if (visible) 180 else 120, easing = FastOutSlowInEasing),
         label = "stopBubble",
     )
