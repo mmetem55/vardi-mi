@@ -1,0 +1,634 @@
+use std::f64::consts::PI;
+use std::sync::{OnceLock, RwLock};
+
+use crate::hash::{fx_map, FxHashMap};
+
+const INF: f32 = 1e9;
+const K: usize = 6;
+const WALK_MPM: f32 = 62.0;
+const XFER_MAX_M: f32 = 350.0;
+const XFER_PENALTY: f32 = 0.7;
+const ACCESS_R: f32 = 1000.0;
+const CELL_LAT: f64 = 0.0035;
+const CELL_LON: f64 = 0.0047;
+
+struct Net {
+    n: usize,
+    lat: Vec<f64>,
+    lon: Vec<f64>,
+    np: usize,
+    po: Vec<i32>,
+    ps: Vec<i32>,
+    pm: Vec<i32>,
+    pl: Vec<i32>,
+    pt: Vec<f32>,
+    pw: Vec<f32>,
+    so: Vec<i32>,
+    sp: Vec<i32>,
+    si: Vec<i32>,
+    cells: FxHashMap<i64, (usize, usize)>,
+    cell_stops: Vec<i32>,
+    cos_lat: f64,
+    max_line: usize,
+}
+
+impl Net {
+    fn empty() -> Self {
+        Self {
+            n: 0,
+            lat: Vec::new(),
+            lon: Vec::new(),
+            np: 0,
+            po: Vec::new(),
+            ps: Vec::new(),
+            pm: Vec::new(),
+            pl: Vec::new(),
+            pt: Vec::new(),
+            pw: Vec::new(),
+            so: Vec::new(),
+            sp: Vec::new(),
+            si: Vec::new(),
+            cells: fx_map(),
+            cell_stops: Vec::new(),
+            cos_lat: 0.75,
+            max_line: 0,
+        }
+    }
+
+    #[inline]
+    fn dist(&self, a_lat: f64, a_lon: f64, b_lat: f64, b_lon: f64) -> f32 {
+        let x = (b_lon - a_lon) * self.cos_lat * 111_320.0;
+        let y = (b_lat - a_lat) * 110_574.0;
+        (x * x + y * y).sqrt() as f32
+    }
+
+    #[inline]
+    fn around<F: FnMut(usize)>(&self, la: f64, lo: f64, radius: f32, mut f: F) {
+        let rx = ((radius as f64) / (CELL_LAT * 110_574.0)).ceil() as i32;
+        let ry = ((radius as f64) / (CELL_LON * self.cos_lat * 111_320.0)).ceil() as i32;
+        let bx = cx(la);
+        let by = cy(lo);
+        for x in (bx - rx)..=(bx + rx) {
+            for y in (by - ry)..=(by + ry) {
+                if let Some(&(start, end)) = self.cells.get(&key(x, y)) {
+                    for i in start..end {
+                        f(self.cell_stops[i] as usize);
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn net_lock() -> &'static RwLock<Net> {
+    static NET: OnceLock<RwLock<Net>> = OnceLock::new();
+    NET.get_or_init(|| RwLock::new(Net::empty()))
+}
+
+#[inline]
+fn key(ix: i32, iy: i32) -> i64 {
+    (((ix + 100_000) as i64) << 32) | ((iy + 100_000) as u32 as i64)
+}
+
+#[inline]
+fn cx(la: f64) -> i32 {
+    (la / CELL_LAT).floor() as i32
+}
+
+#[inline]
+fn cy(lo: f64) -> i32 {
+    (lo / CELL_LON).floor() as i32
+}
+
+#[derive(Clone, Copy, Default)]
+struct Pred {
+    kind: i8,
+    r: i8,
+    a: i32,
+    b: i32,
+    c: i32,
+}
+
+#[derive(Clone, Copy)]
+struct Leg {
+    kind: i32,
+    a: i32,
+    b: i32,
+    c: i32,
+    mins: f32,
+    wait: f32,
+}
+
+#[derive(Clone)]
+struct Journey {
+    total: f32,
+    legs: Vec<Leg>,
+    sig: Vec<i32>,
+}
+
+#[derive(Clone, Copy)]
+struct Access {
+    stop: usize,
+    mins: f32,
+}
+
+fn access_stops(g: &Net, la: f64, lo: f64) -> Vec<Access> {
+    let mut c: Vec<(f32, usize)> = Vec::new();
+    for r in [ACCESS_R, 2.0 * ACCESS_R] {
+        c.clear();
+        g.around(la, lo, r, |s| {
+            let d = g.dist(la, lo, g.lat[s], g.lon[s]);
+            if d <= r {
+                c.push((d, s));
+            }
+        });
+        if c.len() >= 3 {
+            break;
+        }
+    }
+    c.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    if c.len() > 80 {
+        c.truncate(80);
+    }
+    c.into_iter()
+        .map(|(d, stop)| Access {
+            stop,
+            mins: d / WALK_MPM,
+        })
+        .collect()
+}
+
+fn run_raptor(
+    g: &Net,
+    from: &[Access],
+    dest_walk: &[f32],
+    banned: &[bool],
+    banned_mode: &[bool],
+) -> Vec<Journey> {
+    let n = g.n;
+    let mut tau = vec![vec![INF; n]; K + 1];
+    let mut pred = vec![vec![Pred::default(); n]; K + 1];
+    let mut best = vec![INF; n];
+    let mut marked: Vec<usize> = Vec::with_capacity(512);
+    let mut is_marked = vec![false; n];
+    let mut bound = INF;
+
+    for a in from {
+        tau[0][a.stop] = a.mins;
+        best[a.stop] = a.mins;
+        pred[0][a.stop] = Pred {
+            kind: 1,
+            r: 0,
+            a: 0,
+            b: 0,
+            c: 0,
+        };
+        marked.push(a.stop);
+        if dest_walk[a.stop] < INF {
+            bound = bound.min(a.mins + dest_walk[a.stop]);
+        }
+    }
+
+    let mut qmap = vec![usize::MAX; g.np];
+    let mut qlist: Vec<usize> = Vec::with_capacity(512);
+    let mut ridden: Vec<usize> = Vec::with_capacity(512);
+    let mut out: Vec<Journey> = Vec::new();
+    let mut best_total = INF;
+
+    for k in 1..=K {
+        if marked.is_empty() {
+            break;
+        }
+        tau[k] = tau[k - 1].clone();
+        pred[k] = pred[k - 1].clone();
+        qlist.clear();
+
+        for &s in &marked {
+            let e_start = g.so[s] as usize;
+            let e_end = g.so[s + 1] as usize;
+            for e in e_start..e_end {
+                let p = g.sp[e] as usize;
+                let line = g.pl[p] as usize;
+                let mode = g.pm[p] as usize;
+                if (line < banned.len() && banned[line])
+                    || (mode < banned_mode.len() && banned_mode[mode])
+                {
+                    continue;
+                }
+                let idx = g.si[e] as usize;
+                let pat_len = (g.po[p + 1] - g.po[p]) as usize;
+                if idx + 1 >= pat_len {
+                    continue;
+                }
+                if qmap[p] == usize::MAX {
+                    qlist.push(p);
+                }
+                if idx < qmap[p] {
+                    qmap[p] = idx;
+                }
+            }
+            is_marked[s] = false;
+        }
+        marked.clear();
+        ridden.clear();
+
+        for &p in &qlist {
+            let base = g.po[p] as usize;
+            let len = (g.po[p + 1] - g.po[p]) as usize;
+            let start_j = qmap[p];
+            qmap[p] = usize::MAX;
+            let mut bp: Option<usize> = None;
+            let mut bt = INF;
+            let wait_p = g.pw[p];
+
+            for j in start_j..len {
+                let s = g.ps[base + j] as usize;
+                if let Some(board_pos) = bp {
+                    let arr = bt + (g.pt[base + j] - g.pt[base + board_pos]);
+                    if arr < best[s] && arr < bound {
+                        tau[k][s] = arr;
+                        best[s] = arr;
+                        pred[k][s] = Pred {
+                            kind: 2,
+                            r: k as i8,
+                            a: p as i32,
+                            b: board_pos as i32,
+                            c: j as i32,
+                        };
+                        if !is_marked[s] {
+                            is_marked[s] = true;
+                            marked.push(s);
+                            ridden.push(s);
+                        }
+                        if dest_walk[s] < INF {
+                            bound = bound.min(arr + dest_walk[s]);
+                        }
+                    }
+                }
+                let prev = tau[k - 1][s];
+                if prev < INF {
+                    let cand = prev + wait_p;
+                    if bp.is_none() || cand < bt {
+                        bp = Some(j);
+                        bt = cand;
+                    }
+                }
+            }
+        }
+
+        for &s in &ridden {
+            if pred[k][s].kind != 2 {
+                continue;
+            }
+            let base_t = tau[k][s];
+            let s_lat = g.lat[s];
+            let s_lon = g.lon[s];
+            g.around(s_lat, s_lon, XFER_MAX_M, |t| {
+                if t == s {
+                    return;
+                }
+                let d = g.dist(s_lat, s_lon, g.lat[t], g.lon[t]);
+                if d > XFER_MAX_M {
+                    return;
+                }
+                let cand = base_t + d / WALK_MPM + XFER_PENALTY;
+                if cand < best[t] && cand < bound {
+                    tau[k][t] = cand;
+                    best[t] = cand;
+                    pred[k][t] = Pred {
+                        kind: 3,
+                        r: k as i8,
+                        a: s as i32,
+                        b: 0,
+                        c: 0,
+                    };
+                    if !is_marked[t] {
+                        is_marked[t] = true;
+                        marked.push(t);
+                    }
+                    if dest_walk[t] < INF {
+                        bound = bound.min(cand + dest_walk[t]);
+                    }
+                }
+            });
+        }
+
+        let mut bs: Option<usize> = None;
+        let mut b_tot = INF;
+        for s in 0..n {
+            if dest_walk[s] < INF && tau[k][s] < INF {
+                let t = tau[k][s] + dest_walk[s];
+                if t < b_tot {
+                    b_tot = t;
+                    bs = Some(s);
+                }
+            }
+        }
+        let Some(best_stop) = bs else {
+            continue;
+        };
+        if b_tot > best_total - 0.9 {
+            continue;
+        }
+        best_total = b_tot;
+
+        let mut rev: Vec<Leg> = Vec::with_capacity(12);
+        if dest_walk[best_stop] > 0.0 {
+            rev.push(Leg {
+                kind: 0,
+                a: best_stop as i32,
+                b: -2,
+                c: (dest_walk[best_stop] * WALK_MPM) as i32,
+                mins: dest_walk[best_stop],
+                wait: 0.0,
+            });
+        }
+        let mut cur = best_stop;
+        let mut r = k;
+        let mut ok = false;
+        for _ in 0..40 {
+            let pr = pred[r][cur];
+            match pr.kind {
+                1 => {
+                    rev.push(Leg {
+                        kind: 0,
+                        a: -1,
+                        b: cur as i32,
+                        c: (tau[0][cur] * WALK_MPM) as i32,
+                        mins: tau[0][cur],
+                        wait: 0.0,
+                    });
+                    ok = true;
+                    break;
+                }
+                2 => {
+                    let p_idx = pr.a as usize;
+                    let base = g.po[p_idx] as usize;
+                    let bp = pr.b as usize;
+                    let ap = pr.c as usize;
+                    rev.push(Leg {
+                        kind: 1,
+                        a: pr.a,
+                        b: pr.b,
+                        c: pr.c,
+                        mins: g.pt[base + ap] - g.pt[base + bp],
+                        wait: g.pw[p_idx],
+                    });
+                    cur = g.ps[base + bp] as usize;
+                    r = (pr.r - 1) as usize;
+                }
+                3 => {
+                    let from_s = pr.a as usize;
+                    let d = g.dist(g.lat[from_s], g.lon[from_s], g.lat[cur], g.lon[cur]);
+                    rev.push(Leg {
+                        kind: 0,
+                        a: pr.a,
+                        b: cur as i32,
+                        c: d as i32,
+                        mins: d / WALK_MPM + XFER_PENALTY,
+                        wait: 0.0,
+                    });
+                    cur = from_s;
+                    r = pr.r as usize;
+                }
+                _ => break,
+            }
+        }
+        if !ok || rev.is_empty() {
+            continue;
+        }
+        rev.reverse();
+        let sig: Vec<i32> = rev
+            .iter()
+            .filter(|l| l.kind == 1)
+            .map(|l| g.pl[l.a as usize])
+            .collect();
+        out.push(Journey {
+            total: b_tot,
+            legs: rev,
+            sig,
+        });
+    }
+    out
+}
+
+pub fn build(
+    lat: Vec<f64>,
+    lon: Vec<f64>,
+    po: Vec<i32>,
+    ps: Vec<i32>,
+    pt: Vec<f32>,
+    pw: Vec<f32>,
+    pm: Vec<i32>,
+    pl: Vec<i32>,
+) {
+    let n = lat.len().min(lon.len());
+    let np = pm.len();
+    let tot = if po.len() > np {
+        po[np].max(0) as usize
+    } else {
+        0
+    };
+    let max_line = pl.iter().copied().max().unwrap_or(0).max(0) as usize;
+    let cos_lat = if n > 0 {
+        let sum: f64 = lat.iter().take(n).sum();
+        (sum / (n as f64) * PI / 180.0).cos()
+    } else {
+        0.75
+    };
+
+    let mut so = vec![0i32; n + 2];
+    for p in 0..np {
+        let start = po[p].max(0) as usize;
+        let end = (po[p + 1].max(0) as usize).min(ps.len());
+        for j in start..end {
+            let st = ps[j];
+            if st >= 0 && (st as usize) < n {
+                so[(st as usize) + 1] += 1;
+            }
+        }
+    }
+    for i in 0..n {
+        so[i + 1] += so[i];
+    }
+    let mut sp = vec![0i32; tot];
+    let mut si = vec![0i32; tot];
+    let mut fill: Vec<usize> = so.iter().take(n).map(|&v| v as usize).collect();
+    for p in 0..np {
+        let start = po[p].max(0) as usize;
+        let end = (po[p + 1].max(0) as usize).min(ps.len());
+        for j in start..end {
+            let st = ps[j];
+            if st >= 0 && (st as usize) < n {
+                let pos = fill[st as usize];
+                if pos < tot {
+                    sp[pos] = p as i32;
+                    si[pos] = (j - start) as i32;
+                    fill[st as usize] = pos + 1;
+                }
+            }
+        }
+    }
+
+    let mut order: Vec<(i64, i32)> = (0..n)
+        .map(|i| (key(cx(lat[i]), cy(lon[i])), i as i32))
+        .collect();
+    order.sort_unstable_by_key(|p| p.0);
+    let mut cell_stops = Vec::with_capacity(n);
+    let mut cells = fx_map();
+    let mut i = 0;
+    while i < n {
+        let k = order[i].0;
+        let start = i;
+        while i < n && order[i].0 == k {
+            cell_stops.push(order[i].1);
+            i += 1;
+        }
+        cells.insert(k, (start, i));
+    }
+
+    let mut g = net_lock().write().unwrap_or_else(|e| e.into_inner());
+    *g = Net {
+        n,
+        lat,
+        lon,
+        np,
+        po,
+        ps,
+        pm,
+        pl,
+        pt,
+        pw,
+        so,
+        sp,
+        si,
+        cells,
+        cell_stops,
+        cos_lat,
+        max_line,
+    };
+}
+
+pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Vec<i32> {
+    let mut res = vec![0i32];
+    if max_alt <= 0 {
+        return res;
+    }
+    let g = net_lock().read().unwrap_or_else(|e| e.into_inner());
+    if g.n == 0 || g.np == 0 {
+        return res;
+    }
+
+    let from = access_stops(&g, o_lat, o_lon);
+    let to = access_stops(&g, d_lat, d_lon);
+    let mut dest_walk = vec![INF; g.n];
+    for a in &to {
+        dest_walk[a.stop] = a.mins;
+    }
+
+    let mut banned = vec![false; g.max_line + 1];
+    let no_mode = [false; 8];
+    let mut all: Vec<Journey> = Vec::new();
+
+    let add_journeys = |all: &mut Vec<Journey>, js: Vec<Journey>| {
+        for j in js {
+            if let Some(existing) = all.iter_mut().find(|e| e.sig == j.sig) {
+                if j.total < existing.total {
+                    *existing = j;
+                }
+            } else {
+                all.push(j);
+            }
+        }
+    };
+
+    if !from.is_empty() && !to.is_empty() {
+        add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
+    }
+
+    if !all.is_empty() {
+        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
+        let best = all[0].clone();
+        let mut lines: Vec<usize> = Vec::new();
+        let mut modes: Vec<usize> = Vec::new();
+        for l in &best.legs {
+            if l.kind == 1 {
+                let ln = g.pl[l.a as usize] as usize;
+                let md = g.pm[l.a as usize] as usize;
+                if !lines.contains(&ln) {
+                    lines.push(ln);
+                }
+                if !modes.contains(&md) {
+                    modes.push(md);
+                }
+            }
+        }
+        for m in modes {
+            if m < 8 {
+                let mut bm = [false; 8];
+                bm[m] = true;
+                add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &bm));
+            }
+        }
+        lines.truncate(3);
+        for l in lines {
+            if l < banned.len() {
+                banned.fill(false);
+                banned[l] = true;
+                add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
+            }
+        }
+        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
+        if all.len() > 1 && !all[1].sig.is_empty() && !best.sig.is_empty() {
+            banned.fill(false);
+            let l0 = best.sig[0] as usize;
+            let l1 = all[1].sig[0] as usize;
+            if l0 < banned.len() {
+                banned[l0] = true;
+            }
+            if l1 < banned.len() {
+                banned[l1] = true;
+            }
+            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
+        }
+    }
+
+    let direct = g.dist(o_lat, o_lon, d_lat, d_lon);
+    if direct <= 2500.0 {
+        let mins = direct / WALK_MPM;
+        all.push(Journey {
+            total: mins,
+            legs: vec![Leg {
+                kind: 0,
+                a: -1,
+                b: -2,
+                c: direct as i32,
+                mins,
+                wait: 0.0,
+            }],
+            sig: Vec::new(),
+        });
+    }
+
+    all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
+    let limit = all.first().map(|j| j.total * 1.6 + 12.0).unwrap_or(0.0);
+    let mut cnt = 0i32;
+    for j in &all {
+        if cnt >= max_alt || j.total > limit {
+            break;
+        }
+        res.push((j.total * 10.0).round() as i32);
+        res.push(j.legs.len() as i32);
+        for l in &j.legs {
+            res.push(l.kind);
+            res.push(l.a);
+            res.push(l.b);
+            res.push(l.c);
+            res.push((l.mins * 10.0).round() as i32);
+            res.push((l.wait * 10.0).round() as i32);
+        }
+        cnt += 1;
+    }
+    res[0] = cnt;
+    res
+}

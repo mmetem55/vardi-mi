@@ -54,26 +54,48 @@ object PlaceIndex {
     /** Reads the index in the background so the first search does not wait for it. */
     suspend fun warm(ctx: Context) { withContext(Dispatchers.IO) { load(ctx) } }
 
-    private fun fold(c: Char): Char = when (c) {
-        'İ', 'I', 'ı' -> 'i'; 'Ş', 'ş' -> 's'; 'Ğ', 'ğ' -> 'g'; 'Ü', 'ü' -> 'u'; 'Ö', 'ö' -> 'o'; 'Ç', 'ç' -> 'c'
+    private fun fold(c: Char): Char = when {
+        c in 'a'..'z' || c in '0'..'9' -> c
+        c == 'I' || c == 'İ' || c == 'ı' -> 'i'
+        c in 'A'..'Z' -> (c.code + 32).toChar()
+        c == 'Ş' || c == 'ş' -> 's'
+        c == 'Ğ' || c == 'ğ' -> 'g'
+        c == 'Ü' || c == 'ü' -> 'u'
+        c == 'Ö' || c == 'ö' -> 'o'
+        c == 'Ç' || c == 'ç' -> 'c'
         else -> c.lowercaseChar()
     }
 
     /** Position of [q] (already folded) in the characters [from] until [to] of [s], or -1. */
     private fun find(s: CharArray, from: Int, to: Int, q: String): Int {
+        val qLen = q.length
+        if (qLen == 0) return 0
         val first = q[0]
-        for (i in from..to - q.length) {
+        val end = to - qLen
+        for (i in from..end) {
             if (fold(s[i]) != first) continue
             var k = 1
-            while (k < q.length && fold(s[i + k]) == q[k]) k++
-            if (k == q.length) return i - from
+            while (k < qLen && fold(s[i + k]) == q[k]) k++
+            if (k == qLen) return i - from
         }
         return -1
     }
 
     private fun Data.find(i: Int, q: String) = find(text, start[i], start[i + 1], q)
 
-    private fun holds(s: String, q: String) = find(s.toCharArray(), 0, s.length, q) >= 0
+    private fun holds(s: String, q: String): Boolean {
+        val qLen = q.length
+        if (qLen == 0) return true
+        val first = q[0]
+        val end = s.length - qLen
+        for (i in 0..end) {
+            if (fold(s[i]) != first) continue
+            var k = 1
+            while (k < qLen && fold(s[i + k]) == q[k]) k++
+            if (k == qLen) return true
+        }
+        return false
+    }
 
     private fun Data.place(i: Int) = Places.Place(name(i), lat[i] / 1e5, lon[i] / 1e5, "${types[type[i].toInt()]} · ${areas[area[i].toInt()]}", "osm:${type[i]}")
 

@@ -16,11 +16,10 @@ android {
         applicationId = "com.mmetem55.vardimi"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.2.9"
-        externalNativeBuild { cmake { abiFilters("arm64-v8a", "armeabi-v7a", "x86_64") } }
+        versionCode = 13
+        versionName = "0.3.0"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
-    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     splits { abi { isEnable = true; reset(); include("arm64-v8a", "armeabi-v7a", "x86_64"); isUniversalApk = true } }
 
     signingConfigs {

@@ -454,4 +454,6 @@
     <string name="tab_places">Yerler</string>
     <string name="layer_places">Haritada yerler</string>
     <string name="layer_places_sub">Mağaza, okul, sağlık, gezilecek yer vb. yakınlaştırınca görünür</string>
+    <string name="stop_directions">Yol Tarifi Al</string>
+    <string name="stop_direction_to">%1$s Yönü</string>
 </resources>

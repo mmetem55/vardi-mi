@@ -1,7 +1,6 @@
 package com.mmetem55.vardimi.data
 
 import android.content.Context
-import java.util.PriorityQueue
 import java.util.zip.Inflater
 import kotlin.math.cos
 import kotlin.math.sqrt
@@ -101,26 +100,30 @@ object WayGraph {
 
         val size = g.lat.size
         val cost = DoubleArray(size) { Double.MAX_VALUE }; val back = IntArray(size) { -1 }; val seed = arrayOfNulls<Snap>(size)
-        val queue = PriorityQueue<Pair<Double, Int>> { a, b -> a.first.compareTo(b.first) }
+        val heap = NodeHeap(maxOf(64, size))
         fun la(i: Int) = g.lat[i] / 1e5
         fun lo(i: Int) = g.lon[i] / 1e5
         fun left(i: Int) = metres(la(i), lo(i), to.first, to.second)
         // leaving the network costs three times its length, so a closer way in is preferred
-        for (sn in starts) for (v in intArrayOf(sn.a, sn.b)) {
-            val c = sn.off * 3 + metres(sn.lat, sn.lon, la(v), lo(v))
-            if (c < cost[v]) { cost[v] = c; seed[v] = sn; queue.add((c + left(v)) to v) }
+        for (sn in starts) {
+            val ends2 = intArrayOf(sn.a, sn.b)
+            for (v in ends2) {
+                val c = sn.off * 3 + metres(sn.lat, sn.lon, la(v), lo(v))
+                if (c < cost[v]) { cost[v] = c; seed[v] = sn; heap.push(c + left(v), v) }
+            }
         }
         val exits = HashMap<Int, Snap>()
         for (sn in ends) for (v in intArrayOf(sn.a, sn.b)) if (exits[v].let { it == null || it.off > sn.off }) exits[v] = sn
         var best = -1; var bestCost = Double.MAX_VALUE
-        while (queue.isNotEmpty()) {
-            val (estimate, v) = queue.poll()!!
+        while (heap.isNotEmpty()) {
+            val estimate = heap.peekKey()
+            val v = heap.popNode()
             if (estimate >= bestCost + 1) break
             if (estimate > cost[v] + left(v) + 0.01) continue // an older, longer entry
             exits[v]?.let { sn -> val total = cost[v] + metres(la(v), lo(v), sn.lat, sn.lon) + sn.off * 3; if (total < bestCost) { bestCost = total; best = v } }
             for (u in g.of(v)) {
                 val c = cost[v] + metres(la(v), lo(v), la(u), lo(u))
-                if (c < cost[u]) { cost[u] = c; back[u] = v; seed[u] = null; queue.add((c + left(u)) to u) }
+                if (c < cost[u]) { cost[u] = c; back[u] = v; seed[u] = null; heap.push(c + left(u), u) }
             }
         }
         if (best < 0) return null
@@ -134,5 +137,56 @@ object WayGraph {
         path.reverse()
         val length = path.zipWithNext { a, b -> metres(a.first, a.second, b.first, b.second) }.sum()
         return path.takeIf { length < direct * 4 + 600 }
+    }
+}
+
+
+/** Primitive binary min-heap for A* to avoid Pair<Double, Int> boxing and GC pressure. */
+private class NodeHeap(initialCap: Int) {
+    private var keys = DoubleArray(initialCap)
+    private var nodes = IntArray(initialCap)
+    private var len = 0
+
+    fun isNotEmpty(): Boolean = len > 0
+    fun peekKey(): Double = keys[0]
+
+    fun push(key: Double, node: Int) {
+        if (len == keys.size) {
+            keys = keys.copyOf(len * 2)
+            nodes = nodes.copyOf(len * 2)
+        }
+        var i = len++
+        while (i > 0) {
+            val p = (i - 1) ushr 1
+            if (keys[p] <= key) break
+            keys[i] = keys[p]
+            nodes[i] = nodes[p]
+            i = p
+        }
+        keys[i] = key
+        nodes[i] = node
+    }
+
+    fun popNode(): Int {
+        val out = nodes[0]
+        val last = --len
+        if (last > 0) {
+            val k = keys[last]
+            val n = nodes[last]
+            var i = 0
+            val half = last ushr 1
+            while (i < half) {
+                var c = (i shl 1) + 1
+                val r = c + 1
+                if (r < last && keys[r] < keys[c]) c = r
+                if (k <= keys[c]) break
+                keys[i] = keys[c]
+                nodes[i] = nodes[c]
+                i = c
+            }
+            keys[i] = k
+            nodes[i] = n
+        }
+        return out
     }
 }

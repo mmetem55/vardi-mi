@@ -454,4 +454,6 @@
     <string name="tab_places">Places</string>
     <string name="layer_places">Places on the map</string>
     <string name="layer_places_sub">Shops, schools, health, sights and more appear when zoomed in</string>
+    <string name="stop_directions">Directions</string>
+    <string name="stop_direction_to">Toward %1$s</string>
 </resources>

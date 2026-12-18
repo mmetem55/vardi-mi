@@ -1,6 +1,8 @@
 package com.mmetem55.vardimi.ui.map
 
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.background
+import androidx.compose.ui.layout.onGloballyPositioned
 import android.Manifest
 import android.content.Context
 import android.graphics.RectF
@@ -63,6 +65,9 @@ class Poi(val id: String, val lat: Double, val lon: Double, val title: String, v
 /** [line] = optional polyline in [lineColor]; [focus] = id of the place to centre on. */
 class PoiSet(val title: String, val points: List<Poi>, val line: List<Pair<Double, Double>>? = null, val lineColor: Int? = null, val focus: String? = null, val parts: List<com.mmetem55.vardimi.data.RouteGeometry.Part>? = null)
 
+/** Compact stop callout shown anchored above a tapped stop marker on the map. */
+data class StopBubble(val code: Int, val name: String, val sub: String, val lat: Double, val lon: Double)
+
 class MapState {
     var focusLine by mutableStateOf<String?>(null)
     var focusDir by mutableStateOf("G")
@@ -72,6 +77,7 @@ class MapState {
     var live by mutableStateOf(LiveResult(emptyList(), -1, false))
     var route by mutableStateOf<Route?>(null)
     var selected by mutableStateOf<Vehicle?>(null)
+    var stopSelected by mutableStateOf<StopBubble?>(null)
     var only by mutableStateOf<String?>(null) // door of the single bus to follow
     var center by mutableStateOf<LatLng?>(null) // one-shot camera request
     var user by mutableStateOf<LatLng?>(null)
@@ -107,10 +113,10 @@ class MapState {
     fun showPoi(set: PoiSet) {
         reset(); poi = set; poiSelected = set.focus; poiTick++
     }
-    fun clear() { focusLine = null; focusVariant = null; selected = null; only = null; route = null; extras = emptyList(); live = LiveResult(emptyList(), -1, false) }
+    fun clear() { focusLine = null; focusVariant = null; selected = null; stopSelected = null; only = null; route = null; extras = emptyList(); live = LiveResult(emptyList(), -1, false) }
     /** Choosing the other direction (or another route) drops what belonged to the old one. */
-    fun pickDirection(d: String) { if (d != focusDir) { focusDir = d; focusVariant = null; only = null; selected = null } }
-    fun pickVariant(v: String?) { focusVariant = v; only = null; selected = null }
+    fun pickDirection(d: String) { if (d != focusDir) { focusDir = d; focusVariant = null; only = null; selected = null; stopSelected = null } }
+    fun pickVariant(v: String?) { focusVariant = v; only = null; selected = null; stopSelected = null }
     /** What is drawn: a followed bus, else the buses of the shown direction and route (the whole fleet is not filtered). */
     val vehicles: List<Vehicle> get() {
         val all = live.vehicles
@@ -143,6 +149,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     var camTick by remember { mutableIntStateOf(0) }
     var bearingNow by remember { mutableFloatStateOf(0f) }
     val onStop by rememberUpdatedState(onOpenStop)
+    val dbRef by rememberUpdatedState(db)
     var shownLat by remember { mutableDoubleStateOf(Double.NaN) }; var shownLon by remember { mutableDoubleStateOf(Double.NaN) }; var shownBear by remember { mutableFloatStateOf(Float.NaN) }
     val msRef by rememberUpdatedState(ms)
 
@@ -156,6 +163,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             m.uiSettings.isCompassEnabled = false; m.uiSettings.isLogoEnabled = false; m.uiSettings.isAttributionEnabled = false
             m.cameraPosition = CameraPosition.Builder().target(LatLng(41.0136, 28.9550)).zoom(11.5).build()
             m.addOnCameraIdleListener { camTick++; bearingNow = m.cameraPosition.bearing.toFloat() }
+            m.addOnCameraMoveListener { if (msRef.stopSelected != null) camTick++ }
             // a pan hands the map back to the user (like Google Maps); a manual rotation leaves compass mode
             m.addOnMoveListener(object : MapLibreMap.OnMoveListener { override fun onMoveBegin(d: org.maplibre.android.gestures.MoveGestureDetector) { msRef.track = 0 }; override fun onMove(d: org.maplibre.android.gestures.MoveGestureDetector) {}; override fun onMoveEnd(d: org.maplibre.android.gestures.MoveGestureDetector) {} })
             m.addOnRotateListener(object : MapLibreMap.OnRotateListener { override fun onRotateBegin(d: org.maplibre.android.gestures.RotateGestureDetector) { if (msRef.track == 2) msRef.track = 1 }; override fun onRotate(d: org.maplibre.android.gestures.RotateGestureDetector) {}; override fun onRotateEnd(d: org.maplibre.android.gestures.RotateGestureDetector) {} })
@@ -163,7 +171,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             m.addOnMapLongClickListener { ll ->
                 scope.launch {
                     val hit = withContext(Dispatchers.Default) { com.mmetem55.vardimi.data.PlaceIndex.at(ctx, ll.latitude, ll.longitude) }
-                    msRef.selected = null
+                    msRef.selected = null; msRef.stopSelected = null
                     msRef.place = com.mmetem55.vardimi.data.Places.Place(hit?.name ?: ctx.getString(R.string.picked_point), ll.latitude, ll.longitude, hit?.sub.orEmpty(), hit?.kind ?: "point")
                 }
                 true
@@ -172,17 +180,38 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                 val p = m.projection.toScreenLocation(ll); val r = 24 * density
                 val box = RectF(p.x - r, p.y - r, p.x + r, p.y + r)
                 val v = m.queryRenderedFeatures(box, "veh-bus", "veh-dot").firstOrNull()?.getStringProperty("door")
-                if (v != null) { msRef.selected = msRef.live.vehicles.firstOrNull { it.door == v }; return@addOnMapClickListener true }
+                if (v != null) { msRef.stopSelected = null; msRef.place = null; msRef.selected = msRef.live.vehicles.firstOrNull { it.door == v }; return@addOnMapClickListener true }
                 val poiId = m.queryRenderedFeatures(box, "poi-pt").firstOrNull()?.getStringProperty("id")
-                if (poiId != null) { msRef.poiSelected = poiId; return@addOnMapClickListener true }
+                if (poiId != null) { msRef.stopSelected = null; msRef.poiSelected = poiId; return@addOnMapClickListener true }
                 val s = m.queryRenderedFeatures(box, "stops", "rstops").firstOrNull()?.getNumberProperty("c")?.toInt()
-                if (s != null) { onStop(s); return@addOnMapClickListener true }
+                if (s != null) {
+                    val curRoute = msRef.route
+                    val rs = curRoute?.dirs?.get(msRef.focusDir)?.firstOrNull { it.code == s }
+                        ?: curRoute?.dirs?.values?.asSequence()?.flatten()?.firstOrNull { it.code == s }
+                    val d = dbRef
+                    val idx = d?.indexOf(s) ?: -1
+                    val name = rs?.name ?: if (idx >= 0) d!!.names[idx] else "$s"
+                    val lat = rs?.lat ?: if (idx >= 0) d!!.lat[idx] else ll.latitude
+                    val lon = rs?.lon ?: if (idx >= 0) d!!.lon[idx] else ll.longitude
+                    val dirDest = curRoute?.dirs?.get(msRef.focusDir)?.lastOrNull()?.name
+                    val sub = when {
+                        msRef.focusLine != null && !dirDest.isNullOrBlank() -> ctx.getString(R.string.stop_direction_to, dirDest)
+                        idx >= 0 && d!!.yon[idx].isNotBlank() -> ctx.getString(R.string.stop_direction_to, d.yon[idx])
+                        rs?.ilce?.isNotBlank() == true -> rs.ilce
+                        idx >= 0 && d!!.ilce[idx].isNotBlank() -> d.ilce[idx]
+                        else -> ""
+                    }
+                    msRef.selected = null; msRef.place = null; msRef.poiSelected = null
+                    msRef.stopSelected = StopBubble(s, name, sub, lat, lon)
+                    camTick++
+                    return@addOnMapClickListener true
+                }
                 m.queryRenderedFeatures(box, "places").firstOrNull()?.let { f ->
-                    msRef.selected = null
+                    msRef.selected = null; msRef.stopSelected = null
                     msRef.place = com.mmetem55.vardimi.data.Places.Place(f.getStringProperty("n"), f.getNumberProperty("la").toDouble(), f.getNumberProperty("lo").toDouble(), f.getStringProperty("s"), f.getStringProperty("k"))
                     return@addOnMapClickListener true
                 }
-                msRef.selected = null; false
+                msRef.selected = null; msRef.stopSelected = null; false
             }
         }
     }
@@ -443,6 +472,21 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             }
         }
 
+        val activeStop = ms.stopSelected
+        val activeMap = map
+        if (activeStop != null && activeMap != null && !ms.searching) {
+            val pt = remember(activeStop, camTick, activeMap) { activeMap.projection.toScreenLocation(LatLng(activeStop.lat, activeStop.lon)) }
+            StopCalloutBubble(
+                stop = activeStop,
+                anchorX = pt.x,
+                anchorY = pt.y,
+                onDetails = { ms.stopSelected = null; onStop(activeStop.code) },
+                onDirections = {
+                    ms.stopSelected = null
+                    onRoute(com.mmetem55.vardimi.data.Places.Place(activeStop.name, activeStop.lat, activeStop.lon, activeStop.sub, "stop"))
+                },
+            )
+        }
         androidx.compose.animation.AnimatedVisibility(ms.searching, Modifier.zIndex(1f), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 8 }, exit = androidx.compose.animation.fadeOut()) { PlaceSearch(ms, onClose = { ms.searching = false }) }
         if (showLayers) LayerSheet(ms) { showLayers = false }
         ms.place?.let { pl ->
@@ -573,6 +617,118 @@ private fun LineChip(ms: MapState, line: String, onOpenLine: (String) -> Unit) {
             extras.forEach { v -> item(v.label + count(v.code), picked?.code == v.code) { ms.pickVariant(v.code) } }
             androidx.compose.material3.HorizontalDivider()
             item(stringResource(R.string.line_page), false) { onOpenLine(line) }
+        }
+    }
+}
+
+
+/** Modern compact stop callout bubble anchored above the tapped stop marker. */
+@Composable
+private fun StopCalloutBubble(
+    stop: StopBubble,
+    anchorX: Float,
+    anchorY: Float,
+    onDetails: () -> Unit,
+    onDirections: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenW = with(density) { cfg.screenWidthDp.dp.toPx() }
+    val screenH = with(density) { cfg.screenHeightDp.dp.toPx() }
+    var bubbleW by remember { mutableIntStateOf(0) }
+    var bubbleH by remember { mutableIntStateOf(0) }
+    val marginPx = with(density) { 12.dp.toPx() }
+    val arrowH = with(density) { 9.dp.toPx() }
+    val gapPx = with(density) { 10.dp.toPx() }
+
+    val leftPx = (anchorX - bubbleW / 2f).coerceIn(marginPx, (screenW - bubbleW - marginPx).coerceAtLeast(marginPx))
+    val topPx = (anchorY - bubbleH - arrowH - gapPx).coerceIn(marginPx, (screenH - bubbleH - arrowH - marginPx).coerceAtLeast(marginPx))
+    val pointerOffset = (anchorX - leftPx).coerceIn(with(density) { 20.dp.toPx() }, (bubbleW - with(density) { 20.dp.toPx() }).coerceAtLeast(with(density) { 20.dp.toPx() }))
+
+    Column(
+        modifier = Modifier
+            .offset { androidx.compose.ui.unit.IntOffset(leftPx.toInt(), topPx.toInt()) }
+            .zIndex(2f),
+    ) {
+        Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            color = cs.surfaceContainerHigh,
+            shadowElevation = 8.dp,
+            tonalElevation = 4.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f)),
+            modifier = Modifier
+                .widthIn(min = 210.dp, max = 300.dp)
+                .onGloballyPositioned { c -> bubbleW = c.size.width; bubbleH = c.size.height },
+        ) {
+            Row(
+                modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onDetails)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = stop.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                    if (stop.sub.isNotBlank()) {
+                        Text(
+                            text = stop.sub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .background(cs.primary)
+                        .clickable(onClick = onDirections)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Directions,
+                        contentDescription = stringResource(R.string.stop_directions),
+                        tint = cs.onPrimary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = stringResource(R.string.stop_directions),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        androidx.compose.foundation.Canvas(
+            modifier = Modifier
+                .width(with(density) { bubbleW.coerceAtLeast(1).toDp() })
+                .height(9.dp),
+        ) {
+            val half = 8.dp.toPx()
+            val px = pointerOffset.coerceIn(half + 4.dp.toPx(), size.width - half - 4.dp.toPx())
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(px - half, 0f)
+                lineTo(px + half, 0f)
+                lineTo(px, size.height)
+                close()
+            }
+            drawPath(path, color = cs.surfaceContainerHigh)
         }
     }
 }
