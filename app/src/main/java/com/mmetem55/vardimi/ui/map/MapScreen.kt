@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -246,7 +247,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val changing = org.maplibre.android.maps.MapView.OnCameraIsChangingListener { syncStopScreen(m) }
         val changed = org.maplibre.android.maps.MapView.OnCameraDidChangeListener { syncStopScreen(m) }
         val painted = org.maplibre.android.maps.MapView.OnDidFinishRenderingMapListener { if (!mapPainted) mapPainted = true }
-        val rendered = org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _ -> if (style != null && !mapPainted) mapPainted = true }
+        val rendered = org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _, _, _ -> if (style != null && !mapPainted) mapPainted = true }
         mapView.addOnCameraIsChangingListener(changing)
         mapView.addOnCameraDidChangeListener(changed)
         mapView.addOnDidFinishRenderingMapListener(painted)
