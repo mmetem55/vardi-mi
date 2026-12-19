@@ -13,7 +13,7 @@ Signed APK files are on the [Releases](https://github.com/mmetem55/vardi-mi/rele
 - **Bus:** line and stop search, live vehicle positions, traffic-based arrival estimates and delays, timetables, additional routes.
 - **Map:** MapLibre with OpenFreeMap and OpenStreetMap data, İBB traffic layer, routes drawn on real road geometry.
 - **Metrobus, rail, minibus and dolmuş, sea transport:** lines, stops, timetables, directions.
-- **City data and layers:** İSPARK car parks, İETT garages, weather, air quality, dam levels, recent earthquakes, traffic index history, and İBB Open Data map layers (İstanbulkart top-up, İBB Wi-Fi, EV charging, taxi stands, local markets, cultural/social venues, on-duty pharmacies).
+- **City data and layers:** İSPARK car parks, İETT garages, weather, air quality, dam levels, recent earthquakes, traffic index history, and İBB Open Data map layers (İstanbulkart top-up, İBB Wi-Fi, EV charging stations, taxi stands) and on-duty pharmacies (Eczane Adresi API v1, e-Devlet / TİTCK).
 - **User:** favourites, notifications (line alerts, summaries, updates), local monthly/yearly summaries (Wrapped), official/special day themes, Android backup, themes, Turkish and English, data saver.
 
 ## Build
@@ -33,4 +33,4 @@ The detailed documents are in Turkish.
 mete.menderes34@gmail.com
 
 ## Licence
-GNU GPL-3.0-or-later, see [LICENSE](LICENSE). Data sources keep their own licences.
+GNU GPL-3.0-or-later, see [LICENSE](LICENSE). Data sources keep their own licences: İBB Open Data Licence, OpenStreetMap ODbL, Open-Meteo CC BY 4.0, dolulukorani.com CC BY 4.0, Eczane Adresi CC BY 4.0 (e-Devlet / TİTCK; attribution: "Veri: Eczane Adresi").

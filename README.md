@@ -13,7 +13,7 @@
 - **Otobüs:** hat ve durak arama, canlı araç konumu, trafiğe göre tahmini varış ve rötar, sefer saatleri, ek güzergahlar.
 - **Harita:** MapLibre ile OpenFreeMap ve OpenStreetMap verisi, İBB trafik katmanı, gerçek yol geometrisiyle güzergah çizimi.
 - **Metrobüs, raylı sistem, minibüs ve dolmuş, deniz ulaşımı:** hatlar, duraklar, sefer saatleri, yol tarifi.
-- **Şehir verileri ve katmanlar:** İSPARK doluluk, İETT garajları, hava durumu, hava kalitesi, baraj dolulukları, son depremler, trafik indeksi geçmişi ve İBB Açık Veri harita katmanları (İstanbulkart dolum, İBB Wi-Fi, EV şarj, taksi durakları, semt pazarları, kültür/sosyal tesisler, nöbetçi eczaneler).
+- **Şehir verileri ve katmanlar:** İSPARK doluluk, İETT garajları, hava durumu, hava kalitesi, baraj dolulukları, son depremler, trafik indeksi geçmişi ve İBB Açık Veri harita katmanları (İstanbulkart dolum, İBB Wi-Fi, elektrikli araç şarj istasyonları, taksi durakları) ve nöbetçi eczaneler (Eczane Adresi API v1, e-Devlet / TİTCK).
 - **Kullanıcı:** favoriler, bildirimler (duyuru, özet, güncelleme), yerel aylık/yıllık özetler (Wrapped), resmi ve özel gün temaları, Android yedeği, tema, Türkçe ve English dil seçeneği, veri tasarrufu.
 
 ## Derleme
@@ -45,4 +45,4 @@ Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).
 mete.menderes34@gmail.com
 
 ## Lisans
-GNU GPL-3.0-or-later, bkz. [LICENSE](LICENSE). Veri kaynaklarının kendi lisansları geçerlidir: İBB Açık Veri Lisansı, OpenStreetMap ODbL, Open-Meteo CC BY 4.0.
+GNU GPL-3.0-or-later, bkz. [LICENSE](LICENSE). Veri kaynaklarının kendi lisansları geçerlidir: İBB Açık Veri Lisansı, OpenStreetMap ODbL, Open-Meteo CC BY 4.0, dolulukorani.com CC BY 4.0, Eczane Adresi CC BY 4.0 (e-Devlet / TİTCK; atıf: "Veri: Eczane Adresi").

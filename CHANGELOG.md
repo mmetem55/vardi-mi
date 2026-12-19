@@ -2,48 +2,20 @@
 
 ## 0.3.0
 
-- **Fix: Places.Place sub ve kind parametreleri eklendi**
-- **Fix: CityLayersScreen routeTo çağrısı Places.Place tipine çevrildi**
-- **Feat: Eczane Adresi v1 API, başlık buton aralığı ve Nasıl giderim bağlantısı eklendi**
-- **Fix: Pazar ve kültür katmanları kaldırıldı, nöbetçi eczane canlı API'ye bağlandı**
-- **Fix: CityLayersScreen trLower importu ve CompactRow subtitle parametresi düzeltildi**
-- **Feat: İBB Açık Veri şehir katmanları, trafik geçmişi, CHANGELOG düzeltmesi ve belgeler güncellendi**
-- **Feat: Resmi ve özel gün temaları, ücretsiz ulaşım tespiti ve temalı bildirimler eklendi**
-- **UI: Ayarlar bildirim ve özet başlıkları ile açıklamaları sadeleştirildi**
-- **Feat: Yerel aylık ve yıllık özet (Wrapped) sistemi, bildirimler ve menü eklendi**
-- **Perf: ways.rs düz komşuluk dizisi ve router.rs düz RAPTOR matrisi**
-- **Perf: GeoJSON sabit noktalı serileştirme, A* cos/exits ve Regex optimizasyonu**
-- **Fix: PlanScreen.kt eksik FontWeight importu eklendi**
-- **UI: Nasıl giderim filtre çubuğu ikonlu kapsül tasarımla ve tüm yararlı filtrelerle yenilendi**
-- **Refactor: kullanılmayan C++ kodu kaldırıldı, dokümanlar güncellendi ve rota planlayıcıya filtreler eklendi**
-- **UI: minibüs, vapur ve metrobüs durak listeleri özelleşmiş zaman çizelgesine geçirildi**
-- **TransitScreens: eksik Color importu eklendi**
-- **UI: Marmaray (B1/B2) ve tüm raylı sistem durak listesi İETT tarzı ray zaman çizelgesine geçirildi**
-- **MapScreen: hat büyütme ve sekme geçişine belirgin fade/scale/örtü animasyonu eklendi**
-- **MapScreen: frame listener imzası ve animateFloat import düzeltildi**
-- **Harita: textureMode ve yükleme animasyonu ile siyah ekran/ghosting giderildi, Rust bellek sıkıştırıldı**
-- **CI: veri paketleri ve veritabanı yenileme 7 günde bir çalışacak şekilde ayarlandı**
-- **Rust: resident shapes.bin ve PlaceIndex UTF-8 depolama ile kopya RAM azaltıldı**
-- **Rust: live parseVehicles ve SOAP çıkarıcı eklendi, places ön-katlandı, CI veri yenileme eklendi**
-- **Rust: trafficGeoJson ve wayRoute (A*) çekirdeğe taşındı, JVM segment kopyaları kaldırıldı**
-- **Rust: shapes, places ve stopsGeoJson motoru eklendi, bellek ve GC iyileştirildi**
-- **Harita: syncStopScreen bildirim sırası düzeltildi**
-- **Harita: durak baloncuğu kamera takibi ve ekran dışı gizleme düzeltildi**
-- **Harita: durak baloncuğu iyileştirildi; Ayarlar'a Performans menüsü eklendi**
-  - Durak baloncuğu 248 dp sabit genişliğe alındı, ilk kare hayalet (ghost) sorunu giderildi.
-  - Uygulama stiline uygun hafif açılış/kapanış animasyonu eklendi.
-  - Ayarlar > Hata kayıtları altına Rust çekirdeği, bellek ve canlı hız testi içeren Performans ekranı eklendi.
-- **Harita: durak baloncuğu ilk kare coerceIn çökmesi düzeltildi**
-- **CI: release başlığı yalnızca sürüm numarası olarak ayarlandı**
-- **Rust: geo.rs tamsayı tipi düzeltildi, prebuilt betikleri eklendi**
-- **CI: ANDROID_NDK_HOME ve ANDROID_NDK_ROOT yolu düzeltildi**
-- **CI: android-actions kaldırıldı, hazır sdkmanager kullanıldı**
-- **Hibrit Rust çekirdeği ve harita durak baloncuğu (0.3.0)**
-  - vardi.cpp ve router.cpp işlevleri RwLock ve FxHashMap ile Rust (libvardi.so) çekirdeğine taşındı.
-  - WayGraph A* araması NodeHeap ile, PlaceIndex Türkçe arama ve katlama işlemleri optimize edildi.
-  - Haritada duraklara dokununca açılan kompakt bilgi ve yol tarifi baloncuğu eklendi.
-  - Sürüm 0.3.0 (versionCode 13) olarak güncellendi ve GitHub Actions Rust derleme adımı eklendi.
-- **ci: add automated release workflow with changelog and v1-v3 signing**
+### Yeni
+- **Hibrit Rust çekirdeği (`libvardi.so`)**: `geo.rs`, `router.rs`, `ways.rs`, `places.rs`, `shapes.rs`, `live.rs` modülleriyle `RwLock` + `FxHashMap`, 16 KB sayfa hizalaması, sabit noktalı GeoJSON serileştirme, düz komşuluk dizili A*, düz RAPTOR matrisi, önceden katlanmış Türkçe yer dizini ve yerel SOAP/JSON ayrıştırıcı.
+- **Şehir katmanları (`OpenCity.kt`, `CityLayersScreen.kt`)**: İBB Açık Veri CKAN API üzerinden İstanbulkart dolum, İBB Wi-Fi, elektrikli araç şarj istasyonları ve taksi durakları; Eczane Adresi Public REST API v1 (CC BY 4.0 · e-Devlet / TİTCK) üzerinden nöbetçi eczaneler harita katmanı olarak eklendi. Başlık buton aralığı (`8.dp`), her satırda `"Nasıl giderim?"` bağlantısı ve saatlik trafik indeksi geçmişi (`City.trafficHistory()`) eklendi.
+- **Yerel Aylık ve Yıllık özetler (`UsageTracker.kt`, `WrappedScreen.kt`)**: Otobüs, metrobüs, raylı sistem, minibüs, vapur ve durak kullanımı yalnızca cihazda sayılır, yedeklemeye (`VardiBackupAgent`) dahildir ve dönem başında bildirim gönderir (Ocak başında çift bildirim yerine yalnızca yıllık özet).
+- **Resmi ve özel gün temaları (`SpecialDays.kt`)**: Milli bayramlar, dini bayramlar (2025–2030) ve anma günlerinde ana ekran teması, karşılama mesajı, ücretsiz ulaşım duyuru tespiti ve temalı bildirimler.
+- **Birleşik dikey zaman çizelgesi**: Metro/Tramvay, Marmaray (`B1`/`B2`), Minibüs, Vapur ve Metrobüs durak listeleri İETT tarzı özelleşmiş zaman çizelgesine geçirildi.
+- **Nasıl giderim? filtre çubuğu**: İkonlu, kompakt kapsül tasarımlı 13 sıralama ve filtre seçeneği; rota arama sınırı genişletildi.
+
+### İyileştirme ve Düzeltme
+- **Ayarlar sadeleştirme**: `Favori hat duyuruları` ana **`Bildirimler`** anahtarı olarak güncellendi; açıklamalar kısa ve resmi hale getirildi.
+- **Harita geçişi**: `textureMode`, tema uyumlu yükleme perdesi ve rota değişim animasyonu iyileştirildi.
+- **Kotlin optimizasyonları**: `Tr.kt`, `Extra.kt`, `City.kt`, `Repo.kt` içindeki `Regex` derlemeleri önbelleklendi; eski `app/src/main/cpp` referansları temizlendi.
+- **Lisans, gizlilik ve belgeler**: `strings.xml` (TR/EN), `Legal.kt` (`AboutScreen`), `site/index.html`, `site/privacy`, `site/terms`, `docs/API.md`, `README.md` ve `README.en.md` dosyalarına Eczane Adresi (CC BY 4.0 · e-Devlet / TİTCK), İBB Açık Veri harita katmanları, yerel kullanım özetleri (Wrapped) ve özel gün bildirimleri resmî olarak eklendi.
+- **CI/CD**: `.github/workflows/release.yml` içinde `CHANGELOG.md` aynı sürümde yeniden yayınlandığında `## 0.3.0` bölümünü yerinde güncelleyecek şekilde düzeltildi; haftalık (7 günlük) kayan veri önbelleği eklendi.
 
 ## 0.2.9
 
