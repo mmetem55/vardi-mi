@@ -16,12 +16,14 @@ import com.mmetem55.vardimi.ui.map.Poi
 import com.mmetem55.vardimi.ui.map.PoiSet
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,6 +69,32 @@ class PlanState {
     var useMyLocation = false // start from where the user is, as soon as that is known
 }
 
+
+private enum class PlanFilter(val label: String) {
+    ALL("Tümü"),
+    DIRECT("Aktarmasız"),
+    FEW_TRANSFERS("Az aktarma"),
+    CHEAPEST("En düşük ücret"),
+    RAIL_ONLY("Sadece raylı"),
+    IETT_ONLY("Sadece İETT"),
+    MINIBUS("Minibüs dahil"),
+    FERRY("Vapur dahil"),
+}
+
+private fun applyPlanFilter(list: List<Planner.Itinerary>, filter: PlanFilter): List<Planner.Itinerary> {
+    fun rides(it: Planner.Itinerary) = it.legs.filterIsInstance<Planner.Ride>()
+    return when (filter) {
+        PlanFilter.ALL -> list
+        PlanFilter.DIRECT -> list.filter { rides(it).size <= 1 }
+        PlanFilter.FEW_TRANSFERS -> list.filter { rides(it).size <= 2 }
+        PlanFilter.CHEAPEST -> list.sortedWith(compareBy({ rides(it).size }, { it.minutes }))
+        PlanFilter.RAIL_ONLY -> list.filter { val r = rides(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Rail } }
+        PlanFilter.IETT_ONLY -> list.filter { val r = rides(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Bus || l.pattern.mode == Planner.Mode.Metrobus } }
+        PlanFilter.MINIBUS -> list.filter { rides(it).any { l -> l.pattern.mode == Planner.Mode.Minibus } }
+        PlanFilter.FERRY -> list.filter { rides(it).any { l -> l.pattern.mode == Planner.Mode.Ferry } }
+    }
+}
+
 @Composable
 fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit = {}, onOpenRail: (Int) -> Unit = {}, onPoi: (PoiSet) -> Unit = {}) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
@@ -77,6 +105,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
     var plans by state.plans
     var busy by remember { mutableStateOf(false) }
     var open by state.open
+    var filter by rememberSaveable { mutableStateOf(PlanFilter.ALL) }
     var history by remember { mutableStateOf(TripHistory.journeys(ctx)) }
     LaunchedEffect(Unit) { Planner.ensure(ctx) } // the network is built while the places are still being chosen
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -132,8 +161,33 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                 }
             }
             list.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_none)) }
-            else -> LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(list, key = { i, it -> i.toString() + it.minutes + it.legs.size }) { i, it ->
+            else -> {
+                val filtered = remember(list, filter) { applyPlanFilter(list, filter) }
+                val availableFilters = remember(list) {
+                    PlanFilter.entries.filter { f ->
+                        f == PlanFilter.ALL || f == PlanFilter.CHEAPEST || applyPlanFilter(list, f).isNotEmpty()
+                    }
+                }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                ) {
+                    items(availableFilters, key = { it.name }) { f ->
+                        FilterChip(
+                            selected = filter == f,
+                            onClick = { filter = f; open = 0 },
+                            label = { Text(f.label) },
+                        )
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Hint("Bu filtreyle eşleşen rota bulunamadı.")
+                        TextButton({ filter = PlanFilter.ALL }) { Text("Tümünü göster") }
+                    }
+                } else LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(filtered, key = { i, it -> filter.name + i + it.minutes + it.legs.size }) { i, it ->
                     ItineraryCard(it, i == 0, open == i, { open = if (open == i) -1 else i }, onOpenLine, onOpenTransit, onOpenRail) {
                         val start = from!!; val end = to!!; val legs = it.legs
                         val pts = ArrayList<Poi>()
@@ -146,6 +200,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                             onPoi(PoiSet(ctx.getString(R.string.tile_plan), pts, parts.flatMap { p -> p.points }, parts = parts))
                         }
                     }
+                }
                 }
             }
         }

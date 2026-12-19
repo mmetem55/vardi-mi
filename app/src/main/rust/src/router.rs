@@ -611,7 +611,7 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
     }
 
     all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-    let limit = all.first().map(|j| j.total * 1.6 + 12.0).unwrap_or(0.0);
+    let limit = all.first().map(|j| j.total * 1.9 + 20.0).unwrap_or(0.0);
     let mut cnt = 0i32;
     for j in &all {
         if cnt >= max_alt || j.total > limit {

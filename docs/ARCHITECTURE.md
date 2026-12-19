@@ -18,7 +18,7 @@ Kök paket `com.mmetem55.vardimi`.
 
 `system/UpdateService` elle veri güncellemesini ön plan hizmetinde, `system/Integrity` paket denetimini yürütür. `system/AppUpdate` uygulama güncellemesini yürütür: son sürümü GitHub API'sinden okur, APK'yı indirir, `SHA256SUMS` özetini, paket adını, sürüm numarasını ve imza sertifikasını doğrular, ardından `PackageInstaller` oturumunu başlatır. Android son onayı kullanıcıdan ister; `REQUEST_INSTALL_PACKAGES` izni ve bilinmeyen kaynaklardan kurulum izni gerekir.
 
-`Native` sınıfı JNI adlarına bağlıdır. Paketi değişirse `cpp/vardi.cpp` içindeki `Java_...` adları da değiştirilmelidir.
+`Native` sınıfı JNI adlarına bağlıdır. Paketi değişirse `app/src/main/rust/src/lib.rs` içindeki `Java_...` adları da değiştirilmelidir.
 
 ## Veri akışı
 1. **İlk açılış:** `Seed`, gömülü `seed.zip` içindeki hat, durak ve güzergah dosyalarını uygulama verisine açar. Ağ gerekmez.
@@ -45,7 +45,7 @@ Material 3, Android 12 ve üzerinde dinamik renk, bunun dışında 20 palet; saf
 `AppUpdateJob` her 2 saatte bir çalışır; yalnızca 01:00–06:00 arasında, günde bir kez, ölçümsüz ağda ve pil düşük değilken yeni sürümü indirir. APK, SHA256SUMS ile doğrulanır, paket adı, sürüm ve imza sertifikası denetlenir ve uygulama deposunda (`files/update`) saklanır. Ana sayfada afiş gösterilir; bildirimler açıksa bildirim gönderilir ve bildirime dokunmak kurulumu başlatır. Kurulum her zaman sistem onayı gerektirir.
 
 ## Güzergah planlayıcı
-`cpp/router.cpp`, RAPTOR algoritmasını kullanır. Ağ, `data/Planner.kt` içinde otobüs ve metrobüs güzergahlarından, raylı sistem istasyonlarından ve GTFS tabanlı minibüs ile vapur hatlarından kurulur. Zaman çizelgesi bulunmayan hatlarda bekleme süresi tahmini sıklığın yarısı olarak alınır. Duraklar arası yürüyüş aktarmaları en fazla 350 m ile sınırlıdır. Her tur bir biniş sayar; yolculuk süresi ve aktarma sayısına göre en iyi seçenekler tutulur. Farklı seçenekler için en iyi yolculuğun hatları ve araç türleri sırayla yasaklanarak yeniden hesaplanır. Alternatifler arasında karşılaştırılan yöntemler: doğrudan hat taraması, durak grafı üzerinde Dijkstra ve zaman genişletilmiş graf; RAPTOR, aktarma sayısını doğal olarak verdiği ve tam çizelge gerektirmediği için seçildi.
+`app/src/main/rust/src/router.rs`, RAPTOR algoritmasını kullanır. Ağ, `data/Planner.kt` içinde otobüs ve metrobüs güzergahlarından, raylı sistem istasyonlarından ve GTFS tabanlı minibüs ile vapur hatlarından kurulur. Zaman çizelgesi bulunmayan hatlarda bekleme süresi tahmini sıklığın yarısı olarak alınır. Duraklar arası yürüyüş aktarmaları en fazla 350 m ile sınırlıdır. Her tur bir biniş sayar; yolculuk süresi ve aktarma sayısına göre en iyi seçenekler tutulur. Farklı seçenekler için en iyi yolculuğun hatları ve araç türleri sırayla yasaklanarak yeniden hesaplanır. Alternatifler arasında karşılaştırılan yöntemler: doğrudan hat taraması, durak grafı üzerinde Dijkstra ve zaman genişletilmiş graf; RAPTOR, aktarma sayısını doğal olarak verdiği ve tam çizelge gerektirmediği için seçildi.
 
 ## Yön ve güzergâh süzme
 `data/Variants.kt`, canlı araçları yön ve güzergâh koduna göre ayırır, ek güzergâhın duraklarını yol geometrisinden seçer ve araç okunu yol doğrultusuna çevirir.

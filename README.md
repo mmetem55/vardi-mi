@@ -17,7 +17,7 @@
 - **Kullanıcı:** favoriler, favori hat duyuru bildirimi, Android yedeği, tema, Türkçe ve English dil seçeneği, veri tasarrufu.
 
 ## Derleme
-Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
+Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).
 
 ```bash
 ./gradlew assembleDebug      # hata ayıklama sürümü

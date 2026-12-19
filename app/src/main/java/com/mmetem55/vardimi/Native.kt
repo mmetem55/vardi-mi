@@ -1,6 +1,6 @@
 package com.mmetem55.vardimi
 
-/** C++ helpers (cpp/vardi.cpp): stop grid index, k-nearest, viewport query, along-route distance. */
+/** Native Rust core (app/src/main/rust/src/geo.rs): stop grid index, k-nearest, viewport query, along-route distance. */
 object Native {
     init { System.loadLibrary("vardi") }
     external fun initStops(lat: DoubleArray, lon: DoubleArray)
@@ -13,7 +13,7 @@ object Native {
     external fun etaTraffic(rLat: DoubleArray, rLon: DoubleArray, target: Int, bLat: Double, bLon: Double, hint: Int, speeds: FloatArray?, schedMinPerKm: Double, out: DoubleArray): Int
     /** Leg + fraction of the vehicle along the stop polyline (4.3 = 30 % between stop 4 and 5). */
     external fun locateOnRoute(rLat: DoubleArray, rLon: DoubleArray, bLat: Double, bLon: Double, hint: Int): Double
-    /** Journey planner (cpp/router.cpp): patterns = stop sequences with minutes from the start, expected wait and line group. */
+    /** Journey planner (app/src/main/rust/src/router.rs): patterns = stop sequences with minutes from the start, expected wait and line group. */
     external fun routerBuild(lat: DoubleArray, lon: DoubleArray, patOff: IntArray, patStops: IntArray, patTime: FloatArray, patWait: FloatArray, patMode: IntArray, patLine: IntArray)
     /** [count, per journey: totalMinX10, legs, per leg: kind(0 walk, 1 ride), a, b, c, minX10, waitX10]. */
     external fun routerQuery(oLat: Double, oLon: Double, dLat: Double, dLon: Double, maxAlt: Int): IntArray

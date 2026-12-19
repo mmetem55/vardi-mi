@@ -17,7 +17,7 @@ Signed APK files are on the [Releases](https://github.com/mmetem55/vardi-mi/rele
 - **User:** favourites, notifications for favourite lines, Android backup, themes, Turkish and English, data saver.
 
 ## Build
-Requirements: JDK 21, Android SDK 36, NDK 26.2, CMake 3.22.
+Requirements: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).
 
 ```bash
 ./gradlew assembleDebug
