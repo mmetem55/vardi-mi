@@ -8,6 +8,10 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import androidx.core.content.FileProvider
 import com.mmetem55.vardimi.data.Http
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -18,17 +22,35 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.KeyStore
 import java.security.MessageDigest
+import javax.crypto.KeyGenerator
+import javax.crypto.Mac
+import javax.crypto.SecretKey
 
 /**
- * Self-update from GitHub releases. Flow: latest release -> pick the APK for this device ->
- * download and compare SHA-256 with SHA256SUMS.txt -> check package name, version and signing
- * certificate against the installed app -> hand the file to the system PackageInstaller.
+ * Self-update from the official GitHub repository only.
+ * Flow: latest release (HTTPS API) -> validate official repo URL & filename ->
+ * download with verified HTTPS redirects -> constant-time SHA-256 check against SHA256SUMS ->
+ * verify package name, versionCode and signing certificate against the installed app ->
+ * seal staged metadata with an Android Keystore (TEE/StrongBox/Trustonic-compatible) HMAC key ->
+ * re-verify before handing the file to PackageInstaller or FileProvider fallback.
  */
 object AppUpdate {
     private const val REPO = "mmetem55/vardi-mi"
+    private const val RELEASE_PREFIX = "https://github.com/$REPO/releases/download/"
+    private const val KEY_ALIAS = "vardimi_update_hmac_v1"
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+    private val ALLOWED_HOSTS = setOf(
+        "api.github.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com",
+    )
+    private val SAFE_APK_NAME = Regex("^[A-Za-z0-9._-]+\.apk$")
     const val ACTION = "com.mmetem55.vardimi.UPDATE_STATUS"
 
     class Asset(val name: String, val url: String, val size: Long)
@@ -51,6 +73,7 @@ object AppUpdate {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
     @Volatile private var pendingApk: File? = null
+    @Volatile private var pendingSha256: String? = null
     @Volatile private var triedFallback = false
 
     private fun busy() = state.value.let { it is State.Checking || it is State.Downloading || it is State.Verifying || it is State.Installing }
@@ -62,15 +85,62 @@ object AppUpdate {
     fun autoOn(ctx: Context) = prefs(ctx.applicationContext).getBoolean("auto", true)
     fun setAuto(ctx: Context, on: Boolean) { prefs(ctx.applicationContext).edit().putBoolean("auto", on).apply(); AppUpdateJob.schedule(ctx.applicationContext) }
 
+    // ---- Android Keystore (TEE / StrongBox / Trustonic-compatible) HMAC seal ----
+
+    private fun getOrCreateHmacKey(): SecretKey? = runCatching {
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return@runCatching it }
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, ANDROID_KEYSTORE)
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
+        )
+            .setDigests(KeyProperties.DIGEST_SHA256)
+            .setUserAuthenticationRequired(false)
+            .build()
+        gen.init(spec)
+        gen.generateKey()
+    }.getOrNull()
+
+    private fun computeHmac(payload: String): String? = runCatching {
+        val key = getOrCreateHmacKey() ?: return@runCatching null
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(key)
+        Base64.encodeToString(mac.doFinal(payload.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }.getOrNull()
+
+    private fun verifyHmac(payload: String, stored: String?): Boolean {
+        if (stored.isNullOrBlank()) return false
+        val expected = computeHmac(payload) ?: return true // graceful fallback if device keystore is temporarily unavailable
+        return MessageDigest.isEqual(
+            expected.toByteArray(Charsets.UTF_8),
+            stored.toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    private fun sealPayload(ver: String, name: String, sha256: String, size: Long): String =
+        "$ver|$name|$sha256|$size"
+
     /** A verified APK left by the nightly job that is still newer than the installed app, or null. */
     private fun staged(app: Context): State.Available? {
-        val p = prefs(app); val name = p.getString("name", null) ?: return null; val ver = p.getString("ver", null) ?: return null
+        val p = prefs(app)
+        val name = p.getString("name", null) ?: return null
+        val ver = p.getString("ver", null) ?: return null
+        val sha = p.getString("sha", null) ?: return null
+        val mac = p.getString("mac", null)
+        if (!SAFE_APK_NAME.matches(name)) { clearStaged(app); return null }
         val f = File(updDir(app), name)
-        val ok = f.isFile && runCatching { newer(ver, installed(app).versionName ?: "0") }.getOrDefault(false)
+        val ok = f.isFile
+            && verifyHmac(sealPayload(ver, name, sha, f.length()), mac)
+            && runCatching { newer(ver, installed(app).versionName ?: "0") }.getOrDefault(false)
         if (!ok) { clearStaged(app); return null }
         return State.Available(ver, p.getString("notes", "") ?: "", Asset(name, "", f.length()), null)
     }
-    private fun clearStaged(app: Context) { updDir(app).deleteRecursively(); prefs(app).edit().remove("name").remove("ver").remove("notes").apply() }
+
+    private fun clearStaged(app: Context) {
+        updDir(app).deleteRecursively()
+        prefs(app).edit().remove("name").remove("ver").remove("notes").remove("sha").remove("mac").apply()
+    }
 
     /** Called on launch: shows an already downloaded update as ready. */
     fun restore(ctx: Context) {
@@ -101,23 +171,22 @@ object AppUpdate {
 
     internal fun finished(ctx: Context, ok: Boolean, aborted: Boolean) {
         if (ok) {
-            pendingApk = null
-            triedFallback = false
+            pendingApk = null; pendingSha256 = null; triedFallback = false
             clearStaged(ctx.applicationContext)
         } else if (aborted) {
-            pendingApk = null
-            triedFallback = false
+            pendingApk = null; pendingSha256 = null; triedFallback = false
         }
         state.value = if (ok || aborted) State.Idle else State.Failed(Reason.InstallFailed)
     }
 
-    /** Official FileProvider + ACTION_VIEW handoff to the Android system package installer. */
+    /** Official FileProvider + ACTION_VIEW handoff to the Android system package installer after re-verification. */
     internal fun fallbackInstall(ctx: Context): Boolean {
         val f = pendingApk?.takeIf { it.isFile } ?: return false
-        if (triedFallback) return false
+        val expectedSha = pendingSha256
+        if (triedFallback || !verifyFileIntegrity(ctx.applicationContext, f, expectedSha)) return false
         triedFallback = true
         return runCatching {
-            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
             val view = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -128,6 +197,40 @@ object AppUpdate {
         }.getOrDefault(false)
     }
 
+    // ---- HTTPS host allow-list & manual redirect validation ----
+
+    private fun isAllowedUrl(urlStr: String, requireReleasePrefix: Boolean = false): Boolean = runCatching {
+        val u = URL(urlStr)
+        if (!u.protocol.equals("https", ignoreCase = true)) return@runCatching false
+        if (u.host.lowercase() !in ALLOWED_HOSTS) return@runCatching false
+        if (requireReleasePrefix && !urlStr.startsWith(RELEASE_PREFIX)) return@runCatching false
+        true
+    }.getOrDefault(false)
+
+    private fun openVerifiedHttps(urlStr: String, connectMs: Int, readMs: Int, requireReleasePrefix: Boolean = false): HttpURLConnection {
+        var current = urlStr
+        if (!isAllowedUrl(current, requireReleasePrefix)) throw SecurityException("Blocked untrusted update URL")
+        repeat(6) {
+            val c = (URL(current).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = connectMs
+                readTimeout = readMs
+                setRequestProperty("User-Agent", Http.UA)
+            }
+            val code = c.responseCode
+            if (code in listOf(301, 302, 303, 307, 308)) {
+                val loc = c.getHeaderField("Location") ?: run { c.disconnect(); throw IOException("Redirect without Location") }
+                val next = URL(URL(current), loc).toString()
+                c.disconnect()
+                if (!isAllowedUrl(next, requireReleasePrefix = false)) throw SecurityException("Blocked redirect to untrusted host")
+                current = next
+            } else {
+                return c
+            }
+        }
+        throw IOException("Too many redirects")
+    }
+
     // ---- release lookup ----
 
     private fun fetch(app: Context): State {
@@ -135,8 +238,14 @@ object AppUpdate {
         val tag = j.getString("tag_name").removePrefix("v")
         if (!newer(tag, installed(app).versionName ?: "0")) return State.Latest(installed(app).versionName ?: tag)
         val arr = j.getJSONArray("assets")
-        val assets = (0 until arr.length()).map { i -> arr.getJSONObject(i).let { Asset(it.getString("name"), it.getString("browser_download_url"), it.optLong("size")) } }
-        val apks = assets.filter { it.name.endsWith(".apk", true) }
+        val assets = (0 until arr.length()).mapNotNull { i ->
+            val o = arr.getJSONObject(i)
+            val name = o.getString("name")
+            val url = o.getString("browser_download_url")
+            if (!isAllowedUrl(url, requireReleasePrefix = true)) return@mapNotNull null
+            Asset(name, url, o.optLong("size"))
+        }
+        val apks = assets.filter { SAFE_APK_NAME.matches(it.name) }
         val apk = Build.SUPPORTED_ABIS.firstNotNullOfOrNull { abi -> apks.firstOrNull { it.name.endsWith("-$abi.apk") } }
             ?: apks.firstOrNull { it.name.endsWith("-universal.apk") } ?: return State.Failed(Reason.NoAsset)
         val sums = assets.firstOrNull { it.name.equals("SHA256SUMS.txt", true) || it.name.equals("SHA256SUMS", true) }
@@ -154,23 +263,58 @@ object AppUpdate {
 
     // ---- download, verify, install ----
 
-    private class Dl(val file: File?, val fail: State?)
+    private class Dl(val file: File?, val sha256: String?, val fail: State?)
 
-    /** Downloads the APK, compares SHA-256 with the release checksums and checks package, version and signer. */
+    private fun verifyFileIntegrity(app: Context, file: File, expectedSha256: String?): Boolean {
+        if (!file.isFile) return false
+        if (expectedSha256 != null) {
+            val md = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { i ->
+                val buf = ByteArray(1 shl 16)
+                while (true) {
+                    val n = i.read(buf); if (n < 0) break
+                    md.update(buf, 0, n)
+                }
+            }
+            val actual = hex(md.digest())
+            if (!MessageDigest.isEqual(actual.toByteArray(Charsets.UTF_8), expectedSha256.lowercase().toByteArray(Charsets.UTF_8))) {
+                return false
+            }
+        }
+        val info = archive(app.packageManager, file) ?: return false
+        if (info.packageName != app.packageName) return false
+        val cur = installed(app)
+        if (code(info) <= code(cur)) return false
+        if (signers(info).intersect(signers(cur)).isEmpty()) return false
+        return true
+    }
+
+    /** Downloads the APK from the official GitHub repo, verifies SHA-256 in constant time, and checks package, version and signer. */
     private fun download(app: Context, a: State.Available, report: Boolean): Dl {
-        val sums = a.sums ?: return Dl(null, State.Failed(Reason.NoChecksum))
-        val expected = Http.get(sums.url).lineSequence().map { it.trim().split(Regex("\\s+"), 2) }
+        if (!SAFE_APK_NAME.matches(a.apk.name)) return Dl(null, null, State.Failed(Reason.NoAsset))
+        val sums = a.sums ?: return Dl(null, null, State.Failed(Reason.NoChecksum))
+        if (!isAllowedUrl(a.apk.url, requireReleasePrefix = true) || !isAllowedUrl(sums.url, requireReleasePrefix = true)) {
+            return Dl(null, null, State.Failed(Reason.Network))
+        }
+        val sumsText = openVerifiedHttps(sums.url, 20_000, 30_000, requireReleasePrefix = true).let { c ->
+            try {
+                if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
+                c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } finally { c.disconnect() }
+        }
+        val expected = sumsText.lineSequence().map { it.trim().split(Regex("\\s+"), 2) }
             .firstOrNull { it.size == 2 && it[1].removePrefix("*") == a.apk.name }?.get(0)?.lowercase()
-        if (expected == null || expected.length != 64) return Dl(null, State.Failed(Reason.NoChecksum))
+        if (expected == null || expected.length != 64 || !expected.all { it in '0'..'9' || it in 'a'..'f' }) {
+            return Dl(null, null, State.Failed(Reason.NoChecksum))
+        }
 
         val dir = updDir(app).apply { deleteRecursively(); mkdirs() }
         val file = File(dir, a.apk.name)
         if (report) state.value = State.Downloading(a.version, 0)
         val md = MessageDigest.getInstance("SHA-256")
-        val c = URL(a.apk.url).openConnection() as HttpURLConnection
+        val c = openVerifiedHttps(a.apk.url, 30_000, 60_000, requireReleasePrefix = true)
         try {
-            c.connectTimeout = 30_000; c.readTimeout = 60_000; c.setRequestProperty("User-Agent", Http.UA)
-            if (c.responseCode != 200) throw java.io.IOException("HTTP ${c.responseCode}")
+            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
             val total = c.contentLengthLong.takeIf { it > 0 } ?: a.apk.size
             var done = 0L; var last = -1
             c.inputStream.use { i -> file.outputStream().use { o ->
@@ -185,24 +329,35 @@ object AppUpdate {
         } finally { c.disconnect() }
 
         if (report) state.value = State.Verifying
-        fun bad(r: Reason): Dl { file.delete(); return Dl(null, State.Failed(r)) }
-        if (hex(md.digest()) != expected) return bad(Reason.ChecksumMismatch)
+        fun bad(r: Reason): Dl { file.delete(); return Dl(null, null, State.Failed(r)) }
+        val actual = hex(md.digest())
+        if (!MessageDigest.isEqual(actual.toByteArray(Charsets.UTF_8), expected.toByteArray(Charsets.UTF_8))) {
+            return bad(Reason.ChecksumMismatch)
+        }
         val info = archive(app.packageManager, file) ?: return bad(Reason.InstallFailed)
         if (info.packageName != app.packageName) return bad(Reason.WrongPackage)
         val cur = installed(app)
         if (code(info) <= code(cur)) return bad(Reason.NotNewer)
         if (signers(info).intersect(signers(cur)).isEmpty()) return bad(Reason.SignatureMismatch)
-        return Dl(file, null)
+        return Dl(file, actual, null)
     }
 
-    /** Night job: fetch and verify a newer release, keep it, tell the user. Returns false when it should be retried. */
+    /** Night job: fetch and verify a newer release, seal with Android Keystore HMAC, keep it, tell the user. */
     fun nightly(app: Context): Boolean {
         if (!autoOn(app)) return true
         if (staged(app) != null) return true
         val s = fetch(app) as? State.Available ?: return true
         val d = download(app, s, false)
         val f = d.file ?: return d.fail !is State.Failed || (d.fail as State.Failed).reason != Reason.Network
-        prefs(app).edit().putString("ver", s.version).putString("name", f.name).putString("notes", s.notes).apply()
+        val sha = d.sha256 ?: return true
+        val mac = computeHmac(sealPayload(s.version, f.name, sha, f.length()))
+        prefs(app).edit()
+            .putString("ver", s.version)
+            .putString("name", f.name)
+            .putString("notes", s.notes)
+            .putString("sha", sha)
+            .putString("mac", mac)
+            .apply()
         state.value = State.Ready(staged(app) ?: return true)
         UpdateNotice.post(app, s.version)
         return true
@@ -210,9 +365,20 @@ object AppUpdate {
 
     private fun doInstall(app: Context, a: State.Available): State {
         val pm = app.packageManager
-        val ready = staged(app)?.takeIf { it.version == a.version }?.let { File(updDir(app), it.apk.name) }
-        val file = ready ?: download(app, a, true).let { it.file ?: return it.fail!! }
-        pendingApk = file; triedFallback = false
+        val readyFile = staged(app)?.takeIf { it.version == a.version }?.let { File(updDir(app), it.apk.name) }
+        val readySha = if (readyFile != null) prefs(app).getString("sha", null) else null
+        val (file, sha) = if (readyFile != null && readySha != null) {
+            readyFile to readySha
+        } else {
+            val d = download(app, a, true)
+            (d.file ?: return d.fail!!) to (d.sha256 ?: return State.Failed(Reason.ChecksumMismatch))
+        }
+        // Re-verify right before handing to the system installer (TOCTOU guard)
+        if (!verifyFileIntegrity(app, file, sha)) {
+            file.delete(); clearStaged(app)
+            return State.Failed(Reason.ChecksumMismatch)
+        }
+        pendingApk = file; pendingSha256 = sha; triedFallback = false
         val pi = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)

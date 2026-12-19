@@ -34,7 +34,9 @@ object Http {
     /** Plain GET (or empty-body POST) returning the body text. */
     fun get(url: String, timeoutMs: Int = 25_000, post: Boolean = false, retries: Int = 2): String = retrying(retries) { get0(url, timeoutMs, post) }
     private fun get0(url: String, timeoutMs: Int, post: Boolean): String {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
         try {
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "application/json")
@@ -46,7 +48,9 @@ object Http {
 
     /** Streams a URL into a file (gzip is decoded by the platform). */
     fun download(url: String, dest: File, timeoutMs: Int = 120_000) {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
         try {
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs; c.setRequestProperty("User-Agent", UA)
             if (c.responseCode != 200) throw Status(c.responseCode)
@@ -63,7 +67,9 @@ object Http {
         for (attempt in 0 until 4) {
             try {
                 var have = if (part.exists()) part.length() else 0L
-                val c = URL(url).openConnection() as HttpURLConnection
+                val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
                 try {
                     c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
                     c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept-Encoding", "identity")
@@ -100,7 +106,9 @@ object Http {
     /** POST a JSON body, return the response text. */
     fun postJson(url: String, json: String, timeoutMs: Int = 20_000, retries: Int = 1): String = retrying(retries) { postJson0(url, json, timeoutMs) }
     private fun postJson0(url: String, json: String, timeoutMs: Int): String {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("User-Agent", UA)
@@ -123,7 +131,9 @@ object Http {
             params.forEach { (k, v) -> append("<$k>${esc(v)}</$k>") }
             append("</$method></soap:Body></soap:Envelope>")
         }
-        val c = URL(url).openConnection() as HttpURLConnection
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
         try {
             c.requestMethod = "POST"; c.doOutput = true
             c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs

@@ -20,8 +20,11 @@ object Seed {
                     val now = System.currentTimeMillis()
                     while (true) {
                         val e = z.nextEntry ?: break
-                        if (e.isDirectory || e.name.contains("..")) continue
-                        val f = File(ctx.filesDir, e.name).also { it.parentFile?.mkdirs() }
+                        if (e.isDirectory || e.name.contains("..") || e.name.startsWith("/") || e.name.contains('\\')) continue
+                        val base = ctx.filesDir.canonicalFile
+                        val f = File(base, e.name).canonicalFile
+                        if (!f.path.startsWith(base.path + File.separator)) continue
+                        f.parentFile?.mkdirs()
                         if (f.exists() && f.length() > 0) continue
                         // written under a temporary name, so a half-written file is never taken for a complete one
                         val tmp = File(f.path + ".tmp"); tmp.outputStream().use { o -> z.copyTo(o, 1 shl 16) }
