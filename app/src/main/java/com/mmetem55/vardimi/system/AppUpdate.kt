@@ -50,7 +50,7 @@ object AppUpdate {
         "objects.githubusercontent.com",
         "release-assets.githubusercontent.com",
     )
-    private val SAFE_APK_NAME = Regex("^[A-Za-z0-9._-]+\.apk$")
+    private val SAFE_APK_NAME = Regex("^[A-Za-z0-9._-]+\\.apk$")
     const val ACTION = "com.mmetem55.vardimi.UPDATE_STATUS"
 
     class Asset(val name: String, val url: String, val size: Long)
@@ -250,7 +250,8 @@ object AppUpdate {
             ?: apks.firstOrNull { it.name.endsWith("-universal.apk") } ?: return State.Failed(Reason.NoAsset)
         val sums = assets.firstOrNull { it.name.equals("SHA256SUMS.txt", true) || it.name.equals("SHA256SUMS", true) }
         val notes = j.optString("body").lineSequence().map { it.trim() }.filter { it.startsWith("- ") }
-            .map { it.removePrefix("- ").replace("**", "").replace("`", "") }.take(5).joinToString("\n")
+            .map { it.removePrefix("- ").replace("**", "").replace("`", "") }.take(5).joinToString("
+")
         return State.Available(tag, notes, apk, sums)
     }
 
