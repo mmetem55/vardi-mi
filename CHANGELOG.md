@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
 - **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
 - **Fix: Router, MapLibre 16KB, onTimeout, yedekleme, çeviri ve tek kaynak sürüm**
 - **Docs: Eczane Adresi (CC BY 4.0), İBB katmanları ve yasal sayfalar güncellendi**
