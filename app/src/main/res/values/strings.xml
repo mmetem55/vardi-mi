@@ -474,4 +474,23 @@
     <string name="perf_bench_run">Testi çalıştır</string>
     <string name="perf_bench_running">Ölçülüyor…</string>
     <string name="perf_opt_title">Etkin optimizasyonlar</string>
+    <string name="src_photon">Yer arama: Photon (photon.komoot.io) — veri © OpenStreetMap katkıcıları (ODbL)</string>
+    <string name="pf_all">Tümü</string>
+    <string name="pf_less_walk">En az yürüyüş</string>
+    <string name="pf_fewest_transfers">En az aktarma</string>
+    <string name="pf_cheapest">En düşük ücret</string>
+    <string name="pf_direct">Aktarmasız</string>
+    <string name="pf_max_one">≤1 aktarma</string>
+    <string name="pf_short_walk">≤10 dk yürüme</string>
+    <string name="pf_rail_only">Sadece raylı</string>
+    <string name="pf_iett_only">Sadece İETT</string>
+    <string name="pf_metrobus">Metrobüs</string>
+    <string name="pf_with_rail">Raylı dahil</string>
+    <string name="pf_minibus">Minibüs</string>
+    <string name="pf_ferry">Vapur</string>
+    <string name="pf_show_all">Tümünü göster</string>
+    <string name="wrapped_clear_title">Tüm özet verilerini sil?</string>
+    <string name="wrapped_clear_body">Kaydedilmiş aylık ve yıllık tüm yerel kullanım istatistikleri sıfırlanacak. Bu işlem geri alınamaz.</string>
+    <string name="action_delete">Sil</string>
+    <string name="action_cancel">Vazgeç</string>
 </resources>

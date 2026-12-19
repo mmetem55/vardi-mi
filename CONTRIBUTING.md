@@ -1,29 +1,54 @@
 # Katkı Rehberi
 
-## Kayıtlar
-- Hata ve öneriler için önce mevcut kayıtlar incelenir. Yeni kayıtta sürüm, cihaz ve yeniden üretme adımları belirtilir.
-- Yeni ekran, veri kaynağı veya bağımlılık gibi büyük değişiklikler önce bir kayıtta tartışılır.
+Vardı mı? projesine katkı vermeye hoş geldiniz. Bu belge geliştirme ortamı, sürüm yönetimi, testler ve çekme isteği (PR) sürecini özetler.
 
-## Geliştirme
-1. Depo çatallanır ve `main` dalından yeni bir dal açılır.
-2. `./gradlew assembleDebug` ile derlenir; ilgili ekran emülatörde veya cihazda denenir.
-3. Değişiklik küçük ve tek amaçlı tutulur.
+## Gereksinimler
+- **JDK 21**
+- **Android SDK 36** ve **NDK 26.2.11394342**
+- **Rust** (`stable` + `cargo-ndk`)
+- **Python 3.12+** (yasal sayfalar ve veri betikleri için)
 
-## Kod kuralları
-- Dil Kotlin; arayüz Jetpack Compose ve Material 3. Yerel kod yalnızca `app/src/main/cpp` altındadır.
-- Paket yapısı [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) belgesindeki gibidir; yeni dosya ilgili pakete eklenir.
-- Yorumlar İngilizce, kısa ve en fazla iki satırdır. Büyük dosyalarda `// ---- bölüm ----` ayırıcısı kullanılır.
-- Kullanıcıya görünen her metin `res/values` ve `res/values-en` içinde tanımlanır; koda sabit metin yazılmaz.
-- Yeni servis çağrıları önbelleğe ve istek sınırlarına uyar. Canlı konum servisi saatte 100 istekle sınırlıdır.
-- Kişisel veri toplanmaz; üçüncü taraf izleme veya reklam kitaplığı eklenmez.
+## Tek Kaynaktan Sürüm Yönetimi
+Sürüm bilgileri yalnızca kök dizindeki **`version.properties`** dosyasında tutulur:
+```properties
+versionName=0.3.0
+versionCode=13
+```
+`app/build.gradle.kts` ve `.github/workflows/release.yml` sürümü bu dosyadan okur.
 
-## Veri
-- Gömülü veri paketleri `tools/` altındaki betiklerle üretilir ve elle düzenlenmez, bkz. [docs/DATA.md](docs/DATA.md).
-- Yeni bir veri kaynağının lisansı ve güncelleme sıklığı [docs/API.md](docs/API.md) belgesine eklenir.
+## Testler ve Doğrulama
+PR açmadan önce aşağıdaki kontrolleri çalıştırmanız önerilir (`.github/workflows/ci.yml` bunları otomatik doğrular):
 
-## Çekme isteği
-- Başlık kısa ve açıklayıcıdır, örneğin `Raylı sistem: yön seçici`.
-- Açıklamada değişikliğin nedeni ve nasıl denendiği yazılır.
-- Sürüm numarasını yalnızca bakımcı artırır, bkz. [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+```bash
+# 1. Rust çekirdeği birim testleri (router.rs vb.)
+cargo test --manifest-path app/src/main/rust/Cargo.toml
 
-Katkılar GPL-3.0-or-later lisansı altında kabul edilir.
+# 2. Yasal sayfaları strings.xml üzerinden yeniden üret
+python3 tools/build_legal_pages.py
+
+# 3. Android XML kaynak doğrulaması
+python3 -c 'import xml.etree.ElementTree as ET; [ET.parse(p) for p in ["app/src/main/res/values/strings.xml","app/src/main/res/values-en/strings.xml","app/src/main/res/xml/backup_rules.xml","app/src/main/res/xml/data_extraction_rules.xml"]]'
+```
+
+## Çeviri Kuralları
+- Kullanıcıya görünen her yeni metin hem `app/src/main/res/values/strings.xml` (TR) hem de `app/src/main/res/values-en/strings.xml` (EN) dosyasına birlikte eklenmelidir.
+- Kotlin arayüz dosyalarında doğrudan Türkçe metin sabitlenmemelidir.
+
+## Yedekleme Tutarlılığı
+Yeni bir `SharedPreferences` dosyası kullanıcı verisi içeriyorsa aynı anda şu üç yerde birlikte tanımlanmalıdır:
+1. `app/src/main/java/com/mmetem55/vardimi/system/Backup.kt` (`VardiBackupAgent`)
+2. `app/src/main/res/xml/backup_rules.xml` (Android 6–11)
+3. `app/src/main/res/xml/data_extraction_rules.xml` (Android 12+)
+
+## Commit Kuralları
+- `Feat:` — yeni özellik
+- `Fix:` — hata düzeltmesi
+- `Perf:` — performans iyileştirmesi
+- `Docs:` — belge, lisans veya yasal metin güncellemesi
+- `CI:` — iş akışı ve otomasyon değişiklikleri
+- `Test:` — test ekleme veya güncelleme
+
+## Güvenlik ve Reproducible Release
+- Gizli anahtar ve parolalar (`keystore.properties`, `*.jks`) kesinlikle depoya eklenmez.
+- Release derlemelerinde `isDebuggable = false`, `isJniDebuggable = false`, `useLegacyPackaging = false` (16 KB sayfa hizalaması) ve `dependenciesInfo.includeInApk = false` etkindir.
+- Uygulama içi güncelleme (`AppUpdate.kt`), resmî Android `PackageInstaller` oturum API'sini `USER_ACTION_REQUIRED` ile kullanır.

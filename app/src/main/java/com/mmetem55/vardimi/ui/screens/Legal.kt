@@ -161,7 +161,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 Hint(stringResource(R.string.about_not_official))
             }
             SectionCard(stringResource(R.string.about_sources)) {
-                listOf(R.string.src_ibb, R.string.src_gtfs, R.string.src_iett, R.string.src_metro, R.string.src_ispark, R.string.src_traffic, R.string.src_city, R.string.src_dams, R.string.src_layers, R.string.src_pharmacy).forEach { Bullet(stringResource(it)) }
+                listOf(R.string.src_ibb, R.string.src_gtfs, R.string.src_iett, R.string.src_metro, R.string.src_ispark, R.string.src_traffic, R.string.src_city, R.string.src_dams, R.string.src_layers, R.string.src_pharmacy, R.string.src_photon).forEach { Bullet(stringResource(it)) }
             }
             SectionCard(stringResource(R.string.about_maps)) { listOf(R.string.src_osm, R.string.src_ofm, R.string.src_maplibre).forEach { Bullet(stringResource(it)) } }
             SectionCard(stringResource(R.string.about_libs)) { Bullet(stringResource(R.string.src_libs)) }

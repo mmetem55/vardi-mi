@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "app/src/main/rust/**"
+      - "app/src/main/res/values*/strings.xml"
+      - "app/src/main/res/xml/**"
+      - "tools/build_legal_pages.py"
+  workflow_dispatch:
+
+jobs:
+  rust-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path app/src/main/rust/Cargo.toml
+
+  xml-and-legal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate Android XML resources
+        run: |
+          python3 - << 'PYEOF'
+          import xml.etree.ElementTree as ET
+          for p in [
+              "app/src/main/res/values/strings.xml",
+              "app/src/main/res/values-en/strings.xml",
+              "app/src/main/res/xml/backup_rules.xml",
+              "app/src/main/res/xml/data_extraction_rules.xml",
+              "app/src/main/AndroidManifest.xml",
+          ]:
+              ET.parse(p)
+              print("OK XML:", p)
+          PYEOF
+      - name: Verify generated legal pages match strings.xml
+        run: python3 tools/build_legal_pages.py && git diff --exit-code site/privacy site/terms

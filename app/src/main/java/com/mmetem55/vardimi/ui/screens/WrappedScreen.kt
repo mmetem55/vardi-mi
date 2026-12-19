@@ -313,17 +313,17 @@ fun WrappedScreen(onBack: () -> Unit) {
     if (showClear) {
         AlertDialog(
             onDismissRequest = { showClear = false },
-            title = { Text("Tüm özet verilerini sil?") },
-            text = { Text("Kaydedilmiş aylık ve yıllık tüm yerel kullanım istatistikleri sıfırlanacak. Bu işlem geri alınamaz.") },
+            title = { Text(stringResource(R.string.wrapped_clear_title)) },
+            text = { Text(stringResource(R.string.wrapped_clear_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     UsageTracker.clear()
                     version++
                     showClear = false
-                }) { Text("Sil", color = cs.error) }
+                }) { Text(stringResource(R.string.action_delete), color = cs.error) }
             },
             dismissButton = {
-                TextButton(onClick = { showClear = false }) { Text("Vazgeç") }
+                TextButton(onClick = { showClear = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

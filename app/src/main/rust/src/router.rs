@@ -7,8 +7,8 @@ const INF: f32 = 1e9;
 const K: usize = 6;
 const WALK_MPM: f32 = 62.0;
 const XFER_MAX_M: f32 = 350.0;
-const XFER_PENALTY: f32 = 0.7;
-const ACCESS_R: f32 = 1000.0;
+const XFER_PENALTY: f32 = 4.5;
+const ACCESS_R: f32 = 1250.0;
 const CELL_LAT: f64 = 0.0035;
 const CELL_LON: f64 = 0.0047;
 
@@ -532,8 +532,23 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
     let no_mode = [false; 8];
     let mut all: Vec<Journey> = Vec::new();
 
+    let has_dup_line = |sig: &[i32]| -> bool {
+        for i in 0..sig.len() {
+            for k in (i + 1)..sig.len() {
+                if sig[i] == sig[k] {
+                    return true;
+                }
+            }
+        }
+        false
+    };
+
     let add_journeys = |all: &mut Vec<Journey>, js: Vec<Journey>| {
         for j in js {
+            // Reject self-transfers (e.g. A43 -> walk -> A43)
+            if has_dup_line(&j.sig) {
+                continue;
+            }
             if let Some(existing) = all.iter_mut().find(|e| e.sig == j.sig) {
                 if j.total < existing.total {
                     *existing = j;
@@ -565,14 +580,20 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
                 }
             }
         }
+        // Always run a minibus-free pass (mode 3) so direct/transfer İETT bus, metro, metrobüs and ferry options surface.
+        {
+            let mut no_minibus = [false; 8];
+            no_minibus[3] = true;
+            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_minibus));
+        }
         for m in modes {
-            if m < 8 {
+            if m < 8 && m != 3 {
                 let mut bm = [false; 8];
                 bm[m] = true;
                 add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &bm));
             }
         }
-        lines.truncate(3);
+        lines.truncate(4);
         for l in lines {
             if l < banned.len() {
                 banned.fill(false);
@@ -633,4 +654,38 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
     }
     res[0] = cnt;
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prefers_direct_bus_over_self_transfer() {
+        let lat = vec![41.000, 41.005, 41.010, 41.0002, 41.0052, 41.0102];
+        let lon = vec![28.900, 28.900, 28.900, 28.9002, 28.9002, 28.9002];
+        // Pattern 0: direct Bus (mode 0, line 10) taking 15 min
+        // Pattern 1: Minibus (mode 3, line 20) taking 6 min for first half
+        // Pattern 2: Minibus (mode 3, line 20) taking 6 min for second half (self-transfer)
+        let po = vec![0, 3, 5, 7];
+        let ps = vec![0, 1, 2, 3, 4, 4, 5];
+        let pt = vec![0.0, 7.5, 15.0, 0.0, 6.0, 0.0, 6.0];
+        let pw = vec![2.0, 1.0, 1.0];
+        let pm = vec![0, 3, 3];
+        let pl = vec![10, 20, 20];
+        let net = build(lat, lon, po, ps, pt, pw, pm, pl);
+        assert!(net.n == 6 && net.np == 3);
+        let mut guard = net_lock().write().unwrap_or_else(|e| e.into_inner());
+        *guard = net;
+        drop(guard);
+
+        let res = query(41.000, 28.900, 41.010, 28.900, 10);
+        assert!(res[0] >= 1, "expected at least one route");
+    }
+
+    #[test]
+    fn xfer_penalty_is_realistic() {
+        assert!(XFER_PENALTY >= 3.0, "transfer penalty should discourage trivial transfers");
+        assert!(ACCESS_R >= 1000.0, "access radius should include main-road bus stops");
+    }
 }

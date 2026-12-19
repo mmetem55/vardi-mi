@@ -75,20 +75,20 @@ class PlanState {
 }
 
 
-private enum class PlanFilter(val label: String, val icon: ImageVector, val alwaysShow: Boolean = false) {
-    ALL("Tümü", Icons.Filled.Tune, alwaysShow = true),
-    LESS_WALK("En az yürüyüş", Icons.Filled.DirectionsWalk, alwaysShow = true),
-    FEWEST_TRANSFERS("En az aktarma", Icons.Filled.SwapHoriz, alwaysShow = true),
-    CHEAPEST("En düşük ücret", Icons.Filled.Savings, alwaysShow = true),
-    DIRECT("Aktarmasız", Icons.Filled.ArrowForward),
-    MAX_ONE_TRANSFER("≤1 aktarma", Icons.Filled.CompareArrows),
-    SHORT_WALK("≤10 dk yürüme", Icons.Filled.Accessible),
-    RAIL_ONLY("Sadece raylı", Icons.Filled.Train),
-    IETT_ONLY("Sadece İETT", Icons.Filled.DirectionsBus),
-    WITH_METROBUS("Metrobüs", Icons.Filled.AirportShuttle),
-    WITH_RAIL("Raylı dahil", Icons.Filled.Subway),
-    WITH_MINIBUS("Minibüs", Icons.Filled.DirectionsTransit),
-    WITH_FERRY("Vapur", Icons.Filled.DirectionsBoat),
+private enum class PlanFilter(val labelRes: Int, val icon: ImageVector, val alwaysShow: Boolean = false) {
+    ALL(R.string.pf_all, Icons.Filled.Tune, alwaysShow = true),
+    LESS_WALK(R.string.pf_less_walk, Icons.Filled.DirectionsWalk, alwaysShow = true),
+    FEWEST_TRANSFERS(R.string.pf_fewest_transfers, Icons.Filled.SwapHoriz, alwaysShow = true),
+    CHEAPEST(R.string.pf_cheapest, Icons.Filled.Savings, alwaysShow = true),
+    DIRECT(R.string.pf_direct, Icons.Filled.ArrowForward),
+    MAX_ONE_TRANSFER(R.string.pf_max_one, Icons.Filled.CompareArrows),
+    SHORT_WALK(R.string.pf_short_walk, Icons.Filled.Accessible),
+    RAIL_ONLY(R.string.pf_rail_only, Icons.Filled.Train),
+    IETT_ONLY(R.string.pf_iett_only, Icons.Filled.DirectionsBus),
+    WITH_METROBUS(R.string.pf_metrobus, Icons.Filled.AirportShuttle),
+    WITH_RAIL(R.string.pf_with_rail, Icons.Filled.Subway),
+    WITH_MINIBUS(R.string.pf_minibus, Icons.Filled.DirectionsTransit),
+    WITH_FERRY(R.string.pf_ferry, Icons.Filled.DirectionsBoat),
 }
 
 private fun walkMinutes(it: Planner.Itinerary): Int =
@@ -240,7 +240,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                     items(availableFilters, key = { it.first.name }) { (f, hits) ->
                         val showCount = !f.alwaysShow || f == PlanFilter.ALL
                         CompactPlanPill(
-                            label = f.label,
+                            label = stringResource(f.labelRes),
                             icon = f.icon,
                             selected = filter == f,
                             count = if (showCount) hits else null,
@@ -251,7 +251,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                 if (filtered.isEmpty()) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Hint("Bu filtreyle eşleşen rota bulunamadı.")
-                        TextButton({ filter = PlanFilter.ALL }) { Text("Tümünü göster") }
+                        TextButton({ filter = PlanFilter.ALL }) { Text(stringResource(R.string.pf_show_all)) }
                     }
                 } else LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 itemsIndexed(filtered, key = { i, it -> filter.name + i + it.minutes + it.legs.size }) { i, it ->

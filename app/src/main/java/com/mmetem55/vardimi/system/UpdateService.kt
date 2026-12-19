@@ -75,6 +75,16 @@ class UpdateService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
+    override fun onTimeout(startId: Int) {
+        // Android 14 (API 34) foreground service timeout callback
+        finish()
+    }
+
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        // Android 15+ (API 35/36/37) required dataSync foreground service timeout callback
+        finish()
+    }
+
     override fun onDestroy() { scope.cancel(); runCatching { lock?.release() }; super.onDestroy() }
 
     companion object {
