@@ -126,7 +126,7 @@ object Planner {
         dName: String,
         dLat: Double,
         dLon: Double,
-        max: Int = 30,
+        max: Int = 50,
         excludedModes: Set<Mode> = emptySet(),
     ): List<Itinerary> {
         if (pats.isEmpty()) return emptyList()

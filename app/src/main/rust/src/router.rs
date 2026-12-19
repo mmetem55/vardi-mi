@@ -6,9 +6,9 @@ use crate::hash::{fx_map, FxHashMap};
 const INF: f32 = 1e9;
 const K: usize = 6;
 const WALK_MPM: f32 = 62.0;
-const XFER_MAX_M: f32 = 350.0;
+const XFER_MAX_M: f32 = 450.0;
 const XFER_PENALTY: f32 = 4.5;
-const ACCESS_R: f32 = 1250.0;
+const ACCESS_R: f32 = 1500.0;
 const CELL_LAT: f64 = 0.0035;
 const CELL_LON: f64 = 0.0047;
 
@@ -147,8 +147,8 @@ fn access_stops(g: &Net, la: f64, lo: f64) -> Vec<Access> {
         }
     }
     c.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-    if c.len() > 100 {
-        c.truncate(100);
+    if c.len() > 150 {
+        c.truncate(150);
     }
     c.into_iter()
         .map(|(d, stop)| Access {
@@ -524,6 +524,93 @@ fn mask_to_modes(mask: i32) -> [bool; 8] {
 
 const ALL_MODES_MASK: i32 = 0b11111; // Bus(0), Metrobus(1), Rail(2), Minibus(3), Ferry(4)
 
+/// Scans every pattern serving the origin access stops to find ALL direct (0-transfer) lines
+/// to the destination across every allowed mode (every direct bus, minibus, metrobüs, rail, ferry).
+fn find_direct_rides(
+    g: &Net,
+    from: &[Access],
+    dest_walk: &[f32],
+    banned_mode: &[bool],
+) -> Vec<Journey> {
+    let mut best_by_line: FxHashMap<i32, Journey> = fx_map();
+    for a in from {
+        let e_start = g.so[a.stop] as usize;
+        let e_end = g.so[a.stop + 1] as usize;
+        for e in e_start..e_end {
+            let p = g.sp[e] as usize;
+            let mode = g.pm[p] as usize;
+            if mode < banned_mode.len() && banned_mode[mode] {
+                continue;
+            }
+            let line = g.pl[p];
+            let base = g.po[p] as usize;
+            let len = (g.po[p + 1] - g.po[p]) as usize;
+            let board_pos = g.si[e] as usize;
+            let wait = g.pw[p];
+
+            let mut best_j: Option<(f32, usize, f32, f32)> = None;
+            for j in (board_pos + 1)..len {
+                let s = g.ps[base + j] as usize;
+                let dw = dest_walk[s];
+                if dw < INF {
+                    let ride_mins = (g.pt[base + j] - g.pt[base + board_pos]).max(0.5);
+                    let tot = a.mins + wait + ride_mins + dw;
+                    if best_j.map(|x| tot < x.0).unwrap_or(true) {
+                        best_j = Some((tot, j, ride_mins, dw));
+                    }
+                }
+            }
+            if let Some((tot, alight_pos, ride_mins, dw)) = best_j {
+                let replace = best_by_line
+                    .get(&line)
+                    .map(|prev| tot < prev.total)
+                    .unwrap_or(true);
+                if replace {
+                    let mut legs = Vec::with_capacity(3);
+                    if a.mins > 0.0 {
+                        legs.push(Leg {
+                            kind: 0,
+                            a: -1,
+                            b: a.stop as i32,
+                            c: (a.mins * WALK_MPM) as i32,
+                            mins: a.mins,
+                            wait: 0.0,
+                        });
+                    }
+                    legs.push(Leg {
+                        kind: 1,
+                        a: p as i32,
+                        b: board_pos as i32,
+                        c: alight_pos as i32,
+                        mins: ride_mins,
+                        wait,
+                    });
+                    if dw > 0.0 {
+                        let s = g.ps[base + alight_pos] as usize;
+                        legs.push(Leg {
+                            kind: 0,
+                            a: s as i32,
+                            b: -2,
+                            c: (dw * WALK_MPM) as i32,
+                            mins: dw,
+                            wait: 0.0,
+                        });
+                    }
+                    best_by_line.insert(
+                        line,
+                        Journey {
+                            total: tot,
+                            legs,
+                            sig: vec![line],
+                        },
+                    );
+                }
+            }
+        }
+    }
+    best_by_line.into_values().collect()
+}
+
 pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Vec<i32> {
     query_with_modes(o_lat, o_lon, d_lat, d_lon, max_alt, 0)
 }
@@ -598,55 +685,74 @@ pub fn query_with_modes(
     };
 
     if !from.is_empty() && !to.is_empty() {
+        // 1. Instant exhaustive scan of EVERY direct (0-transfer) line across all allowed modes.
+        add_journeys(&mut all, find_direct_rides(&g, &from, &dest_walk, &base_modes));
+
+        // 2. Unrestricted multi-transfer RAPTOR.
         add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &base_modes));
 
-        // Targeted diversity passes so bus, metrobüs, rail, ferry and minibus alternatives all surface.
+        // 3. Targeted mode-diversity passes so bus, metrobüs, rail, ferry and minibus all surface.
         let diversity_masks = [
-            1 << 3,                       // no minibus (İETT bus, metrobüs, rail, ferry)
-            1 << 0,                       // no bus (metrobüs, rail, ferry, minibus)
-            (1 << 0) | (1 << 3),          // trunk modes: metrobüs + rail + ferry
-            0b11110,                      // bus only
-            0b11101,                      // metrobüs only
-            0b11011,                      // rail only
-            0b10111,                      // minibus only
-            (1 << 1) | (1 << 3),          // ferry + rail + bus
+            1 << 3,                         // no minibus
+            1 << 0,                         // no bus
+            (1 << 0) | (1 << 3),            // trunk modes: metrobüs + rail + ferry
+            0b11110,                        // bus only
+            0b11101,                        // metrobüs only
+            0b11011,                        // rail only
+            0b10111,                        // minibus only
+            0b01111,                        // ferry only
+            (1 << 1) | (1 << 3),            // ferry + rail + bus
             (1 << 0) | (1 << 1) | (1 << 3), // ferry + rail
         ];
         for extra in diversity_masks {
             run_with_mask(&mut all, &banned, extra);
         }
 
-        // Ban individual modes appearing in the fastest route.
-        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-        if let Some(best) = all.first().cloned() {
-            let mut used_modes: Vec<usize> = Vec::new();
-            for l in &best.legs {
-                if l.kind == 1 {
-                    let md = g.pm[l.a as usize] as usize;
-                    if md < 5 && !used_modes.contains(&md) {
-                        used_modes.push(md);
+        // 4. Iterative line banning per mode (top 3 lines in each mode) to expose more transfer routes.
+        for mode_idx in 0..5usize {
+            if base_modes[mode_idx] {
+                continue;
+            }
+            let only_mode = ALL_MODES_MASK & !(1 << mode_idx);
+            let m_mask = base_mask | only_mode;
+            let bm = mask_to_modes(m_mask);
+            let mut mode_banned = vec![false; g.max_line + 1];
+            for _ in 0..3 {
+                let found = run_raptor(&g, &from, &dest_walk, &mode_banned, &bm);
+                if found.is_empty() {
+                    break;
+                }
+                let mut added_line = false;
+                for j in &found {
+                    if let Some(&first_ln) = j.sig.first() {
+                        let lu = first_ln as usize;
+                        if lu < mode_banned.len() && !mode_banned[lu] {
+                            mode_banned[lu] = true;
+                            added_line = true;
+                        }
                     }
                 }
-            }
-            for m in used_modes {
-                run_with_mask(&mut all, &banned, 1 << m);
+                add_journeys(&mut all, found);
+                if !added_line {
+                    break;
+                }
             }
         }
 
-        // Ban up to 6 distinct lines from the top routes found so far for richer alternatives.
+        // 5. Ban up to 10 distinct lines from the top mixed routes found so far.
         all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
         let mut lines: Vec<usize> = Vec::new();
-        for j in all.iter().take(6) {
+        for j in all.iter().take(12) {
             for &ln in &j.sig {
                 let lu = ln as usize;
                 if lu < banned.len() && !lines.contains(&lu) {
                     lines.push(lu);
                 }
-                if lines.len() >= 6 {
+                if lines.len() >= 10 {
                     break;
                 }
             }
-            if lines.len() >= 6 {
+            if lines.len() >= 10 {
                 break;
             }
         }
@@ -656,7 +762,7 @@ pub fn query_with_modes(
             add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &base_modes));
         }
 
-        // Ban the leading lines of the top 2 distinct routes together.
+        // 6. Ban the leading lines of the top 2 distinct routes together.
         all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
         if all.len() > 1 && !all[0].sig.is_empty() && !all[1].sig.is_empty() {
             banned.fill(false);
@@ -690,11 +796,56 @@ pub fn query_with_modes(
     }
 
     all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-    let limit = all.first().map(|j| j.total * 2.3 + 30.0).unwrap_or(0.0);
-    let mut cnt = 0i32;
-    for j in &all {
-        if cnt >= max_alt || j.total > limit {
+    let limit = all.first().map(|j| j.total * 2.5 + 35.0).unwrap_or(0.0);
+    let max_out = max_alt as usize;
+
+    // Guarantee mode diversity in the capped output: keep up to 4 fastest routes per mode first.
+    let mut selected = vec![false; all.len()];
+    let mut mode_counts = [0usize; 5];
+    let mut picked = 0usize;
+    for (idx, j) in all.iter().enumerate() {
+        if picked >= max_out || j.total > limit {
             break;
+        }
+        let mut uses_underrep = false;
+        for l in &j.legs {
+            if l.kind == 1 {
+                let md = g.pm[l.a as usize] as usize;
+                if md < 5 && mode_counts[md] < 4 {
+                    uses_underrep = true;
+                    break;
+                }
+            }
+        }
+        if uses_underrep {
+            selected[idx] = true;
+            picked += 1;
+            for l in &j.legs {
+                if l.kind == 1 {
+                    let md = g.pm[l.a as usize] as usize;
+                    if md < 5 {
+                        mode_counts[md] += 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // Fill remaining slots with the fastest remaining journeys within limit.
+    for (idx, j) in all.iter().enumerate() {
+        if picked >= max_out || j.total > limit {
+            break;
+        }
+        if !selected[idx] {
+            selected[idx] = true;
+            picked += 1;
+        }
+    }
+
+    let mut cnt = 0i32;
+    for (idx, j) in all.iter().enumerate() {
+        if !selected[idx] {
+            continue;
         }
         res.push((j.total * 10.0).round() as i32);
         res.push(j.legs.len() as i32);
@@ -783,5 +934,23 @@ mod tests {
             }
             idx += 6;
         }
+    }
+
+    #[test]
+    fn finds_all_direct_bus_and_other_lines() {
+        let _g = test_lock();
+        let lat = vec![41.000, 41.010, 41.0001, 41.0101, 41.0002, 41.0102];
+        let lon = vec![28.900, 28.900, 28.9001, 28.9001, 28.9002, 28.9002];
+        // Three parallel direct lines: Bus 1, Bus 2, Minibus 3
+        let po = vec![0, 2, 4, 6];
+        let ps = vec![0, 1, 2, 3, 4, 5];
+        let pt = vec![0.0, 15.0, 0.0, 18.0, 0.0, 12.0];
+        let pw = vec![2.0, 2.0, 2.0];
+        let pm = vec![0, 0, 3];
+        let pl = vec![101, 102, 201];
+        build(lat, lon, po, ps, pt, pw, pm, pl);
+
+        let res = query_with_modes(41.000, 28.900, 41.010, 28.900, 20, 0);
+        assert!(res[0] >= 3, "expected all 3 direct lines to be returned, got {}", res[0]);
     }
 }
