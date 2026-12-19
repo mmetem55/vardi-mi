@@ -33,6 +33,7 @@ import com.mmetem55.vardimi.ui.components.SearchField
 import com.mmetem55.vardimi.ui.components.dist
 import com.mmetem55.vardimi.ui.components.me
 import com.mmetem55.vardimi.ui.map.MapState
+import com.mmetem55.vardimi.ui.map.Poi
 import com.mmetem55.vardimi.ui.map.PoiSet
 import kotlinx.coroutines.launch
 
@@ -45,13 +46,21 @@ private fun layerIcon(k: OpenCity.LayerKind): ImageVector = when (k) {
 }
 
 @Composable
-fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) {
+fun CityLayersScreen(
+    ms: MapState,
+    onBack: () -> Unit,
+    onPoi: (PoiSet) -> Unit,
+    onRoute: (Poi) -> Unit,
+) {
     val cs = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val pos = me(ms)
+    val pStatus by OpenCity.pharmacyStatus.collectAsState()
 
     var selectedName by rememberSaveable { mutableStateOf(OpenCity.LayerKind.ISTANBULKART.name) }
-    val selected = remember(selectedName) { OpenCity.LayerKind.valueOf(selectedName) }
+    val selected = remember(selectedName) {
+        runCatching { OpenCity.LayerKind.valueOf(selectedName) }.getOrDefault(OpenCity.LayerKind.ISTANBULKART)
+    }
     var query by rememberSaveable(selectedName) { mutableStateOf("") }
     var items by remember(selectedName) { mutableStateOf<List<OpenCity.LayerPoint>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -78,11 +87,14 @@ fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(
             title = "Şehir katmanları",
-            subtitle = "İBB Açık Veri katmanlarını haritada açın",
+            subtitle = "İBB Açık Veri ve nöbetçi eczaneler",
             onBack = onBack,
             trailing = {
-                Row {
-                    IconAction(Icons.Filled.Refresh, "Yenile", { reload(true) })
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconAction(Icons.Filled.Refresh, "Yenile", { reload(true) }, busy = busy)
                     if (!filtered.isNullOrEmpty()) {
                         IconAction(Icons.Filled.Map, "Haritada göster", { onPoi(OpenCity.toPoiSet(selected, filtered)) })
                     }
@@ -129,8 +141,17 @@ fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) 
                 }
             }
             filtered.isNullOrEmpty() -> {
+                val emptyMsg = if (selected == OpenCity.LayerKind.PHARMACY) {
+                    when (pStatus) {
+                        "pending" -> "Bugünün resmî nöbetçi eczane listesi henüz yayınlanmadı. (Veri: Eczane Adresi)"
+                        "official_empty" -> "Bu kapsam için resmî nöbetçi eczane kaydı bulunamadı. (Veri: Eczane Adresi)"
+                        else -> "Nöbetçi eczaneler şu an yüklenemedi. Veri kaynağı geçici olarak erişilemez olabilir."
+                    }
+                } else {
+                    "${selected.title} şu an yüklenemedi. Veri kaynağı geçici olarak erişilemez olabilir."
+                }
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Hint("${selected.title} şu an yüklenemedi. Veri kaynağı geçici olarak erişilemez olabilir.")
+                    Hint(emptyMsg)
                 }
             }
             else -> {
@@ -140,11 +161,20 @@ fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) 
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     item(key = "meta") {
-                        Hint("${filtered.size} kayıt · Kaynak: ${selected.sourceLabel}")
+                        Hint("${filtered.size} kayıt · ${selected.sourceLabel}")
                     }
                     items(filtered, key = { it.id }) { p ->
                         val sub = listOf(p.sub, p.district).filter { it.isNotBlank() }.distinct().joinToString(" · ")
                         val accent = Color(selected.color)
+                        val asPoi = Poi(
+                            id = p.id,
+                            lat = p.lat,
+                            lon = p.lon,
+                            title = p.name,
+                            sub = sub.ifBlank { null },
+                            color = selected.color,
+                            kind = selected.id,
+                        )
                         CompactRow(
                             badge = null,
                             title = p.name,
@@ -158,7 +188,14 @@ fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) 
                                     Icon(layerIcon(selected), null, Modifier.size(19.dp), tint = accent)
                                 }
                             },
-                            trailing = { Dist(pos?.let { dist(it.first, it.second, p.lat, p.lon) }) },
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Dist(pos?.let { dist(it.first, it.second, p.lat, p.lon) })
+                                    IconButton(onClick = { onRoute(asPoi) }, modifier = Modifier.size(36.dp)) {
+                                        Icon(Icons.Filled.Directions, contentDescription = "Nasıl giderim?", tint = cs.primary, modifier = Modifier.size(20.dp))
+                                    }
+                                }
+                            },
                         )
                     }
                     item(key = "pad") { Spacer(Modifier.height(16.dp)) }

@@ -3,6 +3,7 @@ package com.mmetem55.vardimi.data
 import com.mmetem55.vardimi.ui.map.Poi
 import com.mmetem55.vardimi.ui.map.PoiSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,12 +12,16 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Public Istanbul open-data layers fetched directly from data.ibb.gov.tr (CKAN)
- * and Eczane Adresi (e-Devlet / TİTCK, CC BY 4.0). No API keys, no backend server.
+ * and Eczane Adresi Public REST API v1 (e-Devlet / TİTCK, CC BY 4.0).
+ * No API keys, no backend server.
  */
 object OpenCity {
     private const val CKAN = "https://data.ibb.gov.tr/api/3/action"
-    private const val DUTY_PHARMACY_URL = "https://eczaneadresi.com/api/public/widget/duty?scope=city&city=istanbul&limit=200"
+    private const val DUTY_V1 = "https://eczaneadresi.com/api/public/v1/duty-pharmacies?city=istanbul&limit=200"
     private val POINT_RX = Regex("POINT\\s*\\(([-0-9.]+)\\s+([-0-9.]+)\\)", RegexOption.IGNORE_CASE)
+
+    /** Latest status from duty-pharmacies v1 API: "ok", "pending", "official_empty", or "error". */
+    val pharmacyStatus = MutableStateFlow<String?>(null)
 
     enum class LayerKind(
         val id: String,
@@ -31,7 +36,7 @@ object OpenCity {
         WIFI("wifi", "İBB Wi-Fi noktaları", "İBB Wi-Fi", 0xFF00838F.toInt(), "ibb wifi lokasyon", 7L * 24 * 3600_000, "İBB Açık Veri"),
         EV_CHARGE("ev", "Elektrikli araç şarj istasyonları", "Elektrikli Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "İBB Açık Veri"),
         TAXI("taxi", "Taksi durakları", "Taksi", 0xFFF9A825.toInt(), "taksi durakları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Nöbetçi Eczane", 0xFFC62828.toInt(), "", 30 * 60_000L, "Eczane Adresi · e-Devlet/TİTCK (CC BY 4.0)"),
+        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Nöbetçi Eczane", 0xFFC62828.toInt(), "", 5 * 60_000L, "Veri: Eczane Adresi (e-Devlet / TİTCK)"),
     }
 
     data class LayerPoint(
@@ -51,8 +56,11 @@ object OpenCity {
             memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext it.second }
         }
         val fetched = runCatching {
-            if (kind == LayerKind.PHARMACY) fetchDutyPharmacies() else fetchFromCkan(kind)
+            if (kind == LayerKind.PHARMACY) fetchDutyPharmaciesV1() else fetchFromCkan(kind)
+        }.onFailure {
+            if (kind == LayerKind.PHARMACY) pharmacyStatus.value = "error"
         }.getOrNull()
+
         if (!fetched.isNullOrEmpty()) {
             memCache[kind.id] = now to fetched
             return@withContext fetched
@@ -60,33 +68,24 @@ object OpenCity {
         memCache[kind.id]?.second ?: emptyList()
     }
 
-    private fun fetchDutyPharmacies(): List<LayerPoint> {
-        val raw = Http.get(DUTY_PHARMACY_URL, 20_000).trim()
-        val arr = when {
-            raw.startsWith("[") -> JSONArray(raw)
-            raw.startsWith("{") -> {
-                val o = JSONObject(raw)
-                o.optJSONArray("data")
-                    ?: o.optJSONArray("items")
-                    ?: o.optJSONArray("pharmacies")
-                    ?: o.optJSONArray("results")
-                    ?: o.optJSONArray("records")
-                    ?: return emptyList()
-            }
-            else -> return emptyList()
-        }
+    private fun fetchDutyPharmaciesV1(): List<LayerPoint> {
+        val raw = Http.get(DUTY_V1, 20_000).trim()
+        val root = JSONObject(raw)
+        val status = root.optString("status", "ok")
+        pharmacyStatus.value = status
+        val arr = root.optJSONArray("pharmacies") ?: return emptyList()
         val out = ArrayList<LayerPoint>(arr.length())
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
-            val pair = pickCoords(o) ?: continue
-            val (lat, lon) = pair
+            val lat = o.optDouble("lat", Double.NaN)
+            val lon = o.optDouble("lng", o.optDouble("lon", Double.NaN))
             if (!validIstanbul(lat, lon)) continue
-            val name = pickString(o, NAME_KEYS).ifBlank { "Nöbetçi Eczane" }
-            val district = pickString(o, DISTRICT_KEYS)
-            val address = o.optString("address", o.optString("adres", "")).trim()
-            val phone = o.optString("phone", o.optString("telefon", "")).trim()
+            val name = o.optString("name", "").trim().ifBlank { "Nöbetçi Eczane" }
+            val district = o.optString("district", o.optString("districtName", "")).trim()
+            val address = o.optString("address", "").trim()
+            val phone = o.optString("phone", "").trim()
             val sub = listOf(address, phone).filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(" · ")
-            out.add(LayerPoint("pharmacy_$i", name, sub, district, lat, lon))
+            out.add(LayerPoint("pharmacy_${o.optString("slug", i.toString())}", name, sub, district, lat, lon))
         }
         return out
     }

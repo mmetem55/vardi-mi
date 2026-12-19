@@ -152,7 +152,7 @@ fun App() {
                     Page.Wrapped -> WrappedScreen { stack.removeLast() }
                     Page.About -> AboutScreen { stack.removeLast() }
                     Page.City -> CityScreen(ms) { stack.removeLast() }
-                    Page.CityLayers -> CityLayersScreen(ms, { stack.removeLast() }, ::poi)
+                    Page.CityLayers -> CityLayersScreen(ms, { stack.removeLast() }, ::poi, ::routeTo)
                     is Page.TransitHome -> TransitScreen(ms, top.mode, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, { stack.add(Page.TransitStop(it)) })
                     is Page.TransitLine -> TransitLineScreen(ms, top.id, { stack.removeLast() }, { stack.add(Page.TransitStop(it)) }, ::poi)
                     is Page.TransitStop -> TransitStopScreen(top.id, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, ::poi)
