@@ -1,4 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
+import androidx.compose.ui.res.stringResource
+import com.mmetem55.vardimi.R
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween

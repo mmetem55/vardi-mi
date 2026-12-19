@@ -673,11 +673,11 @@ mod tests {
         let pw = vec![2.0, 1.0, 1.0];
         let pm = vec![0, 3, 3];
         let pl = vec![10, 20, 20];
-        let net = build(lat, lon, po, ps, pt, pw, pm, pl);
-        assert!(net.n == 6 && net.np == 3);
-        let mut guard = net_lock().write().unwrap_or_else(|e| e.into_inner());
-        *guard = net;
-        drop(guard);
+        build(lat, lon, po, ps, pt, pw, pm, pl);
+        {
+            let guard = net_lock().read().unwrap_or_else(|e| e.into_inner());
+            assert!(guard.n == 6 && guard.np == 3);
+        }
 
         let res = query(41.000, 28.900, 41.010, 28.900, 10);
         assert!(res[0] >= 1, "expected at least one route");
