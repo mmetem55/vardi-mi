@@ -248,58 +248,67 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
                 val s = Transit.stops[dir.stops[i]]
                 val labelText = s?.let { Transit.label(it) } ?: dir.stops[i]
                 val etaText = sel?.let { Transit.fmt(it + dir.off.getOrElse(i) { 0 }) } ?: "+${dir.off.getOrElse(i) { 0 }} ${stringResource(R.string.min_short)}"
-                if (rail) {
-                    val railColor = railLineColor(route.name, Color(Transit.RAIL_COLOR))
-                    val isFirst = i == 0
-                    val isLast = i == dir.stops.size - 1
-                    RailTimelineRow(
-                        lineColor = railColor,
-                        first = isFirst,
-                        last = isLast,
-                        travelDown = true,
-                        gapBridge = 12.dp,
-                        onClick = { onStop(dir.stops[i]) },
-                    ) {
-                        Row(Modifier.fillMaxWidth().padding(end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(
-                                        labelText,
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                                        fontWeight = if (isFirst || isLast) FontWeight.Bold else FontWeight.Medium,
-                                        color = cs.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                    Text(
-                                        "#${i + 1}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = cs.onSurfaceVariant.copy(alpha = 0.72f),
-                                    )
-                                }
-                                if (isFirst || isLast) {
-                                    Text(
-                                        if (isFirst) "İlk istasyon" else "Son istasyon",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = railColor,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
+                val isFerry = route.mode == "f"
+                val lineColor = when {
+                    rail -> railLineColor(route.name, Color(Transit.RAIL_COLOR))
+                    isFerry -> Color(0xFF00838F)
+                    else -> Color(0xFFB26A00)
+                }
+                val firstLabel = when {
+                    rail -> "İlk istasyon"
+                    isFerry -> "İlk iskele"
+                    else -> "İlk durak"
+                }
+                val lastLabel = when {
+                    rail -> "Son istasyon"
+                    isFerry -> "Son iskele"
+                    else -> "Son durak"
+                }
+                val isFirst = i == 0
+                val isLast = i == dir.stops.size - 1
+                RailTimelineRow(
+                    lineColor = lineColor,
+                    first = isFirst,
+                    last = isLast,
+                    travelDown = true,
+                    gapBridge = 12.dp,
+                    dashed = isFerry,
+                    trackWidth = if (rail) 5.dp else 4.dp,
+                    onClick = { onStop(dir.stops[i]) },
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    labelText,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                                    fontWeight = if (isFirst || isLast) FontWeight.Bold else FontWeight.Medium,
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Text(
+                                    "#${i + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cs.onSurfaceVariant.copy(alpha = 0.72f),
+                                )
                             }
-                            Text(
-                                etaText,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (sel != null) FontWeight.Bold else FontWeight.Medium,
-                                color = if (sel != null) railColor else cs.onSurfaceVariant,
-                            )
+                            if (isFirst || isLast) {
+                                Text(
+                                    if (isFirst) firstLabel else lastLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = lineColor,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLow).clickable { onStop(dir.stops[i]) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.width(22.dp))
-                        Text(labelText, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(etaText, style = MaterialTheme.typography.labelLarge, color = if (sel != null) cs.tertiary else cs.onSurfaceVariant)
+                        Text(
+                            etaText,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (sel != null) FontWeight.Bold else FontWeight.Medium,
+                            color = if (sel != null) lineColor else cs.onSurfaceVariant,
+                        )
                     }
                 }
             }

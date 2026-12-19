@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -396,6 +397,8 @@ internal fun RailTimelineRow(
     last: Boolean,
     travelDown: Boolean = true,
     gapBridge: Dp = 0.dp,
+    dashed: Boolean = false,
+    trackWidth: Dp = 5.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -414,12 +417,13 @@ internal fun RailTimelineRow(
                 .drawBehind {
                     val x = size.width / 2f
                     val cy = size.height / 2f
-                    val trackW = 5.dp.toPx()
+                    val trackW = trackWidth.toPx()
                     val bridge = gapBridge.toPx()
                     val y0 = if (first) cy else 0f
                     val y1 = if (last) cy else size.height + bridge
                     if (y1 > y0) {
-                        drawLine(lineColor, Offset(x, y0), Offset(x, y1), strokeWidth = trackW, cap = StrokeCap.Round)
+                        val dash = if (dashed) PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()), 0f) else null
+                        drawLine(lineColor, Offset(x, y0), Offset(x, y1), strokeWidth = trackW, cap = StrokeCap.Round, pathEffect = dash)
                     }
                     // Subtle directional chevron along the rail below each non-terminal station
                     if (!last && bridge >= 0f) {
