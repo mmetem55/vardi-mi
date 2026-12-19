@@ -147,8 +147,8 @@ fn access_stops(g: &Net, la: f64, lo: f64) -> Vec<Access> {
         }
     }
     c.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-    if c.len() > 80 {
-        c.truncate(80);
+    if c.len() > 100 {
+        c.truncate(100);
     }
     c.into_iter()
         .map(|(d, stop)| Access {
@@ -329,10 +329,11 @@ fn run_raptor(
         let Some(best_stop) = bs else {
             continue;
         };
-        if b_tot > best_total - 0.9 {
+        if b_tot < best_total {
+            best_total = b_tot;
+        } else if b_tot > best_total + 12.0 {
             continue;
         }
-        best_total = b_tot;
 
         let mut rev: Vec<Leg> = Vec::with_capacity(12);
         if dest_walk[best_stop] > 0.0 {
@@ -511,7 +512,30 @@ pub fn build(
     };
 }
 
+fn mask_to_modes(mask: i32) -> [bool; 8] {
+    let mut m = [false; 8];
+    for i in 0..8 {
+        if (mask & (1 << i)) != 0 {
+            m[i] = true;
+        }
+    }
+    m
+}
+
+const ALL_MODES_MASK: i32 = 0b11111; // Bus(0), Metrobus(1), Rail(2), Minibus(3), Ferry(4)
+
 pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Vec<i32> {
+    query_with_modes(o_lat, o_lon, d_lat, d_lon, max_alt, 0)
+}
+
+pub fn query_with_modes(
+    o_lat: f64,
+    o_lon: f64,
+    d_lat: f64,
+    d_lon: f64,
+    max_alt: i32,
+    banned_mode_mask: i32,
+) -> Vec<i32> {
     let mut res = vec![0i32];
     if max_alt <= 0 {
         return res;
@@ -521,6 +545,9 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
         return res;
     }
 
+    let base_mask = banned_mode_mask & ALL_MODES_MASK;
+    let base_modes = mask_to_modes(base_mask);
+
     let from = access_stops(&g, o_lat, o_lon);
     let to = access_stops(&g, d_lat, d_lon);
     let mut dest_walk = vec![INF; g.n];
@@ -529,7 +556,6 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
     }
 
     let mut banned = vec![false; g.max_line + 1];
-    let no_mode = [false; 8];
     let mut all: Vec<Journey> = Vec::new();
 
     let has_dup_line = |sig: &[i32]| -> bool {
@@ -559,52 +585,82 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
         }
     };
 
-    if !from.is_empty() && !to.is_empty() {
-        add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
-    }
+    let run_with_mask = |all: &mut Vec<Journey>, banned: &[bool], extra_mask: i32| {
+        let m = base_mask | extra_mask;
+        if (m & ALL_MODES_MASK) == ALL_MODES_MASK {
+            return;
+        }
+        if extra_mask != 0 && m == base_mask {
+            return;
+        }
+        let bm = mask_to_modes(m);
+        add_journeys(all, run_raptor(&g, &from, &dest_walk, banned, &bm));
+    };
 
-    if !all.is_empty() {
+    if !from.is_empty() && !to.is_empty() {
+        add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &base_modes));
+
+        // Targeted diversity passes so bus, metrobüs, rail, ferry and minibus alternatives all surface.
+        let diversity_masks = [
+            1 << 3,                       // no minibus (İETT bus, metrobüs, rail, ferry)
+            1 << 0,                       // no bus (metrobüs, rail, ferry, minibus)
+            (1 << 0) | (1 << 3),          // trunk modes: metrobüs + rail + ferry
+            0b11110,                      // bus only
+            0b11101,                      // metrobüs only
+            0b11011,                      // rail only
+            0b10111,                      // minibus only
+            (1 << 1) | (1 << 3),          // ferry + rail + bus
+            (1 << 0) | (1 << 1) | (1 << 3), // ferry + rail
+        ];
+        for extra in diversity_masks {
+            run_with_mask(&mut all, &banned, extra);
+        }
+
+        // Ban individual modes appearing in the fastest route.
         all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-        let best = all[0].clone();
+        if let Some(best) = all.first().cloned() {
+            let mut used_modes: Vec<usize> = Vec::new();
+            for l in &best.legs {
+                if l.kind == 1 {
+                    let md = g.pm[l.a as usize] as usize;
+                    if md < 5 && !used_modes.contains(&md) {
+                        used_modes.push(md);
+                    }
+                }
+            }
+            for m in used_modes {
+                run_with_mask(&mut all, &banned, 1 << m);
+            }
+        }
+
+        // Ban up to 6 distinct lines from the top routes found so far for richer alternatives.
+        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
         let mut lines: Vec<usize> = Vec::new();
-        let mut modes: Vec<usize> = Vec::new();
-        for l in &best.legs {
-            if l.kind == 1 {
-                let ln = g.pl[l.a as usize] as usize;
-                let md = g.pm[l.a as usize] as usize;
-                if !lines.contains(&ln) {
-                    lines.push(ln);
+        for j in all.iter().take(6) {
+            for &ln in &j.sig {
+                let lu = ln as usize;
+                if lu < banned.len() && !lines.contains(&lu) {
+                    lines.push(lu);
                 }
-                if !modes.contains(&md) {
-                    modes.push(md);
+                if lines.len() >= 6 {
+                    break;
                 }
             }
-        }
-        // Always run a minibus-free pass (mode 3) so direct/transfer İETT bus, metro, metrobüs and ferry options surface.
-        {
-            let mut no_minibus = [false; 8];
-            no_minibus[3] = true;
-            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_minibus));
-        }
-        for m in modes {
-            if m < 8 && m != 3 {
-                let mut bm = [false; 8];
-                bm[m] = true;
-                add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &bm));
+            if lines.len() >= 6 {
+                break;
             }
         }
-        lines.truncate(4);
         for l in lines {
-            if l < banned.len() {
-                banned.fill(false);
-                banned[l] = true;
-                add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
-            }
-        }
-        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-        if all.len() > 1 && !all[1].sig.is_empty() && !best.sig.is_empty() {
             banned.fill(false);
-            let l0 = best.sig[0] as usize;
+            banned[l] = true;
+            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &base_modes));
+        }
+
+        // Ban the leading lines of the top 2 distinct routes together.
+        all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
+        if all.len() > 1 && !all[0].sig.is_empty() && !all[1].sig.is_empty() {
+            banned.fill(false);
+            let l0 = all[0].sig[0] as usize;
             let l1 = all[1].sig[0] as usize;
             if l0 < banned.len() {
                 banned[l0] = true;
@@ -612,7 +668,7 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
             if l1 < banned.len() {
                 banned[l1] = true;
             }
-            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &no_mode));
+            add_journeys(&mut all, run_raptor(&g, &from, &dest_walk, &banned, &base_modes));
         }
     }
 
@@ -634,7 +690,7 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
     }
 
     all.sort_unstable_by(|a, b| a.total.total_cmp(&b.total));
-    let limit = all.first().map(|j| j.total * 1.9 + 20.0).unwrap_or(0.0);
+    let limit = all.first().map(|j| j.total * 2.3 + 30.0).unwrap_or(0.0);
     let mut cnt = 0i32;
     for j in &all {
         if cnt >= max_alt || j.total > limit {
@@ -659,9 +715,16 @@ pub fn query(o_lat: f64, o_lon: f64, d_lat: f64, d_lon: f64, max_alt: i32) -> Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
+
+    fn test_lock() -> std::sync::MutexGuard<'static, ()> {
+        static L: OnceLock<Mutex<()>> = OnceLock::new();
+        L.get_or_init(|| Mutex::new(())).lock().unwrap_or_else(|e| e.into_inner())
+    }
 
     #[test]
     fn prefers_direct_bus_over_self_transfer() {
+        let _g = test_lock();
         let lat = vec![41.000, 41.005, 41.010, 41.0002, 41.0052, 41.0102];
         let lon = vec![28.900, 28.900, 28.900, 28.9002, 28.9002, 28.9002];
         // Pattern 0: direct Bus (mode 0, line 10) taking 15 min
@@ -687,5 +750,38 @@ mod tests {
     fn xfer_penalty_is_realistic() {
         assert!(XFER_PENALTY >= 3.0, "transfer penalty should discourage trivial transfers");
         assert!(ACCESS_R >= 1000.0, "access radius should include main-road bus stops");
+    }
+
+    #[test]
+    fn mode_exclusion_bitmask_filters_correctly() {
+        let _g = test_lock();
+        let lat = vec![41.000, 41.010, 41.0001, 41.0101];
+        let lon = vec![28.900, 28.900, 28.9001, 28.9001];
+        // Pattern 0: Bus (mode 0, line 100) taking 14 min
+        // Pattern 1: Minibus (mode 3, line 200) taking 10 min
+        let po = vec![0, 2, 4];
+        let ps = vec![0, 1, 2, 3];
+        let pt = vec![0.0, 14.0, 0.0, 10.0];
+        let pw = vec![2.0, 2.0];
+        let pm = vec![0, 3];
+        let pl = vec![100, 200];
+        build(lat, lon, po, ps, pt, pw, pm, pl);
+
+        let both = query_with_modes(41.000, 28.900, 41.010, 28.900, 10, 0);
+        assert!(both[0] >= 2, "expected both bus and minibus routes");
+
+        // Exclude minibus (bit 3) -> only bus (pattern 0)
+        let no_mini = query_with_modes(41.000, 28.900, 41.010, 28.900, 10, 1 << 3);
+        assert!(no_mini[0] >= 1, "expected at least one bus route without minibus");
+        let n_legs = no_mini[2] as usize;
+        let mut idx = 3;
+        for _ in 0..n_legs {
+            let kind = no_mini[idx];
+            let pat = no_mini[idx + 1];
+            if kind == 1 {
+                assert_eq!(pat, 0, "expected bus pattern when minibus is excluded");
+            }
+            idx += 6;
+        }
     }
 }

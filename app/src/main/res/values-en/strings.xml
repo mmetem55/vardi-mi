@@ -489,6 +489,14 @@
     <string name="pf_minibus">Minibus</string>
     <string name="pf_ferry">Ferry</string>
     <string name="pf_show_all">Show all</string>
+    <string name="pf_with_bus">Bus</string>
+    <string name="pf_empty">No routes match this filter.</string>
+    <string name="pf_avoid_bus">No bus</string>
+    <string name="pf_avoid_metrobus">No metrobus</string>
+    <string name="pf_avoid_rail">No rail</string>
+    <string name="pf_avoid_minibus">No minibus</string>
+    <string name="pf_avoid_ferry">No ferry</string>
+    <string name="pf_reset_avoid">Reset exclusions</string>
     <string name="wrapped_clear_title">Clear all summary data?</string>
     <string name="wrapped_clear_body">All saved monthly and yearly local usage statistics will be reset. This cannot be undone.</string>
     <string name="action_delete">Delete</string>

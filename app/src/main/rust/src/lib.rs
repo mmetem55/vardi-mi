@@ -261,6 +261,21 @@ pub extern "system" fn Java_com_mmetem55_vardimi_Native_routerQuery(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_routerQueryFiltered(
+    env: JNIEnv,
+    _this: JObject,
+    o_lat: jdouble,
+    o_lon: jdouble,
+    d_lat: jdouble,
+    d_lon: jdouble,
+    max_alt: jint,
+    banned_mode_mask: jint,
+) -> jintArray {
+    let out = router::query_with_modes(o_lat, o_lon, d_lat, d_lon, max_alt, banned_mode_mask);
+    make_int_array(&env, &out)
+}
+
+#[no_mangle]
 pub extern "system" fn Java_com_mmetem55_vardimi_Native_decodeShape(
     env: JNIEnv,
     _this: JObject,

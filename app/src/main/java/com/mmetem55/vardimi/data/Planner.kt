@@ -119,9 +119,19 @@ object Planner {
     } }
 
     /** Best journeys first; empty when no connection exists or the network is not ready. */
-    fun plan(oName: String, oLat: Double, oLon: Double, dName: String, dLat: Double, dLon: Double, max: Int = 18): List<Itinerary> {
+    fun plan(
+        oName: String,
+        oLat: Double,
+        oLon: Double,
+        dName: String,
+        dLat: Double,
+        dLon: Double,
+        max: Int = 30,
+        excludedModes: Set<Mode> = emptySet(),
+    ): List<Itinerary> {
         if (pats.isEmpty()) return emptyList()
-        val r = Native.routerQuery(oLat, oLon, dLat, dLon, max)
+        val mask = excludedModes.fold(0) { acc, m -> acc or (1 shl m.ordinal) }
+        val r = Native.routerQueryFiltered(oLat, oLon, dLat, dLon, max, mask)
         val out = ArrayList<Itinerary>(); var i = 1
         repeat(r[0]) {
             val total = r[i++]; val n = r[i++]; val legs = ArrayList<Leg>()

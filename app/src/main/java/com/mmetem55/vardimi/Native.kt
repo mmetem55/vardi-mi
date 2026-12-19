@@ -17,6 +17,7 @@ object Native {
     external fun routerBuild(lat: DoubleArray, lon: DoubleArray, patOff: IntArray, patStops: IntArray, patTime: FloatArray, patWait: FloatArray, patMode: IntArray, patLine: IntArray)
     /** [count, per journey: totalMinX10, legs, per leg: kind(0 walk, 1 ride), a, b, c, minX10, waitX10]. */
     external fun routerQuery(oLat: Double, oLon: Double, dLat: Double, dLon: Double, maxAlt: Int): IntArray
+    external fun routerQueryFiltered(oLat: Double, oLon: Double, dLat: Double, dLon: Double, maxAlt: Int, bannedModeMask: Int): IntArray
     /** Builds the full MapLibre FeatureCollection JSON for all stops in one pre-allocated Rust buffer. */
     external fun stopsGeoJson(lat: DoubleArray, lon: DoubleArray, codes: IntArray): String
     /** Decodes a shapes.bin zigzag-varint route segment into interleaved [lat0, lon0, ...] in Rust. */

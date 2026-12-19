@@ -489,6 +489,14 @@
     <string name="pf_minibus">Minibüs</string>
     <string name="pf_ferry">Vapur</string>
     <string name="pf_show_all">Tümünü göster</string>
+    <string name="pf_with_bus">Otobüs</string>
+    <string name="pf_empty">Bu filtreyle eşleşen rota bulunamadı.</string>
+    <string name="pf_avoid_bus">Otobüs kullanma</string>
+    <string name="pf_avoid_metrobus">Metrobüs kullanma</string>
+    <string name="pf_avoid_rail">Raylı kullanma</string>
+    <string name="pf_avoid_minibus">Minibüs kullanma</string>
+    <string name="pf_avoid_ferry">Vapur kullanma</string>
+    <string name="pf_reset_avoid">Hariç tutmaları sıfırla</string>
     <string name="wrapped_clear_title">Tüm özet verilerini sil?</string>
     <string name="wrapped_clear_body">Kaydedilmiş aylık ve yıllık tüm yerel kullanım istatistikleri sıfırlanacak. Bu işlem geri alınamaz.</string>
     <string name="action_delete">Sil</string>

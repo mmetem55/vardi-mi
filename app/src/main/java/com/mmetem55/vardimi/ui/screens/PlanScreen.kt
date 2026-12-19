@@ -69,6 +69,7 @@ class PlanState {
     val to = mutableStateOf<Place?>(null)
     val plans = mutableStateOf<List<Planner.Itinerary>?>(null)
     val open = mutableStateOf(0)
+    val excludedModes = mutableStateOf(emptySet<Planner.Mode>())
     val scroll = androidx.compose.foundation.lazy.LazyListState()
     var shownFor = ""
     var useMyLocation = false // start from where the user is, as soon as that is known
@@ -85,6 +86,7 @@ private enum class PlanFilter(val labelRes: Int, val icon: ImageVector, val alwa
     SHORT_WALK(R.string.pf_short_walk, Icons.Filled.Accessible),
     RAIL_ONLY(R.string.pf_rail_only, Icons.Filled.Train),
     IETT_ONLY(R.string.pf_iett_only, Icons.Filled.DirectionsBus),
+    WITH_BUS(R.string.pf_with_bus, Icons.Filled.DirectionsBus),
     WITH_METROBUS(R.string.pf_metrobus, Icons.Filled.AirportShuttle),
     WITH_RAIL(R.string.pf_with_rail, Icons.Filled.Subway),
     WITH_MINIBUS(R.string.pf_minibus, Icons.Filled.DirectionsTransit),
@@ -107,6 +109,7 @@ private fun applyPlanFilter(list: List<Planner.Itinerary>, filter: PlanFilter): 
     PlanFilter.SHORT_WALK -> list.filter { walkMinutes(it) <= 10 }
     PlanFilter.RAIL_ONLY -> list.filter { val r = rideLegs(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Rail } }
     PlanFilter.IETT_ONLY -> list.filter { val r = rideLegs(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Bus || l.pattern.mode == Planner.Mode.Metrobus } }
+    PlanFilter.WITH_BUS -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Bus } }
     PlanFilter.WITH_METROBUS -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Metrobus } }
     PlanFilter.WITH_RAIL -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Rail } }
     PlanFilter.WITH_MINIBUS -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Minibus } }
@@ -158,6 +161,46 @@ private fun CompactPlanPill(
     }
 }
 
+private fun avoidModeLabelRes(m: Planner.Mode) = when (m) {
+    Planner.Mode.Bus -> R.string.pf_avoid_bus
+    Planner.Mode.Metrobus -> R.string.pf_avoid_metrobus
+    Planner.Mode.Rail -> R.string.pf_avoid_rail
+    Planner.Mode.Minibus -> R.string.pf_avoid_minibus
+    Planner.Mode.Ferry -> R.string.pf_avoid_ferry
+}
+
+@Composable
+private fun AvoidModePill(
+    mode: Planner.Mode,
+    excluded: Boolean,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (excluded) cs.errorContainer else cs.surfaceContainerLow, tween(180), label = "avoidBg")
+    val fg by animateColorAsState(if (excluded) cs.onErrorContainer else cs.onSurfaceVariant, tween(180), label = "avoidFg")
+    val borderColor by animateColorAsState(if (excluded) cs.error.copy(alpha = 0.6f) else cs.outlineVariant.copy(alpha = 0.45f), tween(180), label = "avoidBorder")
+    Row(
+        Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, borderColor, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(if (excluded) Icons.Filled.Block else modeIcon(mode), contentDescription = null, modifier = Modifier.size(14.dp), tint = fg)
+        Text(
+            stringResource(avoidModeLabelRes(mode)),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (excluded) FontWeight.SemiBold else FontWeight.Medium,
+            color = fg,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (String, Int?) -> Unit, onOpenTransit: (String) -> Unit = {}, onOpenRail: (Int) -> Unit = {}, onPoi: (PoiSet) -> Unit = {}) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
@@ -168,6 +211,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
     var plans by state.plans
     var busy by remember { mutableStateOf(false) }
     var open by state.open
+    var excludedModes by state.excludedModes
     var filter by rememberSaveable { mutableStateOf(PlanFilter.ALL) }
     var history by remember { mutableStateOf(TripHistory.journeys(ctx)) }
     LaunchedEffect(Unit) { Planner.ensure(ctx) } // the network is built while the places are still being chosen
@@ -184,15 +228,18 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
         state.useMyLocation = false
         if (from == null) from = Place(ctx.getString(R.string.my_location), me.latitude, me.longitude)
     }
-    LaunchedEffect(from, to, prog.first / 100) {
+    LaunchedEffect(from, to, prog.first / 100, excludedModes) {
         val f = from; val t = to
         if (f == null || t == null) { plans = null; state.shownFor = ""; return@LaunchedEffect }
         // coming back from the map or a line page: the same question keeps its answer and the open card
-        val ask = "${f.lat},${f.lon},${t.lat},${t.lon},${prog.first / 100}"
+        val mask = excludedModes.fold(0) { acc, m -> acc or (1 shl m.ordinal) }
+        val ask = "${f.lat},${f.lon},${t.lat},${t.lon},${prog.first / 100},$mask"
         if (ask == state.shownFor && plans != null) return@LaunchedEffect
         busy = true
         val ready = Planner.ensure(ctx)
-        plans = if (!ready) emptyList() else withContext(Dispatchers.Default) { Planner.plan(f.name, f.lat, f.lon, t.name, t.lat, t.lon) }
+        plans = if (!ready) emptyList() else withContext(Dispatchers.Default) {
+            Planner.plan(f.name, f.lat, f.lon, t.name, t.lat, t.lon, excludedModes = excludedModes)
+        }
         open = 0; busy = false; state.shownFor = ask
         if (!plans.isNullOrEmpty()) { TripHistory.addJourney(ctx, TripHistory.Journey(TripHistory.Spot(f.name, f.lat, f.lon), TripHistory.Spot(t.name, t.lat, t.lon))); history = TripHistory.journeys(ctx) }
     }
@@ -223,7 +270,32 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                     CompactRow(null, j.to.name, j.from.name, { from = place(j.from); to = place(j.to) }, badgeContent = { Icon(Icons.Filled.History, null, tint = cs.primary) })
                 }
             }
-            list.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_none)) }
+            list.isEmpty() -> Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (excludedModes.isNotEmpty()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                ) {
+                    items(Planner.Mode.entries, key = { "avoid_${it.name}" }) { m ->
+                        val isExcluded = m in excludedModes
+                        AvoidModePill(mode = m, excluded = isExcluded) {
+                            excludedModes = if (isExcluded) excludedModes - m
+                            else if (excludedModes.size < Planner.Mode.entries.size - 1) excludedModes + m
+                            else excludedModes
+                            filter = PlanFilter.ALL
+                            open = 0
+                        }
+                    }
+                }
+                }
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Hint(stringResource(R.string.plan_none))
+                    if (excludedModes.isNotEmpty()) {
+                        TextButton({ excludedModes = emptySet(); filter = PlanFilter.ALL }) { Text(stringResource(R.string.pf_reset_avoid)) }
+                    }
+                }
+            }
             else -> {
                 val filtered = remember(list, filter) { applyPlanFilter(list, filter) }
                 val availableFilters = remember(list) {
@@ -248,9 +320,25 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                         )
                     }
                 }
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                ) {
+                    items(Planner.Mode.entries, key = { "avoid_${it.name}" }) { m ->
+                        val isExcluded = m in excludedModes
+                        AvoidModePill(mode = m, excluded = isExcluded) {
+                            excludedModes = if (isExcluded) excludedModes - m
+                            else if (excludedModes.size < Planner.Mode.entries.size - 1) excludedModes + m
+                            else excludedModes
+                            filter = PlanFilter.ALL
+                            open = 0
+                        }
+                    }
+                }
                 if (filtered.isEmpty()) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Hint("Bu filtreyle eşleşen rota bulunamadı.")
+                        Hint(stringResource(R.string.pf_empty))
                         TextButton({ filter = PlanFilter.ALL }) { Text(stringResource(R.string.pf_show_all)) }
                     }
                 } else LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
