@@ -2,6 +2,9 @@
 
 ## 0.3.0
 
+- **Fix: Android 7-14 geri tuşu çökmesi (List.removeLast) düzeltildi**
+- **change minSdk 24**
+- **minSdk change 24**
 - **Feat: Nöbetçi eczane kaynağı TeknikZeka API olarak güncellendi ve belgeler yenilendi**
 - **Fix: AppUpdate.kt joinToString satır sonu düzeltildi**
 - **Fix: AppUpdate.kt regex kaçış karakteri düzeltildi**
