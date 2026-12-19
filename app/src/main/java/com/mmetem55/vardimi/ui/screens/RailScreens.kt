@@ -22,6 +22,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -230,20 +235,59 @@ fun RailLineScreen(lineId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Unit, onS
             }
         },
         actions = { IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), { onPoi(set(null)) }) }) { s ->
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onStation(s.id) }.padding(start = 12.dp, top = 9.dp, bottom = 9.dp, end = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(Color(line?.rgb ?: 0xFF888888.toInt())), contentAlignment = Alignment.Center) { Text("${s.order}", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = readable(line?.rgb ?: 0xFF888888.toInt())) }
-            Column(Modifier.weight(1f)) {
-                Text(s.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (s.lift > 0) Facility(Icons.Filled.Elevator, "${s.lift}")
-                    if (s.escalator > 0) Facility(Icons.Filled.Escalator, "${s.escalator}")
-                    if (s.wc) Facility(Icons.Filled.Wc, null)
-                    if (s.baby) Facility(Icons.Filled.ChildFriendly, null)
-                    if (s.masjid) Facility(Icons.Filled.Mosque, null)
+        val lineColor = Color(line?.rgb ?: 0xFF3D6FE0.toInt())
+        val firstId = list?.firstOrNull()?.id
+        val lastId = list?.lastOrNull()?.id
+        val isFirst = s.id == firstId
+        val isLast = s.id == lastId
+        val hasSearch = q.isNotBlank()
+        RailTimelineRow(
+            lineColor = lineColor,
+            first = isFirst && !hasSearch,
+            last = isLast && !hasSearch,
+            travelDown = true,
+            gapBridge = 10.dp,
+            onClick = { onStation(s.id) },
+        ) {
+            Row(Modifier.fillMaxWidth().padding(end = 4.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            s.name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                            fontWeight = if (isFirst || isLast) FontWeight.Bold else FontWeight.Medium,
+                            color = cs.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Text(
+                            "#${s.order}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant.copy(alpha = 0.72f),
+                        )
+                    }
+                    if ((isFirst || isLast) && !hasSearch) {
+                        Text(
+                            if (isFirst) "İlk istasyon" else "Son istasyon",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = lineColor,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                    if (s.lift > 0 || s.escalator > 0 || s.wc || s.baby || s.masjid) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (s.lift > 0) Facility(Icons.Filled.Elevator, "${s.lift}")
+                            if (s.escalator > 0) Facility(Icons.Filled.Escalator, "${s.escalator}")
+                            if (s.wc) Facility(Icons.Filled.Wc, null)
+                            if (s.baby) Facility(Icons.Filled.ChildFriendly, null)
+                            if (s.masjid) Facility(Icons.Filled.Mosque, null)
+                        }
+                    }
                 }
+                Dist(pos?.let { dist(it.first, it.second, s.lat, s.lon) })
+                val f by Repo.favMisc.collectAsState(); StarButton("RS:${s.id}" in f) { Repo.toggleFav("RS:${s.id}") }
             }
-            Dist(pos?.let { dist(it.first, it.second, s.lat, s.lon) })
-            val f by Repo.favMisc.collectAsState(); StarButton("RS:${s.id}" in f) { Repo.toggleFav("RS:${s.id}") }
         }
     }
 }
@@ -329,5 +373,76 @@ private fun Facility(icon: ImageVector, n: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         Icon(icon, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         if (n != null) Text(n, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+
+/** Official accent colour for Marmaray / TCDD rail lines (B1 teal, B2 crimson). */
+internal fun railLineColor(name: String, fallback: Color): Color = when {
+    name.startsWith("B1", ignoreCase = true) || name.contains("Marmaray", ignoreCase = true) -> Color(0xFF008996)
+    name.startsWith("B2", ignoreCase = true) -> Color(0xFFC62828)
+    else -> fallback
+}
+
+/**
+ * Vertical metro/rail timeline row modelled after İETT's bus TimelineRow, tailored for rail lines:
+ * continuous line-coloured track, crisp circular station nodes (ringed terminal endpoints),
+ * and subtle directional chevrons between stations.
+ */
+@Composable
+internal fun RailTimelineRow(
+    lineColor: Color,
+    first: Boolean,
+    last: Boolean,
+    travelDown: Boolean = true,
+    gapBridge: Dp = 0.dp,
+    onClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val surface = MaterialTheme.colorScheme.background
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .width(42.dp)
+                .fillMaxHeight()
+                .drawBehind {
+                    val x = size.width / 2f
+                    val cy = size.height / 2f
+                    val trackW = 5.dp.toPx()
+                    val bridge = gapBridge.toPx()
+                    val y0 = if (first) cy else 0f
+                    val y1 = if (last) cy else size.height + bridge
+                    if (y1 > y0) {
+                        drawLine(lineColor, Offset(x, y0), Offset(x, y1), strokeWidth = trackW, cap = StrokeCap.Round)
+                    }
+                    // Subtle directional chevron along the rail below each non-terminal station
+                    if (!last && bridge >= 0f) {
+                        val arrowY = size.height + bridge * 0.45f
+                        val aw = 3.8.dp.toPx()
+                        val ah = 2.8.dp.toPx()
+                        val dy = if (travelDown) ah else -ah
+                        drawLine(lineColor.copy(alpha = 0.7f), Offset(x - aw, arrowY - dy), Offset(x, arrowY + dy), 1.8.dp.toPx(), StrokeCap.Round)
+                        drawLine(lineColor.copy(alpha = 0.7f), Offset(x + aw, arrowY - dy), Offset(x, arrowY + dy), 1.8.dp.toPx(), StrokeCap.Round)
+                    }
+                    if (first || last) {
+                        val r = 8.5.dp.toPx()
+                        drawCircle(surface, r + 2.dp.toPx(), Offset(x, cy))
+                        drawCircle(lineColor, r, Offset(x, cy))
+                        drawCircle(Color.White, r * 0.42f, Offset(x, cy))
+                    } else {
+                        val r = 6.dp.toPx()
+                        drawCircle(surface, r + 1.5.dp.toPx(), Offset(x, cy))
+                        drawCircle(surface, r, Offset(x, cy))
+                        drawCircle(lineColor, r, Offset(x, cy), style = Stroke(width = 2.8.dp.toPx()))
+                    }
+                },
+        )
+        Box(Modifier.weight(1f)) { content() }
     }
 }

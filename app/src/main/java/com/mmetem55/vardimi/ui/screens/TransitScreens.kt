@@ -163,7 +163,7 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
             if (route != null && dir != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), {
                 val pts = dir.stops.mapNotNull { Transit.stops[it] }
                 val line = dir.poly.takeIf { it.isNotBlank() }?.let { Transit.decode(it) } ?: pts.map { it.lat to it.lon }
-                val color = if (rail) Transit.RAIL_COLOR else primary
+                val color = if (rail) railLineColor(route.name, Color(Transit.RAIL_COLOR)).toArgb() else primary
                 onPoi(PoiSet(if (rail) route.name else title(route.title), pts.map { Poi("m${it.id}", it.lat, it.lon, Transit.label(it), if (rail) route.name else null, color, if (rail) "tstop:${it.id}" else null, if (rail) "rail" else if (route.mode == "f") "ferry" else "minibus") }, line = line, lineColor = color))
             })
             }
@@ -245,10 +245,61 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
             item(key = "sh") { SectionTitle(stringResource(R.string.stops_title) + " (${dir.stops.size})" + (sel?.let { "  ·  " + stringResource(R.string.mb_trip_at, Transit.fmt(it)) } ?: ""), Modifier.padding(top = 4.dp)) }
             items(dir.stops.size, key = { "s$di-$it" }) { i ->
                 val s = Transit.stops[dir.stops[i]]
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLow).clickable { onStop(dir.stops[i]) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.width(22.dp))
-                    Text(s?.let { Transit.label(it) } ?: dir.stops[i], Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sel?.let { Transit.fmt(it + dir.off.getOrElse(i) { 0 }) } ?: "+${dir.off.getOrElse(i) { 0 }} ${stringResource(R.string.min_short)}", style = MaterialTheme.typography.labelLarge, color = if (sel != null) cs.tertiary else cs.onSurfaceVariant)
+                val labelText = s?.let { Transit.label(it) } ?: dir.stops[i]
+                val etaText = sel?.let { Transit.fmt(it + dir.off.getOrElse(i) { 0 }) } ?: "+${dir.off.getOrElse(i) { 0 }} ${stringResource(R.string.min_short)}"
+                if (rail) {
+                    val railColor = railLineColor(route.name, Color(Transit.RAIL_COLOR))
+                    val isFirst = i == 0
+                    val isLast = i == dir.stops.size - 1
+                    RailTimelineRow(
+                        lineColor = railColor,
+                        first = isFirst,
+                        last = isLast,
+                        travelDown = true,
+                        gapBridge = 12.dp,
+                        onClick = { onStop(dir.stops[i]) },
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(end = 6.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        labelText,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                                        fontWeight = if (isFirst || isLast) FontWeight.Bold else FontWeight.Medium,
+                                        color = cs.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    Text(
+                                        "#${i + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = cs.onSurfaceVariant.copy(alpha = 0.72f),
+                                    )
+                                }
+                                if (isFirst || isLast) {
+                                    Text(
+                                        if (isFirst) "İlk istasyon" else "Son istasyon",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = railColor,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                            Text(
+                                etaText,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (sel != null) FontWeight.Bold else FontWeight.Medium,
+                                color = if (sel != null) railColor else cs.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerLow).clickable { onStop(dir.stops[i]) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("${i + 1}", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, modifier = Modifier.width(22.dp))
+                        Text(labelText, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(etaText, style = MaterialTheme.typography.labelLarge, color = if (sel != null) cs.tertiary else cs.onSurfaceVariant)
+                    }
                 }
             }
         }
