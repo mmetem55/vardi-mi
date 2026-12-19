@@ -1,6 +1,13 @@
 package com.mmetem55.vardimi.ui.map
 
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -147,7 +154,8 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     val scope = rememberCoroutineScope()
     val colors = mapColors(dark)
 
-    val mapView = rememberMapView()
+    val mapView = rememberMapView(textureMode = true)
+    var mapPainted by remember { mutableStateOf(false) }
     var showLayers by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -237,11 +245,17 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val m = map ?: return@DisposableEffect onDispose { }
         val changing = org.maplibre.android.maps.MapView.OnCameraIsChangingListener { syncStopScreen(m) }
         val changed = org.maplibre.android.maps.MapView.OnCameraDidChangeListener { syncStopScreen(m) }
+        val painted = org.maplibre.android.maps.MapView.OnDidFinishRenderingMapListener { if (!mapPainted) mapPainted = true }
+        val rendered = org.maplibre.android.maps.MapView.OnDidFinishRenderingFrameListener { _ -> if (style != null && !mapPainted) mapPainted = true }
         mapView.addOnCameraIsChangingListener(changing)
         mapView.addOnCameraDidChangeListener(changed)
+        mapView.addOnDidFinishRenderingMapListener(painted)
+        mapView.addOnDidFinishRenderingFrameListener(rendered)
         onDispose {
             mapView.removeOnCameraIsChangingListener(changing)
             mapView.removeOnCameraDidChangeListener(changed)
+            mapView.removeOnDidFinishRenderingMapListener(painted)
+            mapView.removeOnDidFinishRenderingFrameListener(rendered)
         }
     }
 
@@ -250,7 +264,14 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     LaunchedEffect(map, dark) {
         val m = map ?: return@LaunchedEffect
         style = null
+        mapPainted = false
         m.setStyle(Style.Builder().fromUri(if (dark) MapKit.STYLE_DARK else MapKit.STYLE_LIGHT)) { st -> MapKit.install(ctx, st, colors, density, mini = false); style = st }
+    }
+    LaunchedEffect(style) {
+        if (style != null && !mapPainted) {
+            delay(1400)
+            mapPainted = true
+        }
     }
 
     // all stops: JSON is built off the main thread, once per database load
@@ -492,8 +513,67 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         when (ms.track) { 0 -> locate(); 1 -> ms.track = 2; else -> { ms.track = 1; map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 500) } } // idle -> follow -> compass -> follow
     }
 
-    Box(Modifier.fillMaxSize()) {
-        AndroidView({ mapView }, Modifier.fillMaxSize())
+    val mapAlpha by animateFloatAsState(
+        targetValue = if (mapPainted && style != null) 1f else 0f,
+        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        label = "mapAlpha",
+    )
+    val mapReveal by animateFloatAsState(
+        targetValue = if (visible) 1f else 0.985f,
+        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        label = "mapReveal",
+    )
+    Box(Modifier.fillMaxSize().background(cs.surface)) {
+        AndroidView(
+            { mapView },
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = mapAlpha
+                    scaleX = mapReveal
+                    scaleY = mapReveal
+                },
+        )
+        AnimatedVisibility(
+            visible = !mapPainted || style == null,
+            exit = fadeOut(tween(durationMillis = 380, easing = FastOutSlowInEasing)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val pulse = rememberInfiniteTransition(label = "mapVeilPulse")
+            val scale by pulse.animateFloat(
+                initialValue = 0.92f,
+                targetValue = 1.08f,
+                animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "mapVeilScale",
+            )
+            val iconAlpha by pulse.animateFloat(
+                initialValue = 0.45f,
+                targetValue = 0.95f,
+                animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "mapVeilAlpha",
+            )
+            Box(Modifier.fillMaxSize().background(cs.surface), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        Modifier
+                            .size(64.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = iconAlpha }
+                            .background(cs.primaryContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Filled.Map, contentDescription = null, tint = cs.onPrimaryContainer, modifier = Modifier.size(28.dp))
+                    }
+                    Surface(color = cs.surfaceContainerHigh, shape = CircleShape) {
+                        Text(
+                            "Harita hazırlanıyor…",
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
         Text("© OpenStreetMap · OpenFreeMap · İBB", Modifier.align(Alignment.BottomStart).padding(8.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
 
         Column(Modifier.statusBarsPadding().padding(12.dp).widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

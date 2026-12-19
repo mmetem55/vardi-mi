@@ -112,6 +112,7 @@ pub fn init(lat: Vec<i32>, lon: Vec<i32>, types: Vec<i8>, offsets: Vec<i32>, nam
         f_offs.push(folded.len() as u32);
     }
     folded.shrink_to_fit();
+    f_offs.shrink_to_fit();
 
     let mut st = store().write().unwrap_or_else(|e| e.into_inner());
     *st = PlaceStore {
@@ -146,7 +147,7 @@ pub fn search(query: &str, has_near: bool, near_lat: f64, near_lon: f64, limit: 
         return Vec::new();
     }
 
-    let mut groups: [Vec<i32>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+    let mut groups: [Vec<i32>; 3] = [Vec::new(), Vec::new(), Vec::with_capacity(64)];
     let q = q_bytes.as_slice();
     for i in 0..n {
         let hay = st.name_bytes(i);

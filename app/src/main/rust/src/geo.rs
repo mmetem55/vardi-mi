@@ -177,8 +177,14 @@ pub fn init_stops(lat: Vec<f64>, lon: Vec<f64>) {
         let k = key(cell_of(lat[i]), cell_of(lon[i]));
         g.grid.entry(k).or_default().push(i as i32);
     }
+    for b in g.grid.values_mut() {
+        b.shrink_to_fit();
+    }
+    g.grid.shrink_to_fit();
     g.lat = lat;
+    g.lat.shrink_to_fit();
     g.lon = lon;
+    g.lon.shrink_to_fit();
 }
 
 pub fn nearest(lat: f64, lon: f64, k: i32) -> Vec<i32> {
@@ -292,10 +298,19 @@ pub fn init_segments(ids: Vec<i32>, offs: Vec<i32>, lat: Vec<f32>, lon: Vec<f32>
             }
         }
     }
+    for b in g.v_grid.values_mut() {
+        b.shrink_to_fit();
+    }
+    g.v_grid.shrink_to_fit();
+    g.v_seg.shrink_to_fit();
     g.seg_id = ids;
+    g.seg_id.shrink_to_fit();
     g.seg_off = offs;
+    g.seg_off.shrink_to_fit();
     g.v_lat = lat;
+    g.v_lat.shrink_to_fit();
     g.v_lon = lon;
+    g.v_lon.shrink_to_fit();
 }
 
 pub fn segments_in_box(s: f64, w: f64, n: f64, e: f64, max: i32) -> Vec<i32> {
