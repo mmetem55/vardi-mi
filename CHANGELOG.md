@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Feat: Doğrudan hat taraması ve mod başına zengin rota çeşitliliği**
 - **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
 - **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
 - **Fix: Router, MapLibre 16KB, onTimeout, yedekleme, çeviri ve tek kaynak sürüm**
