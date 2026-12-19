@@ -53,6 +53,7 @@ object Repo {
         recents.value = favPrefs.getString("recents", "")!!.split('|').filter { it.length > 2 }
         favMisc.value = favPrefs.getStringSet("misc", emptySet())!!.toSet()
         UiPrefs.reload()
+        UsageTracker.reload()
     }
     /** After a restore / data loss: make sure the line and stop databases are present again (route files only on an unmetered network). */
     fun resync() { scope.launch { if (hats.value.isEmpty() || stops.value == null) loadStatic(true); loadStopLines(); if (!Net.isSaver) prefetchRoutes() } }
@@ -86,6 +87,7 @@ object Repo {
     private val TABLE_RX = Regex("<Table>(.*?)</Table>", RegexOption.DOT_MATCHES_ALL)
     private val TS_RX = Regex("(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})")
     /** The metrobüs family: 34, 34A, 34AS, 34B, 34BZ, 34C, 34G, 34T, 34U, 34Z. */
+    fun isMetrobus(code: String): Boolean = MB.matches(code)
     fun metrobusLines(): List<String> = hats.value.map { it.code }.filter { MB.matches(it) }.sortedWith(compareBy({ it.length }, { it }))
     /** Metrobüs stops per direction ("G" / "D"), in travel order. */
     /** Result: stops per direction + the destination label of each direction (last stop of the backbone line 34G). */
@@ -173,7 +175,7 @@ object Repo {
         limiter = RateLimiter(ctx.getSharedPreferences("limits", Context.MODE_PRIVATE))
         favPrefs = ctx.getSharedPreferences("fav", Context.MODE_PRIVATE)
         appCtx = ctx.applicationContext
-        UiPrefs.init(ctx); Net.init(ctx)
+        UiPrefs.init(ctx); Net.init(ctx); UsageTracker.init(ctx)
         notifyOn.value = favPrefs.getBoolean("notify", true)
         bottomUp.value = favPrefs.getBoolean("bottomUp", true)
         favLines.value = favPrefs.getStringSet("lines", emptySet())!!.toSet(); favStops.value = favPrefs.getStringSet("stops", emptySet())!!.toSet()

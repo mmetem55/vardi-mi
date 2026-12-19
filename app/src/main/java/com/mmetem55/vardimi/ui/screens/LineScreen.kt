@@ -73,6 +73,7 @@ fun LineScreen(
 
     fun refresh(maxAge: Long) { scope.launch { loading = true; live = Repo.live(code, maxAge); Repo.quotaRefresh(); loading = false } }
     LaunchedEffect(code) {
+        com.mmetem55.vardimi.data.UsageTracker.recordLine(if (Repo.isMetrobus(code)) "metrobus" else "bus", code, code)
         route = Repo.route(code); if (dir.isEmpty()) dir = route?.dirs?.keys?.let { k -> if ("G" in k) "G" else k.firstOrNull() } ?: ""
         plan = Repo.timetable(code)
         ann = Repo.announcements().filter { it.hat == code }

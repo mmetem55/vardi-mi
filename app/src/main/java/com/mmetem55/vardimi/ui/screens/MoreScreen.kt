@@ -23,7 +23,7 @@ import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.ScreenHeader
 
 @Composable
-fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, onCity: () -> Unit, onRail: () -> Unit, onPark: () -> Unit, onMetrobus: () -> Unit, onGarage: () -> Unit, onSettings: () -> Unit) {
+fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, onCity: () -> Unit, onRail: () -> Unit, onPark: () -> Unit, onMetrobus: () -> Unit, onGarage: () -> Unit, onWrapped: () -> Unit, onSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenHeader(stringResource(R.string.tab_more), null, Modifier.padding(top = 12.dp, bottom = 4.dp))
         Group(R.string.section_live) { MenuRow(Icons.Filled.DirectionsBus, R.string.menu_fleet, R.string.menu_fleet_sub, onFleet) }
@@ -36,7 +36,10 @@ fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, 
             MenuRow(Icons.Filled.Train, R.string.menu_metrobus, R.string.menu_metrobus_sub, onMetrobus)
             MenuRow(Icons.Filled.Warehouse, R.string.menu_garage, R.string.menu_garage_sub, onGarage)
         }
-        Group(R.string.section_app) { MenuRow(Icons.Filled.Settings, R.string.tab_settings, R.string.more_settings, onSettings) }
+        Group(R.string.section_app) {
+            MenuRowText(Icons.Filled.AutoAwesome, "Aylık ve Yıllık özetlerin", "Yerel hat ve durak istatistiklerin", onWrapped)
+            MenuRow(Icons.Filled.Settings, R.string.tab_settings, R.string.more_settings, onSettings)
+        }
     }
 }
 
@@ -57,6 +60,19 @@ private fun MenuRow(icon: ImageVector, title: Int, sub: Int, onClick: () -> Unit
     ) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, tint = cs.onPrimaryContainer) }
         Column(Modifier.weight(1f)) { Text(stringResource(title), style = MaterialTheme.typography.titleMedium); Hint(stringResource(sub)) }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.outline)
+    }
+}
+
+@Composable
+private fun MenuRowText(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, tint = cs.onPrimaryContainer) }
+        Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleMedium); Hint(sub) }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = cs.outline)
     }
 }

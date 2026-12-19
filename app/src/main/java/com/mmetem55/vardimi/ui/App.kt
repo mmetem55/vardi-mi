@@ -27,6 +27,7 @@ import com.mmetem55.vardimi.ui.screens.LineScreen
 import com.mmetem55.vardimi.ui.screens.LinesScreen
 import com.mmetem55.vardimi.ui.screens.LogsScreen
 import com.mmetem55.vardimi.ui.screens.PerfScreen
+import com.mmetem55.vardimi.ui.screens.WrappedScreen
 import com.mmetem55.vardimi.ui.screens.MetrobusScreen
 import com.mmetem55.vardimi.ui.screens.MoreScreen
 import com.mmetem55.vardimi.ui.screens.NewsScreen
@@ -51,6 +52,7 @@ sealed interface Page {
     data object Settings : Page
     data object Logs : Page
     data object Perf : Page
+    data object Wrapped : Page
     data object About : Page
     data object City : Page
     data class TransitHome(val mode: String) : Page
@@ -104,6 +106,8 @@ fun App() {
     fun mapAt(lat: Double, lon: Double) { ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(lat, lon); toMap() }
     val pending by com.mmetem55.vardimi.system.Nav.openLine.collectAsState()
     LaunchedEffect(pending) { pending?.let { stack.add(Page.Line(it)); com.mmetem55.vardimi.system.Nav.openLine.value = null } }
+    val pendingWrapped by com.mmetem55.vardimi.system.Nav.openWrapped.collectAsState()
+    LaunchedEffect(pendingWrapped) { if (pendingWrapped) { stack.add(Page.Wrapped); com.mmetem55.vardimi.system.Nav.openWrapped.value = false } }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -143,6 +147,7 @@ fun App() {
                     Page.Settings -> SettingsScreen(onBack = { stack.removeLast() }, onLogs = { stack.add(Page.Logs) }, onPerf = { stack.add(Page.Perf) }, onAbout = { stack.add(Page.About) })
                     Page.Logs -> LogsScreen { stack.removeLast() }
                     Page.Perf -> PerfScreen { stack.removeLast() }
+                    Page.Wrapped -> WrappedScreen { stack.removeLast() }
                     Page.About -> AboutScreen { stack.removeLast() }
                     Page.City -> CityScreen(ms) { stack.removeLast() }
                     is Page.TransitHome -> TransitScreen(ms, top.mode, { stack.removeLast() }, { stack.add(Page.TransitLine(it)) }, { stack.add(Page.TransitStop(it)) })
@@ -160,7 +165,7 @@ fun App() {
                             onMetrobus = { stack.add(Page.Metrobus) }, onRail = { stack.add(Page.Rail) }, onMinibus = { stack.add(Page.TransitHome("b")) }, onFerry = { stack.add(Page.TransitHome("f")) }, onPark = { stack.add(Page.Park) }, onCity = { stack.add(Page.City) })
                         FAV -> FavoritesScreen(onLine = { stack.add(Page.Line(it)) }, onStop = { stack.add(Page.Stop(it)) }, onRailLine = { stack.add(Page.RailLine(it)) }, onRailStation = { stack.add(Page.RailStation(it)) }, onMinibusLine = { stack.add(Page.TransitLine(it)) }, onMinibusStop = { stack.add(Page.TransitStop(it)) })
                         NEWS -> NewsScreen(onOpen = { stack.add(Page.Line(it)) })
-                        MORE -> MoreScreen({ ms.reset(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Settings) })
+                        MORE -> MoreScreen({ ms.reset(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Wrapped) }, { stack.add(Page.Settings) })
                     }
                 }
                 }

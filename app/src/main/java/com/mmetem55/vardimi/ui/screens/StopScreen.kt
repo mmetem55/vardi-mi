@@ -83,6 +83,7 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
         Repo.quotaRefresh(); loading = false
     }
     // opening costs at most 3 calls (4 for metrobüs
+    LaunchedEffect(code) { com.mmetem55.vardimi.data.UsageTracker.recordStop(code, if (i >= 0 && d != null) d.names[i] else "") }
     LaunchedEffect(lines.isNotEmpty(), code) { if (lines.isNotEmpty()) fetch(lines.take(if (only != null) 4 else 3), if (only != null) 90_000L else Repo.LINE_TTL) }
 
     // departures from the planned timetable: lines that begin here have no approaching vehicle to count

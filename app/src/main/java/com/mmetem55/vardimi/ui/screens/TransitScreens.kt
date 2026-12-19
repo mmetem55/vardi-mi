@@ -148,6 +148,11 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
     val ready by Transit.ready.collectAsState()
     LaunchedEffect(Unit) { Transit.load(ctx) }
     val route = if (ready) Transit.route(routeId) else null
+    LaunchedEffect(route?.id) {
+        val r = route ?: return@LaunchedEffect
+        val m = when (r.mode) { "r" -> "rail"; "f" -> "ferry"; else -> "minibus" }
+        com.mmetem55.vardimi.data.UsageTracker.recordLine(m, r.badge.ifBlank { r.id }, r.name.ifBlank { r.badge })
+    }
     var di by rememberSaveable { mutableIntStateOf(0) }
     var day by rememberSaveable { mutableStateOf(Repo.dayType()) }
     var sel by remember(di, day) { mutableStateOf<Int?>(null) }

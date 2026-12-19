@@ -45,6 +45,7 @@ fun MetrobusScreen(ms: MapState, onBack: () -> Unit, onStop: (Int) -> Unit, onLi
     val scope = rememberCoroutineScope()
     val hats by Repo.hats.collectAsState()
     var byDir by remember { mutableStateOf<Repo.MbDirs?>(null) }
+    LaunchedEffect(Unit) { com.mmetem55.vardimi.data.UsageTracker.recordLine("metrobus", "34", "Metrobüs") }
     LaunchedEffect(hats.size) { if (hats.isNotEmpty()) byDir = Repo.metrobusByDir() }
     val pos = me(ms)
     var dir by rememberSaveable { mutableStateOf("G") }

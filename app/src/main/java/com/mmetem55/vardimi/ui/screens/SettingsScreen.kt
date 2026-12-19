@@ -45,6 +45,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
     val hats by Repo.hats.collectAsState(); val db by Repo.stops.collectAsState()
     val quota by Repo.quota.collectAsState(); val prog by Repo.routeProgress.collectAsState()
     val notify by Repo.notifyOn.collectAsState()
+    val usageOn by com.mmetem55.vardimi.data.UsageTracker.enabled.collectAsState()
     var allowed by remember { mutableStateOf(Notifier.allowed(ctx)) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         allowed = Notifier.allowed(ctx); Repo.setNotify(ok && allowed); Notifier.schedule(ctx)
@@ -69,6 +70,14 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
                         else if (Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         else { Repo.setNotify(true); Notifier.ensureChannel(ctx); Notifier.schedule(ctx); allowed = Notifier.allowed(ctx) }
                     })
+                }
+            }
+            SectionCard("Aylık ve Yıllık özetler") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Hint("Aylık ve yıllık özetler için ziyaret edilen hat ve durakları (otobüs, metrobüs, raylı, minibüs, vapur) yalnızca cihazda sayar. Dönem sonunda bildirim izni varsa haber verir; sunucuya veri göndermez ve yedeklemeye dahildir.")
+                    }
+                    Switch(usageOn, { com.mmetem55.vardimi.data.UsageTracker.setEnabled(it) })
                 }
             }
             AppearanceCard()

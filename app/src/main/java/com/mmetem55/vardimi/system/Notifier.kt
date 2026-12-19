@@ -22,7 +22,10 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** One-shot navigation request from outside Compose (notification tap). */
-object Nav { val openLine = MutableStateFlow<String?>(null) }
+object Nav {
+    val openLine = MutableStateFlow<String?>(null)
+    val openWrapped = MutableStateFlow(false)
+}
 
 /** New İETT announcements for favourite lines become a notification. */
 object Notifier {
@@ -52,6 +55,7 @@ object Notifier {
 
     suspend fun check(ctx: Context) {
         Repo.init(ctx)
+        runCatching { com.mmetem55.vardimi.data.UsageTracker.checkAndNotify(ctx) }
         if (!Repo.notifyOn.value || !allowed(ctx)) return
         val all = Repo.announcements(force = true)
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
@@ -68,6 +72,32 @@ object Notifier {
         fresh.forEach { nm.notify(key(it).hashCode(), build(ctx, it)) }
         if (fresh.size > 1) nm.notify(GROUP.hashCode(), NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_notif_bus).setGroup(GROUP).setGroupSummary(true)
             .setContentTitle(ctx.getString(R.string.notif_summary, fresh.size)).setAutoCancel(true).build())
+    }
+
+    fun postWrappedReady(ctx: Context, title: String, body: String) {
+        if (!allowed(ctx)) return
+        ensureChannel(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val intent = Intent(ctx, MainActivity::class.java)
+            .putExtra("open_wrapped", true)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(
+            ctx,
+            4719,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notif_bus)
+            .setColor(0xFF3D6FE0.toInt())
+            .setContentTitle(title)
+            .setContentText(body)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        nm.notify(4719, n)
     }
 
     private fun build(ctx: Context, a: Announcement) = NotificationCompat.Builder(ctx, CHANNEL)

@@ -14,7 +14,7 @@ import com.mmetem55.vardimi.data.Repo
 
 /** Backs up the small user-data preference files (favourites, notifications, UI settings) to the Android backup service. */
 class VardiBackupAgent : BackupAgentHelper() {
-    override fun onCreate() { addHelper("prefs", SharedPreferencesBackupHelper(this, "fav", "notif", "ui")) }
+    override fun onCreate() { addHelper("prefs", SharedPreferencesBackupHelper(this, "fav", "notif", "ui", "usage")) }
 }
 
 /** Weekly request to the system backup service, plus the manual backup / restore used by Settings. */

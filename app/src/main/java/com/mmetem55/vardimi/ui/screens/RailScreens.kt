@@ -213,6 +213,7 @@ fun RailLineScreen(lineId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Unit, onS
     var rev by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { lines = Extra.railLines(); st = Extra.railStations() ?: emptyList(); alerts = Extra.railStatus().filter { it.lineId == lineId }; rdirs = Extra.railDirections(lineId) }
     val line = lines?.firstOrNull { it.id == lineId }
+    LaunchedEffect(line?.id) { val ln = line ?: return@LaunchedEffect; com.mmetem55.vardimi.data.UsageTracker.recordLine("rail", ln.name, ln.desc.ifBlank { ln.name }) }
     val pos = me(ms)
     var q by rememberSaveable { mutableStateOf("") }
     val ordered = remember(st) { st?.filter { it.lineId == lineId }?.sortedBy { it.order } }

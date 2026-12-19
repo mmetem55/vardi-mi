@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
         com.mmetem55.vardimi.system.AppUpdate.restore(this); handleUpdate(intent)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { kotlinx.coroutines.delay(4_000); if (!com.mmetem55.vardimi.data.Net.isSaver) com.mmetem55.vardimi.system.AppUpdate.check(applicationContext) }
         intent?.getStringExtra("line")?.let { Nav.openLine.value = it }
+        if (intent?.getBooleanExtra("open_wrapped", false) == true) Nav.openWrapped.value = true
+        runCatching { com.mmetem55.vardimi.data.UsageTracker.checkAndNotify(applicationContext) }
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { kotlinx.coroutines.delay(20_000); runCatching { com.mmetem55.vardimi.data.Updater.maybeRun(applicationContext) } }
         setContent { VardiTheme { App() } }
     }
@@ -34,6 +36,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra("line")?.let { Nav.openLine.value = it }
+        if (intent.getBooleanExtra("open_wrapped", false)) Nav.openWrapped.value = true
         handleUpdate(intent)
     }
 
