@@ -132,7 +132,46 @@ jobs:
           python3 tools/build_legal_pages.py
           python3 tools/build_site_data.py
 
+      - name: Restore weekly data package cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/weekly_data
+          key: weekly-data-${{ github.run_id }}
+          restore-keys: |
+            weekly-data-
+
+      - name: Check if 7 days passed since last data refresh
+        id: data_age
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/weekly_data"
+          STAMP_FILE="${RUNNER_TEMP}/weekly_data/last_refresh_epoch"
+          NOW=$(date -u +%s)
+          LAST=0
+          if [ -f "$STAMP_FILE" ]; then
+            LAST=$(cat "$STAMP_FILE" 2>/dev/null | tr -dc '0-9' || echo 0)
+            [ -z "$LAST" ] && LAST=0
+          fi
+          AGE=$((NOW - LAST))
+          SEVEN_DAYS=604800
+          if [ "$LAST" -eq 0 ] || [ "$AGE" -ge "$SEVEN_DAYS" ]; then
+            echo "Weekly data refresh needed (last=$LAST, age=${AGE}s >= ${SEVEN_DAYS}s)."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          else
+            DAYS_LEFT=$(( (SEVEN_DAYS - AGE + 86399) / 86400 ))
+            echo "Data packages are fresh (age=${AGE}s, next refresh in ~${DAYS_LEFT}d). Reusing cached assets."
+            for f in places.json plans.zip places_osm.bin ways.bin; do
+              if [ -f "${RUNNER_TEMP}/weekly_data/$f" ]; then
+                cp "${RUNNER_TEMP}/weekly_data/$f" "app/src/main/assets/$f"
+                echo "Restored cached $f"
+              fi
+            done
+            echo "stale=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Refresh curated places (Photon geocoder)
+        if: steps.data_age.outputs.stale == 'true'
         continue-on-error: true
         timeout-minutes: 5
         run: |
@@ -146,6 +185,7 @@ jobs:
           fi
 
       - name: Refresh İETT planned departures (plans.zip)
+        if: steps.data_age.outputs.stale == 'true'
         continue-on-error: true
         timeout-minutes: 12
         run: |
@@ -158,6 +198,7 @@ jobs:
           fi
 
       - name: Cache Turkey OSM PBF
+        if: steps.data_age.outputs.stale == 'true'
         uses: actions/cache@v4
         continue-on-error: true
         with:
@@ -167,6 +208,7 @@ jobs:
             osm-turkey-
 
       - name: Refresh OSM place index & road/rail ways (places_osm.bin, ways.bin)
+        if: steps.data_age.outputs.stale == 'true'
         continue-on-error: true
         timeout-minutes: 15
         run: |
@@ -187,6 +229,26 @@ jobs:
             mv "${RUNNER_TEMP}/ways.bin.bak" app/src/main/assets/ways.bin
             echo "Keeping committed ways.bin"
           fi
+
+      - name: Stage refreshed data packages for 7-day cache
+        if: steps.data_age.outputs.stale == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/weekly_data"
+          for f in places.json plans.zip places_osm.bin ways.bin; do
+            if [ -f "app/src/main/assets/$f" ]; then
+              cp "app/src/main/assets/$f" "${RUNNER_TEMP}/weekly_data/$f"
+            fi
+          done
+          date -u +%s > "${RUNNER_TEMP}/weekly_data/last_refresh_epoch"
+
+      - name: Save weekly data package cache
+        if: steps.data_age.outputs.stale == 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/weekly_data
+          key: weekly-data-${{ github.run_id }}
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
