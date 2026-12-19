@@ -11,10 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Public Istanbul open-data layers fetched directly from data.ibb.gov.tr (CKAN)
- * and public municipal endpoints. No API keys, no backend server.
+ * and Eczane Adresi (e-Devlet / TİTCK, CC BY 4.0). No API keys, no backend server.
  */
 object OpenCity {
     private const val CKAN = "https://data.ibb.gov.tr/api/3/action"
+    private const val DUTY_PHARMACY_URL = "https://eczaneadresi.com/api/public/widget/duty?scope=city&city=istanbul&limit=200"
     private val POINT_RX = Regex("POINT\\s*\\(([-0-9.]+)\\s+([-0-9.]+)\\)", RegexOption.IGNORE_CASE)
 
     enum class LayerKind(
@@ -28,11 +29,9 @@ object OpenCity {
     ) {
         ISTANBULKART("istanbulkart", "İstanbulkart dolum noktaları", "Kart Dolum", 0xFF1565C0.toInt(), "istanbulkart dolum noktaları", 7L * 24 * 3600_000, "İBB Açık Veri"),
         WIFI("wifi", "İBB Wi-Fi noktaları", "İBB Wi-Fi", 0xFF00838F.toInt(), "ibb wifi lokasyon", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        EV_CHARGE("ev", "EV şarj istasyonları", "EV Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        EV_CHARGE("ev", "Elektrikli araç şarj istasyonları", "Elektrikli Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "İBB Açık Veri"),
         TAXI("taxi", "Taksi durakları", "Taksi", 0xFFF9A825.toInt(), "taksi durakları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        MARKET("market", "Haftalık semt pazarları", "Pazar", 0xFFEF6C00.toInt(), "semt pazarları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        CULTURE("culture", "Kültür ve sosyal tesisler", "Kültür / Tesis", 0xFF6A1B9A.toInt(), "kültür merkezleri", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Eczane", 0xFFC62828.toInt(), "eczane", 6L * 3600_000, "İBB Açık Veri"),
+        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Nöbetçi Eczane", 0xFFC62828.toInt(), "", 30 * 60_000L, "Eczane Adresi · e-Devlet/TİTCK (CC BY 4.0)"),
     }
 
     data class LayerPoint(
@@ -51,12 +50,45 @@ object OpenCity {
         if (!force) {
             memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext it.second }
         }
-        val fetched = runCatching { fetchFromCkan(kind) }.getOrNull()
+        val fetched = runCatching {
+            if (kind == LayerKind.PHARMACY) fetchDutyPharmacies() else fetchFromCkan(kind)
+        }.getOrNull()
         if (!fetched.isNullOrEmpty()) {
             memCache[kind.id] = now to fetched
             return@withContext fetched
         }
         memCache[kind.id]?.second ?: emptyList()
+    }
+
+    private fun fetchDutyPharmacies(): List<LayerPoint> {
+        val raw = Http.get(DUTY_PHARMACY_URL, 20_000).trim()
+        val arr = when {
+            raw.startsWith("[") -> JSONArray(raw)
+            raw.startsWith("{") -> {
+                val o = JSONObject(raw)
+                o.optJSONArray("data")
+                    ?: o.optJSONArray("items")
+                    ?: o.optJSONArray("pharmacies")
+                    ?: o.optJSONArray("results")
+                    ?: o.optJSONArray("records")
+                    ?: return emptyList()
+            }
+            else -> return emptyList()
+        }
+        val out = ArrayList<LayerPoint>(arr.length())
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val pair = pickCoords(o) ?: continue
+            val (lat, lon) = pair
+            if (!validIstanbul(lat, lon)) continue
+            val name = pickString(o, NAME_KEYS).ifBlank { "Nöbetçi Eczane" }
+            val district = pickString(o, DISTRICT_KEYS)
+            val address = o.optString("address", o.optString("adres", "")).trim()
+            val phone = o.optString("phone", o.optString("telefon", "")).trim()
+            val sub = listOf(address, phone).filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(" · ")
+            out.add(LayerPoint("pharmacy_$i", name, sub, district, lat, lon))
+        }
+        return out
     }
 
     private fun fetchFromCkan(kind: LayerKind): List<LayerPoint> {
@@ -67,7 +99,6 @@ object OpenCity {
         for (i in 0 until results.length()) {
             val pkg = results.getJSONObject(i)
             val resources = pkg.optJSONArray("resources") ?: continue
-            // Prefer datastore-active JSON/CSV resources first.
             for (r in 0 until resources.length()) {
                 val res = resources.getJSONObject(r)
                 val resId = res.optString("id")
@@ -209,12 +240,12 @@ object OpenCity {
 
     private val NAME_KEYS = arrayOf(
         "name", "ad", "adi", "ADI", "NAME", "TESIS_ADI", "DURAK_ADI", "LOKASYON",
-        "PAZAR_ADI", "ECZANE_ADI", "ISTASYON_ADI", "KULTUR_MERKEZI", "BASLIK", "title", "BAYI_ADI",
+        "ECZANE_ADI", "ISTASYON_ADI", "BASLIK", "title", "BAYI_ADI",
     )
     private val DISTRICT_KEYS = arrayOf(
         "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "county",
     )
     private val SUB_KEYS = arrayOf(
-        "address", "adres", "ADRES", "ACIKLAMA", "TELEFON", "GUN", "KURULDUGU_GUN", "ADDRESS", "TUR", "KATEGORI",
+        "address", "adres", "ADRES", "ACIKLAMA", "TELEFON", "phone", "ADDRESS", "TUR", "KATEGORI",
     )
 }

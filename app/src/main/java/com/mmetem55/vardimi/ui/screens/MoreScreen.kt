@@ -31,7 +31,7 @@ fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, 
             MenuRow(Icons.Filled.AirportShuttle, R.string.menu_minibus, R.string.menu_minibus_sub, onMinibus)
             MenuRow(Icons.Filled.DirectionsBoat, R.string.menu_ferry, R.string.menu_ferry_sub, onFerry)
             MenuRow(Icons.Filled.LocationCity, R.string.menu_city, R.string.menu_city_sub, onCity)
-            MenuRowText(Icons.Filled.Layers, "Şehir katmanları", "Wi-Fi, şarj, taksi, pazar ve eczane", onLayers)
+            MenuRowText(Icons.Filled.Layers, "Şehir katmanları", "Kart dolum, Wi-Fi, şarj, taksi ve eczane", onLayers)
             MenuRow(Icons.Filled.Subway, R.string.menu_rail, R.string.menu_rail_sub, onRail)
             MenuRow(Icons.Filled.LocalParking, R.string.menu_park, R.string.menu_park_sub, onPark)
             MenuRow(Icons.Filled.Train, R.string.menu_metrobus, R.string.menu_metrobus_sub, onMetrobus)

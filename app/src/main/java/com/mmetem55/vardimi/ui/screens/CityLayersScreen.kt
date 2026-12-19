@@ -41,8 +41,6 @@ private fun layerIcon(k: OpenCity.LayerKind): ImageVector = when (k) {
     OpenCity.LayerKind.WIFI -> Icons.Filled.Wifi
     OpenCity.LayerKind.EV_CHARGE -> Icons.Filled.EvStation
     OpenCity.LayerKind.TAXI -> Icons.Filled.LocalTaxi
-    OpenCity.LayerKind.MARKET -> Icons.Filled.Storefront
-    OpenCity.LayerKind.CULTURE -> Icons.Filled.AccountBalance
     OpenCity.LayerKind.PHARMACY -> Icons.Filled.LocalPharmacy
 }
 
