@@ -2,6 +2,8 @@
 
 ## 0.3.0
 
+- **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
+- **Fix: Router, MapLibre 16KB, onTimeout, yedekleme, çeviri ve tek kaynak sürüm**
 - **Docs: Eczane Adresi (CC BY 4.0), İBB katmanları ve yasal sayfalar güncellendi**
 - **Fix: Places.Place sub ve kind parametreleri eklendi**
 - **Fix: CityLayersScreen routeTo çağrısı Places.Place tipine çevrildi**
