@@ -83,6 +83,8 @@ object Repo {
     // ---------- metrobüs ----------
     data class MbStop(val code: Int, val name: String, val ilce: String, val yon: String, val lat: Double, val lon: Double, val lines: List<String>)
     private val MB = Regex("^34[A-Z]{0,2}$")
+    private val TABLE_RX = Regex("<Table>(.*?)</Table>", RegexOption.DOT_MATCHES_ALL)
+    private val TS_RX = Regex("(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})")
     /** The metrobüs family: 34, 34A, 34AS, 34B, 34BZ, 34C, 34G, 34T, 34U, 34Z. */
     fun metrobusLines(): List<String> = hats.value.map { it.code }.filter { MB.matches(it) }.sortedWith(compareBy({ it.length }, { it }))
     /** Metrobüs stops per direction ("G" / "D"), in travel order. */
@@ -263,9 +265,8 @@ object Repo {
 
     private fun parseRouteXml(hat: String, xml: String): Route? {
         val dirs = LinkedHashMap<String, MutableList<Pair<Int, RouteStop>>>()
-        val tbl = Regex("<Table>(.*?)</Table>", RegexOption.DOT_MATCHES_ALL)
         fun tag(s: String, t: String) = Regex("<$t>(.*?)</$t>", RegexOption.DOT_MATCHES_ALL).find(s)?.groupValues?.get(1)?.let { Http.unesc(it) } ?: ""
-        for (m in tbl.findAll(xml)) {
+        for (m in TABLE_RX.findAll(xml)) {
             val r = m.groupValues[1]
             val x = tag(r, "XKOORDINATI").toDoubleOrNull() ?: continue; val y = tag(r, "YKOORDINATI").toDoubleOrNull() ?: continue
             val code = tag(r, "DURAKKODU").toIntOrNull() ?: continue
@@ -545,7 +546,7 @@ object Repo {
 
     private fun parseTs(t: String): Long {
         val c = Calendar.getInstance(IST)
-        val m = Regex("(\\d{4})-(\\d{2})-(\\d{2})[ T](\\d{2}):(\\d{2}):(\\d{2})").find(t)
+        val m = TS_RX.find(t)
         if (m != null) { val g = m.groupValues.drop(1).map { it.toInt() }; c.set(g[0], g[1] - 1, g[2], g[3], g[4], g[5]); c.set(Calendar.MILLISECOND, 0); return c.timeInMillis }
         val p = t.takeLast(8).split(':'); if (p.size < 3) return System.currentTimeMillis()
         c.set(Calendar.HOUR_OF_DAY, p[0].toIntOrNull() ?: 0); c.set(Calendar.MINUTE, p[1].toIntOrNull() ?: 0); c.set(Calendar.SECOND, p[2].toIntOrNull() ?: 0); c.set(Calendar.MILLISECOND, 0)

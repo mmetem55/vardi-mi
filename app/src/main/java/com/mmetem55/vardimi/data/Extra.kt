@@ -13,6 +13,9 @@ import org.json.JSONObject
 
 /** Other public İBB / İETT / Metro İstanbul data: car parks (İSPARK), rail lines + stations, bus garages. All cached on disk. */
 object Extra {
+    private val POINT_RX = Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)")
+    private val LINE_CODE_RX = Regex("\\b(M\\d{1,2}[AB]?|TF\\d|T\\d|F\\d)\\b")
+    private val MULTI_NL_RX = Regex("\n{2,}")
     data class Park(val id: Int, val name: String, val lat: Double, val lon: Double, val capacity: Int, val empty: Int, val hours: String, val type: String, val freeMin: Int, val district: String, val open: Boolean)
     data class Garage(val name: String, val code: String, val lat: Double, val lon: Double)
     data class RailLine(val id: Int, val name: String, val desc: String, val rgb: Int, val first: String, val last: String)
@@ -53,7 +56,7 @@ object Extra {
             val a = JSONArray(j)
             (0 until a.length()).mapNotNull { i ->
                 val o = a.getJSONObject(i)
-                val m = Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)").find(o.optString("KOORDINAT")) ?: return@mapNotNull null
+                val m = POINT_RX.find(o.optString("KOORDINAT")) ?: return@mapNotNull null
                 Garage(o.optString("GARAJ_ADI").trim().ifBlank { o.optString("GARAJ_KODU") }, o.optString("GARAJ_KODU"), m.groupValues[2].toDouble(), m.groupValues[1].toDouble())
             }
         }.getOrNull()
@@ -175,7 +178,7 @@ object Extra {
 
     data class RailNews(val title: String, val text: String, val date: String = "", val live: Boolean = false) {
         /** Line codes named in the title ("M7", "T3", "TF2"). */
-        val lines: List<String> get() = Regex("\\b(M\\d{1,2}[AB]?|TF\\d|T\\d|F\\d)\\b").findAll(title).map { it.value }.distinct().toList()
+        val lines: List<String> get() = LINE_CODE_RX.findAll(title).map { it.value }.distinct().toList()
     }
 
     /** Metro İstanbul's announcements (HTML turned into plain text). */
@@ -185,7 +188,7 @@ object Extra {
             val a = data(j)
             (0 until a.length()).mapNotNull { i ->
                 val o = a.getJSONObject(i); val title = o.optString("Title").trim()
-                val text = android.text.Html.fromHtml(o.optString("Content"), android.text.Html.FROM_HTML_MODE_COMPACT).toString().replace(Regex("\n{2,}"), "\n").trim()
+                val text = android.text.Html.fromHtml(o.optString("Content"), android.text.Html.FROM_HTML_MODE_COMPACT).toString().replace(MULTI_NL_RX, "\n").trim()
                 if (title.isEmpty()) null else RailNews(title, text, o.optString("StartDate").take(10))
             }.sortedByDescending { it.date }.take(12)
         }.getOrDefault(emptyList())

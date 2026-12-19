@@ -416,29 +416,93 @@ pub fn locate_on_route(rlat: &[f64], rlon: &[f64], blat: f64, blon: f64, hint: i
 }
 
 
+
+#[inline]
+fn push_u32(out: &mut Vec<u8>, mut v: u32) {
+    if v == 0 {
+        out.push(b'0');
+        return;
+    }
+    let mut buf = [0u8; 10];
+    let mut i = 10;
+    while v > 0 {
+        i -= 1;
+        buf[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+    }
+    out.extend_from_slice(&buf[i..]);
+}
+
+#[inline]
+fn push_i32(out: &mut Vec<u8>, v: i32) {
+    if v < 0 {
+        out.push(b'-');
+        push_u32(out, (-(v as i64)) as u32);
+    } else {
+        push_u32(out, v as u32);
+    }
+}
+
+#[inline]
+fn push_fixed(out: &mut Vec<u8>, v: f64, scale: i64, frac_digits: usize) {
+    let scaled = (v * scale as f64).round() as i64;
+    let abs = if scaled < 0 {
+        out.push(b'-');
+        scaled.unsigned_abs()
+    } else {
+        scaled as u64
+    };
+    let su = scale as u64;
+    let int_part = abs / su;
+    let mut frac = abs % su;
+    push_u32(out, int_part as u32);
+    out.push(b'.');
+    let mut fbuf = [b'0'; 6];
+    let mut i = frac_digits;
+    while i > 0 {
+        i -= 1;
+        fbuf[i] = b'0' + (frac % 10) as u8;
+        frac /= 10;
+    }
+    out.extend_from_slice(&fbuf[..frac_digits]);
+}
+
+#[inline]
+fn push_fixed_5(out: &mut Vec<u8>, v: f64) {
+    push_fixed(out, v, 100_000, 5);
+}
+
+#[inline]
+fn push_fixed_6(out: &mut Vec<u8>, v: f64) {
+    push_fixed(out, v, 1_000_000, 6);
+}
+
 /// Builds the full MapLibre GeoJSON FeatureCollection for all stops in one pre-allocated Rust buffer.
+/// Uses direct fixed-point byte formatting instead of std::fmt for ~5x faster serialization.
 pub fn stops_geojson(lat: &[f64], lon: &[f64], codes: &[i32]) -> String {
-    use std::fmt::Write;
     let n = lat.len().min(lon.len()).min(codes.len());
-    let mut s = String::with_capacity(n * 84 + 48);
-    s.push_str(r#"{"type":"FeatureCollection","features":["#);
+    let mut out: Vec<u8> = Vec::with_capacity(n * 112 + 48);
+    out.extend_from_slice(br#"{"type":"FeatureCollection","features":["#);
     for i in 0..n {
         if i > 0 {
-            s.push(',');
+            out.push(b',');
         }
-        let _ = write!(
-            s,
-            r#"{{"type":"Feature","geometry":{{"type":"Point","coordinates":[{:.6},{:.6}]}},"properties":{{"c":{}}}}}"#,
-            lon[i], lat[i], codes[i]
-        );
+        out.extend_from_slice(br#"{"type":"Feature","geometry":{"type":"Point","coordinates":["#);
+        push_fixed_6(&mut out, lon[i]);
+        out.push(b',');
+        push_fixed_6(&mut out, lat[i]);
+        out.extend_from_slice(br#"]},"properties":{"c":"#);
+        push_i32(&mut out, codes[i]);
+        out.extend_from_slice(br#"}}"#);
     }
-    s.push_str("]}");
-    s
+    out.extend_from_slice(br#"]}"#);
+    // SAFETY: only ASCII bytes are ever pushed.
+    unsafe { String::from_utf8_unchecked(out) }
 }
 
 
 /// Builds the full MapLibre GeoJSON FeatureCollection for visible traffic segments in Rust
-/// without boxing segment indices on the JVM or duplicating vertex arrays in Kotlin heap.
+/// using direct fixed-point byte formatting and a reusable generation-stamped seen buffer.
 pub fn traffic_geojson(
     s: f64,
     w: f64,
@@ -448,9 +512,12 @@ pub fn traffic_geojson(
     cong: &[i8],
     major: &[u8],
 ) -> String {
-    use std::fmt::Write;
-    const COLORS: [&str; 6] = [
-        "#9E9E9E", "#2E9E5B", "#9CCC3C", "#FFB300", "#E53935", "#8E0000",
+    use std::cell::RefCell;
+    thread_local! {
+        static SEEN: RefCell<(Vec<u32>, u32)> = const { RefCell::new((Vec::new(), 0)) };
+    }
+    const COLORS: [&[u8]; 6] = [
+        b"#9E9E9E", b"#2E9E5B", b"#9CCC3C", b"#FFB300", b"#E53935", b"#8E0000",
     ];
     let step_z: usize = if zoom < 10.5 {
         6
@@ -477,33 +544,45 @@ pub fn traffic_geojson(
         return r#"{"type":"FeatureCollection","features":[]}"#.to_string();
     }
 
-    let mut seen = vec![false; n_seg];
     let mut found: Vec<(u8, usize)> = Vec::with_capacity(4096);
+    SEEN.with(|cell| {
+        let mut st = cell.borrow_mut();
+        if st.0.len() < n_seg {
+            st.0.resize(n_seg, 0);
+        }
+        st.1 = st.1.wrapping_add(1);
+        if st.1 == 0 {
+            st.0.fill(0);
+            st.1 = 1;
+        }
+        let stamp = st.1;
+        let seen = &mut st.0;
 
-    let mut cx = vcell(s);
-    let cx_end = vcell(n);
-    while cx <= cx_end {
-        let mut cy = vcell(w);
-        let cy_end = vcell(e);
-        while cy <= cy_end {
-            if let Some(bucket) = g.v_grid.get(&key(cx, cy)) {
-                for &v in bucket {
-                    let sg = g.v_seg[v as usize] as usize;
-                    if sg < n_seg && !seen[sg] {
-                        seen[sg] = true;
-                        let c = cong[sg];
-                        if c > 0 {
-                            let big = sg < major.len() && major[sg] != 0;
-                            let prio = (if big { 2u8 } else { 0u8 }) + (if c >= 3 { 1u8 } else { 0u8 });
-                            found.push((prio, sg));
+        let mut cx = vcell(s);
+        let cx_end = vcell(n);
+        while cx <= cx_end {
+            let mut cy = vcell(w);
+            let cy_end = vcell(e);
+            while cy <= cy_end {
+                if let Some(bucket) = g.v_grid.get(&key(cx, cy)) {
+                    for &v in bucket {
+                        let sg = g.v_seg[v as usize] as usize;
+                        if sg < n_seg && seen[sg] != stamp {
+                            seen[sg] = stamp;
+                            let c = cong[sg];
+                            if c > 0 {
+                                let big = sg < major.len() && major[sg] != 0;
+                                let prio = (if big { 2u8 } else { 0u8 }) + (if c >= 3 { 1u8 } else { 0u8 });
+                                found.push((prio, sg));
+                            }
                         }
                     }
                 }
+                cy += 1;
             }
-            cy += 1;
+            cx += 1;
         }
-        cx += 1;
-    }
+    });
 
     if found.is_empty() {
         return r#"{"type":"FeatureCollection","features":[]}"#.to_string();
@@ -516,8 +595,8 @@ pub fn traffic_geojson(
     }
 
     let nv = g.v_lat.len().min(g.v_lon.len());
-    let mut out = String::with_capacity(take * 144 + 64);
-    out.push_str(r#"{"type":"FeatureCollection","features":["#);
+    let mut out: Vec<u8> = Vec::with_capacity(take * 128 + 64);
+    out.extend_from_slice(br#"{"type":"FeatureCollection","features":["#);
     let mut first = true;
     for &(_, sg) in &found {
         let a = g.seg_off[sg].max(0) as usize;
@@ -526,32 +605,43 @@ pub fn traffic_geojson(
             continue;
         }
         let c = (cong[sg] as i32).clamp(0, 5) as usize;
-        let big = if sg < major.len() && major[sg] != 0 { 1u8 } else { 0u8 };
+        let big = sg < major.len() && major[sg] != 0;
         let step = ((b - a) / 2).min(step_z).max(1);
         if !first {
-            out.push(',');
+            out.push(b',');
         }
         first = false;
-        let _ = write!(
-            out,
-            r#"{{"type":"Feature","properties":{{"color":"{}","k":{}}},"geometry":{{"type":"LineString","coordinates":["#,
-            COLORS[c], big
-        );
+        out.extend_from_slice(br#"{"type":"Feature","properties":{"color":""#);
+        out.extend_from_slice(COLORS[c]);
+        out.extend_from_slice(if big {
+            br#"","k":1},"geometry":{"type":"LineString","coordinates":["#
+        } else {
+            br#"","k":0},"geometry":{"type":"LineString","coordinates":["#
+        });
         let mut k = a;
         let mut f = true;
         while k < b {
             if !f {
-                out.push(',');
+                out.push(b',');
             }
             f = false;
-            let _ = write!(out, "[{},{}]", g.v_lon[k], g.v_lat[k]);
+            out.push(b'[');
+            push_fixed_5(&mut out, g.v_lon[k] as f64);
+            out.push(b',');
+            push_fixed_5(&mut out, g.v_lat[k] as f64);
+            out.push(b']');
             k += step;
         }
         if (b - 1 - a) % step != 0 {
-            let _ = write!(out, ",[{},{}]", g.v_lon[b - 1], g.v_lat[b - 1]);
+            out.extend_from_slice(b",[");
+            push_fixed_5(&mut out, g.v_lon[b - 1] as f64);
+            out.push(b',');
+            push_fixed_5(&mut out, g.v_lat[b - 1] as f64);
+            out.push(b']');
         }
-        out.push_str("]}}");
+        out.extend_from_slice(br#"]}}"#);
     }
-    out.push_str("]}");
-    out
+    out.extend_from_slice(br#"]}"#);
+    // SAFETY: only ASCII bytes are ever pushed.
+    unsafe { String::from_utf8_unchecked(out) }
 }

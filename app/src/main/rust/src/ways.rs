@@ -8,10 +8,15 @@ const K_RAD: f64 = PI / 180.0;
 const RAILS: i32 = 1;
 
 #[inline]
-fn metres(la1: f64, lo1: f64, la2: f64, lo2: f64) -> f64 {
-    let x = (lo2 - lo1) * 111_320.0 * (la1 * K_RAD).cos();
+fn metres_k(la1: f64, lo1: f64, la2: f64, lo2: f64, kx: f64) -> f64 {
+    let x = (lo2 - lo1) * kx;
     let y = (la2 - la1) * 110_540.0;
     (x * x + y * y).sqrt()
+}
+
+#[inline]
+fn metres(la1: f64, lo1: f64, la2: f64, lo2: f64) -> f64 {
+    metres_k(la1, lo1, la2, lo2, 111_320.0 * (la1 * K_RAD).cos())
 }
 
 #[derive(Clone, Copy)]
@@ -59,13 +64,15 @@ struct Graph {
 }
 
 impl Graph {
-    fn new() -> Self {
+    fn with_capacity(est: usize) -> Self {
+        let mut ids = fx_map();
+        ids.reserve(est);
         Self {
-            lat: Vec::with_capacity(2048),
-            lon: Vec::with_capacity(2048),
-            edges: Vec::with_capacity(4096),
-            links: Vec::with_capacity(2048),
-            ids: fx_map(),
+            lat: Vec::with_capacity(est),
+            lon: Vec::with_capacity(est),
+            edges: Vec::with_capacity(est.saturating_mul(2)),
+            links: Vec::with_capacity(est),
+            ids,
         }
     }
 
@@ -205,7 +212,10 @@ pub fn route(
         return None;
     }
 
-    let mut g = Graph::new();
+    let est = (cells_data.len() / 5).clamp(2048, 65536);
+    let mut g = Graph::with_capacity(est);
+    let mid_lat = (from_lat + to_lat) * 0.5;
+    let kx = 111_320.0 * (mid_lat * K_RAD).cos();
     let mut off = 0usize;
     for &len_i in cell_lens {
         if len_i <= 0 {
@@ -238,12 +248,12 @@ pub fn route(
 
     let node_lat = |i: usize| g.lat[i] as f64 / 1e5;
     let node_lon = |i: usize| g.lon[i] as f64 / 1e5;
-    let heur = |i: usize| metres(node_lat(i), node_lon(i), to_lat, to_lon);
+    let heur = |i: usize| metres_k(node_lat(i), node_lon(i), to_lat, to_lon, kx);
 
     for sn in &starts {
         for &v in &[sn.a, sn.b] {
             let vi = v as usize;
-            let c = sn.off * 3.0 + metres(sn.lat, sn.lon, node_lat(vi), node_lon(vi));
+            let c = sn.off * 3.0 + metres_k(sn.lat, sn.lon, node_lat(vi), node_lon(vi), kx);
             if c < cost[vi] {
                 cost[vi] = c;
                 seed[vi] = Some(*sn);
@@ -255,15 +265,14 @@ pub fn route(
         }
     }
 
-    let mut exits: FxHashMap<u32, Snap> = fx_map();
-    for sn in &ends {
+    let mut exit_idx: Vec<u16> = vec![u16::MAX; size];
+    for (si, sn) in ends.iter().enumerate() {
+        let sidx = si as u16;
         for &v in &[sn.a, sn.b] {
-            let replace = match exits.get(&v) {
-                None => true,
-                Some(prev) => prev.off > sn.off,
-            };
-            if replace {
-                exits.insert(v, *sn);
+            let vi = v as usize;
+            let cur = exit_idx[vi];
+            if cur == u16::MAX || ends[cur as usize].off > sn.off {
+                exit_idx[vi] = sidx;
             }
         }
     }
@@ -280,8 +289,10 @@ pub fn route(
         if item.est > cost[vi] + heur(vi) + 0.01 {
             continue;
         }
-        if let Some(sn) = exits.get(&v) {
-            let total = cost[vi] + metres(node_lat(vi), node_lon(vi), sn.lat, sn.lon) + sn.off * 3.0;
+        let ex = exit_idx[vi];
+        if ex != u16::MAX {
+            let sn = &ends[ex as usize];
+            let total = cost[vi] + metres_k(node_lat(vi), node_lon(vi), sn.lat, sn.lon, kx) + sn.off * 3.0;
             if total < best_cost {
                 best_cost = total;
                 best = Some(v);
@@ -291,7 +302,7 @@ pub fn route(
         let vlon = node_lon(vi);
         for &u in &g.links[vi] {
             let ui = u as usize;
-            let c = cost[vi] + metres(vlat, vlon, node_lat(ui), node_lon(ui));
+            let c = cost[vi] + metres_k(vlat, vlon, node_lat(ui), node_lon(ui), kx);
             if c < cost[ui] {
                 cost[ui] = c;
                 back[ui] = v;
@@ -305,7 +316,7 @@ pub fn route(
     }
 
     let best_node = best?;
-    let exit = *exits.get(&best_node)?;
+    let exit = ends[exit_idx[best_node as usize] as usize];
 
     let mut pts: Vec<(f64, f64)> = Vec::with_capacity(64);
     pts.push((to_lat, to_lon));

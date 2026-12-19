@@ -62,7 +62,7 @@ private fun modeColor(m: Planner.Mode, primary: Color) = when (m) {
     Planner.Mode.Minibus -> Color(0xFFB26A00); Planner.Mode.Ferry -> Color(0xFF00838F)
 }
 
-/** Journey planner: the native engine (cpp/router.cpp) weighs every connection of every mode, with transfers, and returns the best options. */
+/** Journey planner: the native engine (rust/src/router.rs) weighs every connection of every mode, with transfers, and returns the best options. */
 /** What the journey search is showing; it outlives the screen so opening the map and going back loses nothing. */
 class PlanState {
     val from = mutableStateOf<Place?>(null)

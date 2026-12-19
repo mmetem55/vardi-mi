@@ -5,6 +5,8 @@ import java.util.Locale
 /** The İETT stop service often drops Turkish letters ("Beyoglu", "MECIDIYEKÖY", "Uygun Degil"). */
 object Tr {
     val TR: Locale = Locale("tr", "TR")
+    private val NON_LETTER = Regex("[^\\p{L}]+")
+    private val LETTER_WORD = Regex("\\p{L}+")
     private val lex = HashMap<String, String>()
     private val districts: Map<String, String> = listOf(
         "Adalar", "Arnavutköy", "Ataşehir", "Avcılar", "Bağcılar", "Bahçelievler", "Bakırköy", "Başakşehir", "Bayrampaşa", "Beşiktaş", "Beykoz", "Beylikdüzü", "Beyoğlu",
@@ -18,7 +20,7 @@ object Tr {
         return sb.toString()
     }
     private fun marks(s: String) = s.count { it in "İıŞşĞğÜüÖöÇç" }
-    private fun words(s: String) = s.split(Regex("[^\\p{L}]+")).filter { it.length >= 3 }
+    private fun words(s: String) = s.split(NON_LETTER).filter { it.length >= 3 }
 
     /** Learns correctly spelled words from the stop names. */
     fun learn(names: Array<String>) {
@@ -32,7 +34,7 @@ object Tr {
     fun fix(s: String): String {
         if (s.isBlank()) return s
         districts[fold(s)]?.let { return it }
-        return Regex("\\p{L}+").replace(s) { m ->
+        return LETTER_WORD.replace(s) { m ->
             val w = m.value
             val best = lex[fold(w)] ?: return@replace w
             if (marks(best) <= marks(w)) w
@@ -51,7 +53,7 @@ object Tr {
     fun access(raw: String): Int = when (fold(raw).trim()) { "uygun" -> 1; "uygun degil" -> 2; else -> 0 }
 
     /** Display capitalisation for upper- or lower-case names: "ÜMRANİYE - kazım karabekir" -> "Ümraniye - Kazım Karabekir". */
-    fun nice(s: String): String = Regex("\\p{L}+").replace(s) { m ->
+    fun nice(s: String): String = LETTER_WORD.replace(s) { m ->
         val w = m.value
         if (w == "TCDD") return@replace w // an acronym, not a shouted word
         val allUp = w == w.uppercase(TR) && w.length > 1

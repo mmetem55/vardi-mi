@@ -149,8 +149,11 @@ pub fn search(query: &str, has_near: bool, near_lat: f64, near_lon: f64, limit: 
 
     let mut groups: [Vec<i32>; 3] = [Vec::new(), Vec::new(), Vec::with_capacity(64)];
     let q = q_bytes.as_slice();
+    let mut off_s = st.offsets[0] as usize;
     for i in 0..n {
-        let hay = st.name_bytes(i);
+        let off_e = st.offsets[i + 1] as usize;
+        let hay = &st.folded[off_s..off_e];
+        off_s = off_e;
         if let Some(pos) = find_subslice(hay, q) {
             let g = if pos == 0 {
                 if st.types[i] == 0 { 0 } else { 1 }

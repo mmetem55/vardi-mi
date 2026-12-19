@@ -12,6 +12,7 @@ import org.json.JSONObject
 
 /** City data from public services: weather (Open-Meteo), air quality (İBB Hava Kalitesi), recent earthquakes (AFAD). Short in-memory caches. */
 object City {
+    private val POINT_RX = Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)")
     data class Day(val date: String, val code: Int, val min: Double, val max: Double, val rain: Int)
     data class Weather(val temp: Double, val feels: Double, val code: Int, val wind: Double, val humidity: Int, val days: List<Day>)
     data class Air(val station: String, val district: String, val lat: Double, val lon: Double, val index: Int?, val pollutant: String?, val time: String?, val km: Double = 0.0)
@@ -42,7 +43,7 @@ object City {
     suspend fun air(lat: Double, lon: Double, force: Boolean = false): List<Air>? = cached(key("aq", lat, lon), 15 * 60_000L, force) {
         val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
         val st = JSONArray(Http.get("$base/GetAQIStations"))
-        val list = (0 until st.length()).mapNotNull { i -> val o = st.getJSONObject(i); Regex("POINT \\(([-0-9.]+) ([-0-9.]+)\\)").find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) } }
+        val list = (0 until st.length()).mapNotNull { i -> val o = st.getJSONObject(i); POINT_RX.find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) } }
         val f = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = Repo.IST }.format(Date())
         // nearest stations first; stations without a current reading drop behind those that have one
         list.sortedBy { dist(lat, lon, it.second, it.third) }.take(6).map { (o, la, lo) ->

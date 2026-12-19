@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * Builds the transit network for the native journey planner (cpp/router.cpp) from every loaded source: bus and metrobüs routes,
+ * Builds the transit network for the native journey planner (rust/src/router.rs) from every loaded source: bus and metrobüs routes,
  * rail lines, minibus and ferry routes. Stops of different modes are joined by walking transfers inside the planner.
  */
 object Planner {
