@@ -2,6 +2,9 @@
 
 ## 0.3.0
 
+- **Fix: AppUpdate.kt joinToString satır sonu düzeltildi**
+- **Fix: AppUpdate.kt regex kaçış karakteri düzeltildi**
+- **Security: Güncelleme akışı, Android Keystore HMAC, HTTPS ve Zip Slip sıkılaştırması**
 - **Chore: AGP 8.13.2, Kotlin 2.2.21, MapLibre 13.5.5 (OpenGL) ve Android 7+ (API 24)**
 - **Feat: Doğrudan hat taraması ve mod başına zengin rota çeşitliliği**
 - **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
