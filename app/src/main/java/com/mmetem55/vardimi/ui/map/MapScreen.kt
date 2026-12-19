@@ -6,6 +6,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -157,6 +158,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
 
     val mapView = rememberMapView(textureMode = true)
     var mapPainted by remember { mutableStateOf(false) }
+    var routeSwitching by remember { mutableStateOf(false) }
     var showLayers by remember { mutableStateOf(false) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
@@ -345,12 +347,15 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     }
     LaunchedEffect(ms.focusLine, ms.focusDir, ms.focusVariant, ms.viewTick) {
         val l = ms.focusLine ?: return@LaunchedEffect
+        routeSwitching = true
         val r = Repo.route(l); ms.route = r
         if (r != null) {
             ms.focusDir = r.dirs.keys.firstOrNull { it == ms.focusDir } ?: r.dirs.keys.first()
             val pts = MapKit.routePoints(r, ms.focusDir, ms.focusVariant) ?: emptyList()
-            if (pts.size > 1) map?.easeCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (70 * density).toInt()), 700)
+            if (pts.size > 1) map?.moveCamera(CameraUpdateFactory.newLatLngBounds(LatLngBounds.Builder().includes(pts).build(), (70 * density).toInt()))
         }
+        delay(420)
+        routeSwitching = false
     }
     val extraName = stringResource(R.string.variant_other)
     LaunchedEffect(ms.focusLine, ms.focusDir, ms.viewTick) {
@@ -514,15 +519,21 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         when (ms.track) { 0 -> locate(); 1 -> ms.track = 2; else -> { ms.track = 1; map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 500) } } // idle -> follow -> compass -> follow
     }
 
+    val mapReady = mapPainted && style != null && !routeSwitching
     val mapAlpha by animateFloatAsState(
-        targetValue = if (mapPainted && style != null) 1f else 0f,
-        animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+        targetValue = if (mapReady && visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
         label = "mapAlpha",
     )
     val mapReveal by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.985f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        targetValue = if (visible && !routeSwitching) 1f else 0.95f,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
         label = "mapReveal",
+    )
+    val mapLift by animateFloatAsState(
+        targetValue = if (visible) 0f else 22f * density,
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "mapLift",
     )
     Box(Modifier.fillMaxSize().background(cs.surface)) {
         AndroidView(
@@ -533,11 +544,13 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                     alpha = mapAlpha
                     scaleX = mapReveal
                     scaleY = mapReveal
+                    translationY = mapLift
                 },
         )
         AnimatedVisibility(
-            visible = !mapPainted || style == null,
-            exit = fadeOut(tween(durationMillis = 380, easing = FastOutSlowInEasing)),
+            visible = !mapReady,
+            enter = fadeIn(tween(durationMillis = 160, easing = FastOutSlowInEasing)),
+            exit = fadeOut(tween(durationMillis = 420, easing = FastOutSlowInEasing)),
             modifier = Modifier.fillMaxSize(),
         ) {
             val pulse = rememberInfiniteTransition(label = "mapVeilPulse")
