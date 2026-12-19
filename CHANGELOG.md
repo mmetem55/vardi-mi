@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Chore: AGP 8.13.2, Kotlin 2.2.21, MapLibre 13.5.5 (OpenGL) ve Android 7+ (API 24)**
 - **Feat: Doğrudan hat taraması ve mod başına zengin rota çeşitliliği**
 - **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
 - **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
