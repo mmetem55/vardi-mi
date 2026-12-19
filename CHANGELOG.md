@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Fix: Pazar ve kültür katmanları kaldırıldı, nöbetçi eczane canlı API'ye bağlandı**
 - **Fix: CityLayersScreen trLower importu ve CompactRow subtitle parametresi düzeltildi**
 - **Feat: İBB Açık Veri şehir katmanları, trafik geçmişi, CHANGELOG düzeltmesi ve belgeler güncellendi**
 - **Feat: Resmi ve özel gün temaları, ücretsiz ulaşım tespiti ve temalı bildirimler eklendi**
