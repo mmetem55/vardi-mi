@@ -32,7 +32,7 @@ Canlı konum servisi saatte 100 istekle sınırlıdır. Uygulama 94 istekte duru
 | Open-Meteo | `https://api.open-meteo.com/v1/forecast` | Hava durumu; konum üç ondalık basamağa yuvarlanır |
 | OpenFreeMap | `https://tiles.openfreemap.org/styles` | `positron` ve `dark` harita stilleri |
 | dolulukorani.com | `https://www.dolulukorani.com/api/v1/provinces/istanbul` | İstanbul baraj doluluk oranı ve baraj bazında doluluk. Lisans CC BY 4.0, atıf: "Kaynak: dolulukorani.com (resmi kurum verilerinden derlenmiştir)" |
-| Eczane Adresi | `https://eczaneadresi.com/api/public/v1/duty-pharmacies` | İstanbul nöbetçi eczaneleri (`?city=istanbul&limit=200`). Kaynak: e-Devlet / TİTCK. Lisans CC BY 4.0, zorunlu atıf: "Veri: Eczane Adresi" |
+| TeknikZeka API | `https://api.teknikzeka.net/eczane/api.php` | İstanbul nöbetçi eczaneleri (`?islem=nobetci&il=ISTANBUL`). Atıf: "Veri: TeknikZeka API" (sağlayıcının kullanım koşulları geçerlidir) |
 | Photon | `https://photon.komoot.io/api/` | Yer arama. Yalnızca yazılan metin ve İstanbul sınır kutusu gönderilir. Veri OpenStreetMap katkıcılarına aittir (ODbL) |
 | GitHub | `https://api.github.com/repos/mmetem55/vardi-mi/releases/latest` | Uygulama güncellemesi: sürüm bilgisi, APK ve `SHA256SUMS` adresleri. Yalnızca kullanıcı denetimi başlattığında çağrılır |
 | İBB Açık Veri Portalı | `https://data.ibb.gov.tr/api/3/action/package_show?id=` | CKAN: veri seti `metadata_modified` değeri ve kaynak adresleri |
@@ -55,7 +55,7 @@ Veri paketlerinin kaynak veri setleri `iett-hat-guzergahlari`, `public-transport
 - Harita ve yer arama: OpenStreetMap katkıcıları, ODbL; OpenFreeMap; Photon.
 - Baraj doluluk: dolulukorani.com, CC BY 4.0. Ham verinin sahibi ölçümü yayımlayan su idareleridir.
 - Hava durumu: Open-Meteo, CC BY 4.0.
-- Nöbetçi eczaneler: Eczane Adresi (`https://eczaneadresi.com/api-docs`), CC BY 4.0. Zorunlu atıf: "Veri: Eczane Adresi". Ham veriyi e-Devlet / TİTCK yayımlar.
+- Nöbetçi eczaneler: TeknikZeka API (`https://api.teknikzeka.net/eczane/`). Atıf: "Veri: TeknikZeka API". Sağlayıcının kendi kullanım koşulları geçerlidir.
 
 ## Trafik yoğunluk indeksi
 `v1/TrafficIndex_Sc1_Cont` yanıtında `TI` şehir geneli, `TI_Av` Avrupa yakası, `TI_An` Anadolu yakasıdır.
@@ -65,7 +65,7 @@ Veri paketlerinin kaynak veri setleri `iett-hat-guzergahlari`, `public-transport
 
 ## Şehir harita katmanları (`OpenCity.kt`)
 - **İBB Açık Veri katmanları:** `https://data.ibb.gov.tr/api/3/action/package_search` ve `datastore_search` (anahtarsız, İBB Açık Veri Lisansı). İstanbulkart dolum noktaları, İBB Wi-Fi noktaları, elektrikli araç şarj istasyonları ve taksi durakları (bellekte 7 gün önbelleklenir).
-- **Nöbetçi eczaneler:** `https://eczaneadresi.com/api/public/v1/duty-pharmacies?city=istanbul&limit=200` (anahtarsız, CORS açık, CC BY 4.0; ham kaynak: e-Devlet / TİTCK). Yanıttaki `status` alanı `ok`, `pending` (günün resmî listesi henüz yayımlanmadı) veya `official_empty` olarak `pharmacyStatus` akışında izlenir. Bellekte 5 dakika önbelleklenir ve ekranda `"Veri: Eczane Adresi"` atfıyla gösterilir.
+- **Nöbetçi eczaneler:** `https://api.teknikzeka.net/eczane/api.php?islem=nobetci&il=ISTANBUL` (JSON: `snapshot`, `adet`, `sonuc[]`). `name`, `district`, `address`, `phone`, `lat`, `lon` alanları okunur; bellekte 5 dakika önbelleklenir ve ekranda `"Veri: TeknikZeka API"` atfıyla gösterilir.
 - Tüm katmanlar `PoiSet` olarak haritada açılabilir ve her satırdan doğrudan `"Nasıl giderim?"` rota planlayıcısına bağlanır.
 
 ## Trafik indeksi geçmişi

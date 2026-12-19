@@ -143,8 +143,8 @@ fun CityLayersScreen(
             filtered.isNullOrEmpty() -> {
                 val emptyMsg = if (selected == OpenCity.LayerKind.PHARMACY) {
                     when (pStatus) {
-                        "pending" -> "Bugünün resmî nöbetçi eczane listesi henüz yayınlanmadı. (Veri: Eczane Adresi)"
-                        "official_empty" -> "Bu kapsam için resmî nöbetçi eczane kaydı bulunamadı. (Veri: Eczane Adresi)"
+                        "pending" -> "Bugünün resmî nöbetçi eczane listesi henüz yayınlanmadı. (Veri: TeknikZeka API)"
+                        "official_empty" -> "Bu kapsam için resmî nöbetçi eczane kaydı bulunamadı. (Veri: TeknikZeka API)"
                         else -> "Nöbetçi eczaneler şu an yüklenemedi. Veri kaynağı geçici olarak erişilemez olabilir."
                     }
                 } else {
