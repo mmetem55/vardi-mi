@@ -203,7 +203,7 @@ object UsageTracker {
      */
     fun checkAndNotify(ctx: Context) {
         if (prefs == null) init(ctx)
-        if (!enabled.value || !Notifier.allowed(ctx)) return
+        if (!Repo.notifyOn.value || !enabled.value || !Notifier.allowed(ctx)) return
         val p = prefs ?: return
 
         val cal = Calendar.getInstance(Repo.IST)

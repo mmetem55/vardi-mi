@@ -64,7 +64,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
             }
             SectionCard(stringResource(R.string.set_notify)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Hint(stringResource(R.string.set_notify_sub)) }
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) { Hint(stringResource(R.string.set_notify_sub)) }
                     Switch(notify && allowed, { on ->
                         if (!on) { Repo.setNotify(false); Notifier.schedule(ctx) }
                         else if (Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -74,8 +74,8 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
             }
             SectionCard("Aylık ve Yıllık özetler") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Hint("Aylık ve yıllık özetler için ziyaret edilen hat ve durakları (otobüs, metrobüs, raylı, minibüs, vapur) yalnızca cihazda sayar. Dönem sonunda bildirim izni varsa haber verir; sunucuya veri göndermez ve yedeklemeye dahildir.")
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Hint("Hat ve durak kullanımını yalnızca cihazda sayar. Sunucuya veri göndermez ve yedeklemeye dahildir.")
                     }
                     Switch(usageOn, { com.mmetem55.vardimi.data.UsageTracker.setEnabled(it) })
                 }

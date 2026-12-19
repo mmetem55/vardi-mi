@@ -85,8 +85,8 @@
     <string name="main_route">Ana güzergah</string>
     <string name="opposite_stop">Karşı yön durağı</string>
     <string name="popular">Popüler hatlar</string>
-    <string name="notif_channel">Hat duyuruları</string>
-    <string name="notif_channel_desc">Favori hatlarınız için yeni İETT duyuruları</string>
+    <string name="notif_channel">Hat duyuruları ve özetler</string>
+    <string name="notif_channel_desc">Favori hat duyuruları ile aylık ve yıllık özet bildirimleri</string>
     <string name="notif_new">Yeni duyuru</string>
     <string name="notif_summary">%1$d yeni hat duyurusu</string>
     <string name="menu_park">İSPARK otoparkları</string>
@@ -111,8 +111,8 @@
     <string name="section_live">Canlı</string>
     <string name="section_city">İstanbul</string>
     <string name="section_app">Uygulama</string>
-    <string name="set_notify">Favori hat duyuruları</string>
-    <string name="set_notify_sub">Favori hatlardaki yeni duyurular bildirilir.</string>
+    <string name="set_notify">Bildirimler</string>
+    <string name="set_notify_sub">Favori hat duyuruları, aylık/yıllık özetler ve uygulama güncellemeleri bildirilir.</string>
     <string name="notify_denied">Bildirim izni verilmedi.</string>
     <string name="notify_enable">Bildirimleri aç</string>
     <string name="fav_notify_hint">Favori hat duyuruları için bildirimleri açın.</string>

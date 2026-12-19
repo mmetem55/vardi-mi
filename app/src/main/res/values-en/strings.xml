@@ -85,8 +85,8 @@
     <string name="main_route">Main route</string>
     <string name="opposite_stop">Opposite stop</string>
     <string name="popular">Popular lines</string>
-    <string name="notif_channel">Line announcements</string>
-    <string name="notif_channel_desc">New İETT announcements for your favourite lines</string>
+    <string name="notif_channel">Line alerts and summaries</string>
+    <string name="notif_channel_desc">Favourite line announcements and monthly/yearly summary notifications</string>
     <string name="notif_new">New announcement</string>
     <string name="notif_summary">%1$d new line announcements</string>
     <string name="menu_park">İSPARK car parks</string>
@@ -111,8 +111,8 @@
     <string name="section_live">Live</string>
     <string name="section_city">Istanbul</string>
     <string name="section_app">App</string>
-    <string name="set_notify">Favourite line alerts</string>
-    <string name="set_notify_sub">New announcements on favourite lines are notified.</string>
+    <string name="set_notify">Notifications</string>
+    <string name="set_notify_sub">Alerts for favourite lines, monthly/yearly summaries, and app updates.</string>
     <string name="notify_denied">Notification permission was not granted.</string>
     <string name="notify_enable">Turn on notifications</string>
     <string name="fav_notify_hint">Turn on notifications for favourite line announcements.</string>
