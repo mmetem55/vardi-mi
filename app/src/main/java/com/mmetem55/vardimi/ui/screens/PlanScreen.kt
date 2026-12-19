@@ -23,6 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,28 +74,86 @@ class PlanState {
 }
 
 
-private enum class PlanFilter(val label: String) {
-    ALL("Tümü"),
-    DIRECT("Aktarmasız"),
-    FEW_TRANSFERS("Az aktarma"),
-    CHEAPEST("En düşük ücret"),
-    RAIL_ONLY("Sadece raylı"),
-    IETT_ONLY("Sadece İETT"),
-    MINIBUS("Minibüs dahil"),
-    FERRY("Vapur dahil"),
+private enum class PlanFilter(val label: String, val icon: ImageVector, val alwaysShow: Boolean = false) {
+    ALL("Tümü", Icons.Filled.Tune, alwaysShow = true),
+    LESS_WALK("En az yürüyüş", Icons.Filled.DirectionsWalk, alwaysShow = true),
+    FEWEST_TRANSFERS("En az aktarma", Icons.Filled.SwapHoriz, alwaysShow = true),
+    CHEAPEST("En düşük ücret", Icons.Filled.Savings, alwaysShow = true),
+    DIRECT("Aktarmasız", Icons.Filled.ArrowForward),
+    MAX_ONE_TRANSFER("≤1 aktarma", Icons.Filled.CompareArrows),
+    SHORT_WALK("≤10 dk yürüme", Icons.Filled.Accessible),
+    RAIL_ONLY("Sadece raylı", Icons.Filled.Train),
+    IETT_ONLY("Sadece İETT", Icons.Filled.DirectionsBus),
+    WITH_METROBUS("Metrobüs", Icons.Filled.AirportShuttle),
+    WITH_RAIL("Raylı dahil", Icons.Filled.Subway),
+    WITH_MINIBUS("Minibüs", Icons.Filled.DirectionsTransit),
+    WITH_FERRY("Vapur", Icons.Filled.DirectionsBoat),
 }
 
-private fun applyPlanFilter(list: List<Planner.Itinerary>, filter: PlanFilter): List<Planner.Itinerary> {
-    fun rides(it: Planner.Itinerary) = it.legs.filterIsInstance<Planner.Ride>()
-    return when (filter) {
-        PlanFilter.ALL -> list
-        PlanFilter.DIRECT -> list.filter { rides(it).size <= 1 }
-        PlanFilter.FEW_TRANSFERS -> list.filter { rides(it).size <= 2 }
-        PlanFilter.CHEAPEST -> list.sortedWith(compareBy({ rides(it).size }, { it.minutes }))
-        PlanFilter.RAIL_ONLY -> list.filter { val r = rides(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Rail } }
-        PlanFilter.IETT_ONLY -> list.filter { val r = rides(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Bus || l.pattern.mode == Planner.Mode.Metrobus } }
-        PlanFilter.MINIBUS -> list.filter { rides(it).any { l -> l.pattern.mode == Planner.Mode.Minibus } }
-        PlanFilter.FERRY -> list.filter { rides(it).any { l -> l.pattern.mode == Planner.Mode.Ferry } }
+private fun walkMinutes(it: Planner.Itinerary): Int =
+    it.legs.filterIsInstance<Planner.Walk>().sumOf { it.minutes }
+
+private fun rideLegs(it: Planner.Itinerary): List<Planner.Ride> =
+    it.legs.filterIsInstance<Planner.Ride>()
+
+private fun applyPlanFilter(list: List<Planner.Itinerary>, filter: PlanFilter): List<Planner.Itinerary> = when (filter) {
+    PlanFilter.ALL -> list
+    PlanFilter.LESS_WALK -> list.sortedWith(compareBy({ walkMinutes(it) }, { it.minutes }))
+    PlanFilter.FEWEST_TRANSFERS -> list.sortedWith(compareBy({ rideLegs(it).size }, { it.minutes }))
+    PlanFilter.CHEAPEST -> list.sortedWith(compareBy({ rideLegs(it).size }, { walkMinutes(it) }, { it.minutes }))
+    PlanFilter.DIRECT -> list.filter { rideLegs(it).size <= 1 }
+    PlanFilter.MAX_ONE_TRANSFER -> list.filter { rideLegs(it).size <= 2 }
+    PlanFilter.SHORT_WALK -> list.filter { walkMinutes(it) <= 10 }
+    PlanFilter.RAIL_ONLY -> list.filter { val r = rideLegs(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Rail } }
+    PlanFilter.IETT_ONLY -> list.filter { val r = rideLegs(it); r.isNotEmpty() && r.all { l -> l.pattern.mode == Planner.Mode.Bus || l.pattern.mode == Planner.Mode.Metrobus } }
+    PlanFilter.WITH_METROBUS -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Metrobus } }
+    PlanFilter.WITH_RAIL -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Rail } }
+    PlanFilter.WITH_MINIBUS -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Minibus } }
+    PlanFilter.WITH_FERRY -> list.filter { rideLegs(it).any { l -> l.pattern.mode == Planner.Mode.Ferry } }
+}
+
+@Composable
+private fun CompactPlanPill(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    count: Int?,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (selected) cs.primary else cs.surfaceContainerLow, tween(180), label = "pillBg")
+    val fg by animateColorAsState(if (selected) cs.onPrimary else cs.onSurface, tween(180), label = "pillFg")
+    val borderColor by animateColorAsState(if (selected) cs.primary else cs.outlineVariant.copy(alpha = 0.55f), tween(180), label = "pillBorder")
+    Row(
+        Modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(50))
+            .background(bg)
+            .border(1.dp, borderColor, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp), tint = fg)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = fg,
+            maxLines = 1,
+        )
+        if (count != null && count > 0) {
+            Text(
+                "$count",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (selected) fg.copy(alpha = 0.85f) else cs.onSurfaceVariant,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (selected) fg.copy(alpha = 0.16f) else cs.surfaceContainerHigh)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
+        }
     }
 }
 
@@ -164,20 +226,24 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
             else -> {
                 val filtered = remember(list, filter) { applyPlanFilter(list, filter) }
                 val availableFilters = remember(list) {
-                    PlanFilter.entries.filter { f ->
-                        f == PlanFilter.ALL || f == PlanFilter.CHEAPEST || applyPlanFilter(list, f).isNotEmpty()
+                    PlanFilter.entries.mapNotNull { f ->
+                        val hits = applyPlanFilter(list, f).size
+                        if (f.alwaysShow || hits > 0) f to hits else null
                     }
                 }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
                 ) {
-                    items(availableFilters, key = { it.name }) { f ->
-                        FilterChip(
+                    items(availableFilters, key = { it.first.name }) { (f, hits) ->
+                        val showCount = !f.alwaysShow || f == PlanFilter.ALL
+                        CompactPlanPill(
+                            label = f.label,
+                            icon = f.icon,
                             selected = filter == f,
+                            count = if (showCount) hits else null,
                             onClick = { filter = f; open = 0 },
-                            label = { Text(f.label) },
                         )
                     }
                 }
