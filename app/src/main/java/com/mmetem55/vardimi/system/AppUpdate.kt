@@ -250,8 +250,7 @@ object AppUpdate {
             ?: apks.firstOrNull { it.name.endsWith("-universal.apk") } ?: return State.Failed(Reason.NoAsset)
         val sums = assets.firstOrNull { it.name.equals("SHA256SUMS.txt", true) || it.name.equals("SHA256SUMS", true) }
         val notes = j.optString("body").lineSequence().map { it.trim() }.filter { it.startsWith("- ") }
-            .map { it.removePrefix("- ").replace("**", "").replace("`", "") }.take(5).joinToString("
-")
+            .map { it.removePrefix("- ").replace("**", "").replace("`", "") }.take(5).joinToString("\n")
         return State.Available(tag, notes, apk, sums)
     }
 
