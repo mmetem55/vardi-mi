@@ -32,7 +32,6 @@ import com.mmetem55.vardimi.ui.components.ScreenHeader
 import com.mmetem55.vardimi.ui.components.SearchField
 import com.mmetem55.vardimi.ui.components.dist
 import com.mmetem55.vardimi.ui.components.me
-import com.mmetem55.vardimi.ui.components.trLower
 import com.mmetem55.vardimi.ui.map.MapState
 import com.mmetem55.vardimi.ui.map.PoiSet
 import kotlinx.coroutines.launch
@@ -151,7 +150,7 @@ fun CityLayersScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) 
                         CompactRow(
                             badge = null,
                             title = p.name,
-                            sub = sub,
+                            subtitle = sub,
                             onClick = { onPoi(OpenCity.toPoiSet(selected, filtered, focusId = p.id)) },
                             badgeContent = {
                                 Box(
