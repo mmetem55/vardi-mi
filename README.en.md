@@ -7,7 +7,7 @@ Open-source Android app for Istanbul public transport. It uses the public İBB a
 > Not an official İETT, İBB or Metro İstanbul application and not affiliated with them.
 
 ## Installation
-Signed APK files are on the [Releases](https://github.com/mmetem55/vardi-mi/releases) page and at [vardimi.site](https://vardimi.site). Android 8.0 or later is required.
+Signed APK files are on the [Releases](https://github.com/mmetem55/vardi-mi/releases) page and at [vardimi.site](https://vardimi.site). Android 7.0 or later is required.
 
 ## Features
 - **Bus:** line and stop search, live vehicle positions, traffic-based arrival estimates and delays, timetables, additional routes.
