@@ -31,14 +31,15 @@ class UpdateService : Service() {
     private fun manager() = getSystemService(NotificationManager::class.java)
 
     private fun notification(): Notification {
-        if (manager().getNotificationChannel(CH) == null) manager().createNotificationChannel(NotificationChannel(CH, getString(R.string.upd_channel), NotificationManager.IMPORTANCE_LOW))
+        if (android.os.Build.VERSION.SDK_INT >= 26 && manager().getNotificationChannel(CH) == null) manager().createNotificationChannel(NotificationChannel(CH, getString(R.string.upd_channel), NotificationManager.IMPORTANCE_LOW))
         val parts = ArrayList<Pair<String, Float>>()
         if (Updater.dbRunning.value) parts += line(R.string.db_title, Updater.dbStep.value, Updater.dbProgress.value) to Updater.dbProgress.value
         if (Updater.running.value) parts += line(R.string.set_packs, Updater.step.value, Updater.progress.value) to Updater.progress.value
         val percent = if (parts.isEmpty()) 0 else (parts.map { it.second }.average() * 100).toInt()
         val text = parts.joinToString("\n") { it.first }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, CH).setSmallIcon(R.drawable.ic_bus_mono).setContentTitle(getString(R.string.pack_updating)).setContentText(parts.firstOrNull()?.first.orEmpty())
+        val nb = if (android.os.Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH) else @Suppress("DEPRECATION") Notification.Builder(this)
+        return nb.setSmallIcon(R.drawable.ic_bus_mono).setContentTitle(getString(R.string.pack_updating)).setContentText(parts.firstOrNull()?.first.orEmpty())
             .setStyle(Notification.BigTextStyle().bigText(text)).setProgress(100, percent, parts.isEmpty()).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .apply { if (android.os.Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }.build()
     }

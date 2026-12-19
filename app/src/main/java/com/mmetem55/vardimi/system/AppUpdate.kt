@@ -50,6 +50,8 @@ object AppUpdate {
     val state = MutableStateFlow<State>(State.Idle)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var job: Job? = null
+    @Volatile private var pendingApk: File? = null
+    @Volatile private var triedFallback = false
 
     private fun busy() = state.value.let { it is State.Checking || it is State.Downloading || it is State.Verifying || it is State.Installing }
 
@@ -91,15 +93,39 @@ object AppUpdate {
     fun install(ctx: Context) {
         val app = ctx.applicationContext
         val a = when (val s = state.value) { is State.Available -> s; is State.Ready -> s.update; is State.NeedPermission -> s.update; else -> return }
-        if (!app.packageManager.canRequestPackageInstalls()) { state.value = State.NeedPermission(a); return }
+        if (Build.VERSION.SDK_INT >= 26 && !app.packageManager.canRequestPackageInstalls()) { state.value = State.NeedPermission(a); return }
         job = scope.launch {
             state.value = try { doInstall(app, a) } catch (e: CancellationException) { throw e } catch (e: Exception) { State.Failed(Reason.Network) }
         }
     }
 
     internal fun finished(ctx: Context, ok: Boolean, aborted: Boolean) {
-        if (ok) clearStaged(ctx.applicationContext)
+        if (ok) {
+            pendingApk = null
+            triedFallback = false
+            clearStaged(ctx.applicationContext)
+        } else if (aborted) {
+            pendingApk = null
+            triedFallback = false
+        }
         state.value = if (ok || aborted) State.Idle else State.Failed(Reason.InstallFailed)
+    }
+
+    /** Official FileProvider + ACTION_VIEW handoff to the Android system package installer. */
+    internal fun fallbackInstall(ctx: Context): Boolean {
+        val f = pendingApk?.takeIf { it.isFile } ?: return false
+        if (triedFallback) return false
+        triedFallback = true
+        return runCatching {
+            val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", f)
+            val view = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            ctx.startActivity(view)
+            state.value = State.Idle
+            true
+        }.getOrDefault(false)
     }
 
     // ---- release lookup ----
@@ -186,10 +212,15 @@ object AppUpdate {
         val pm = app.packageManager
         val ready = staged(app)?.takeIf { it.version == a.version }?.let { File(updDir(app), it.apk.name) }
         val file = ready ?: download(app, a, true).let { it.file ?: return it.fail!! }
+        pendingApk = file; triedFallback = false
         val pi = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(app.packageName)
+            setSize(file.length())
+            if (Build.VERSION.SDK_INT >= 26) setInstallReason(PackageManager.INSTALL_REASON_USER)
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            if (Build.VERSION.SDK_INT >= 33) setPackageSource(PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE)
+            if (Build.VERSION.SDK_INT >= 34) setRequestUpdateOwnership(true)
         }
         val id = pi.createSession(params)
         pi.openSession(id).use { s ->
@@ -234,6 +265,9 @@ class UpdateReceiver : BroadcastReceiver() {
             }
             PackageInstaller.STATUS_SUCCESS -> AppUpdate.finished(ctx, ok = true, aborted = false)
             PackageInstaller.STATUS_FAILURE_ABORTED -> AppUpdate.finished(ctx, ok = false, aborted = true)
+            PackageInstaller.STATUS_FAILURE_BLOCKED -> {
+                if (!AppUpdate.fallbackInstall(ctx)) AppUpdate.finished(ctx, ok = false, aborted = false)
+            }
             else -> AppUpdate.finished(ctx, ok = false, aborted = false)
         }
     }

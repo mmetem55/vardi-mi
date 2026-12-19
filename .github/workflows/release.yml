@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - "version.properties"
       - "app/build.gradle.kts"
   workflow_dispatch:
 
@@ -83,7 +84,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -275,13 +276,13 @@ jobs:
           BUILD_TOOLS="${ANDROID_HOME}/build-tools/36.0.0"
           ZIPALIGN="${BUILD_TOOLS}/zipalign"
           APKSIGNER="${BUILD_TOOLS}/apksigner"
-          APK_DIR="app/build/outputs/apk/release"
           KEYSTORE_FILE="${RUNNER_TEMP}/vardimi.jks"
 
           echo "${KEYSTORE_BASE64}" | tr -d '\n\r ' | base64 -d > "${KEYSTORE_FILE}"
 
           mkdir -p dist
 
+          APK_DIR="app/build/outputs/apk/release"
           for ABI in universal arm64-v8a armeabi-v7a x86_64; do
             SRC="${APK_DIR}/app-${ABI}-release-unsigned.apk"
             if [ ! -f "$SRC" ]; then
@@ -300,7 +301,7 @@ jobs:
               --ks-key-alias "${KEY_ALIAS}" \
               --ks-pass "env:KEYSTORE_PASSWORD" \
               --key-pass "env:KEY_PASSWORD" \
-              --min-sdk-version 21 \
+              --min-sdk-version 24 \
               --v1-signing-enabled true \
               --v2-signing-enabled true \
               --v3-signing-enabled true \
@@ -308,7 +309,7 @@ jobs:
               "${ALIGNED}"
 
             echo "=== Verifying ${OUT} ==="
-            "${APKSIGNER}" verify -v --min-sdk-version 21 "${OUT}"
+            "${APKSIGNER}" verify -v --min-sdk-version 24 "${OUT}"
             "${ZIPALIGN}" -c -P 16 4 "${OUT}"
           done
 
