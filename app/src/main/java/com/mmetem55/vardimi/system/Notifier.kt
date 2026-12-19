@@ -56,6 +56,7 @@ object Notifier {
     suspend fun check(ctx: Context) {
         Repo.init(ctx)
         runCatching { com.mmetem55.vardimi.data.UsageTracker.checkAndNotify(ctx) }
+        runCatching { com.mmetem55.vardimi.data.SpecialDays.checkAndNotify(ctx) }
         if (!Repo.notifyOn.value || !allowed(ctx)) return
         val all = Repo.announcements(force = true)
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
@@ -98,6 +99,33 @@ object Notifier {
             .setContentIntent(pi)
             .build()
         nm.notify(4719, n)
+    }
+
+    fun postThemed(ctx: Context, title: String, body: String, accentColor: Int) {
+        if (!allowed(ctx)) return
+        ensureChannel(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val intent = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(
+            ctx,
+            4721,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(ctx, CHANNEL)
+            .setSmallIcon(R.drawable.ic_notif_bus)
+            .setColor(accentColor)
+            .setColorized(true)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        nm.notify(4721, n)
     }
 
     private fun build(ctx: Context, a: Announcement) = NotificationCompat.Builder(ctx, CHANNEL)

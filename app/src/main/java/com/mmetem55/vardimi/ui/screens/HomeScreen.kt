@@ -107,20 +107,45 @@ fun HomeScreen(
     val news by produceState<List<com.mmetem55.vardimi.data.Announcement>?>(null) { value = runCatching { Repo.announcements() }.getOrNull() }
 
     val ust by com.mmetem55.vardimi.system.AppUpdate.state.collectAsState()
-    val greet = stringResource(when (Calendar.getInstance(Repo.IST).get(Calendar.HOUR_OF_DAY)) { in 5..11 -> R.string.greet_morning; in 12..17 -> R.string.greet_afternoon; in 18..21 -> R.string.greet_evening; else -> R.string.greet_night })
+    val specialDay = remember { com.mmetem55.vardimi.data.SpecialDays.today() }
+    val railNewsForDay by produceState<List<com.mmetem55.vardimi.data.Extra.RailNews>>(emptyList(), specialDay?.id) {
+        if (specialDay != null) value = runCatching { com.mmetem55.vardimi.data.Extra.railAnnouncements() }.getOrDefault(emptyList())
+    }
+    val freeStatus = remember(specialDay?.id, news, railNewsForDay) {
+        specialDay?.let { com.mmetem55.vardimi.data.SpecialDays.detectFreeTransit(it, news ?: emptyList(), railNewsForDay) }
+            ?: com.mmetem55.vardimi.data.SpecialDays.FreeStatus.UNKNOWN
+    }
+    val freeBadge = remember(freeStatus) { com.mmetem55.vardimi.data.SpecialDays.freeTransitBadge(freeStatus) }
+    val baseGreet = stringResource(when (Calendar.getInstance(Repo.IST).get(Calendar.HOUR_OF_DAY)) { in 5..11 -> R.string.greet_morning; in 12..17 -> R.string.greet_afternoon; in 18..21 -> R.string.greet_evening; else -> R.string.greet_night })
+    val greet = specialDay?.heroGreeting ?: baseGreet
+    val heroStart = specialDay?.let { androidx.compose.ui.graphics.Color(it.bgColor) } ?: cs.primaryContainer
+    val heroOn = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.onPrimaryContainer
+    val heroTint = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.primary
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item(key = "hero") {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                    .background(Brush.verticalGradient(listOf(cs.primaryContainer, cs.surface))).statusBarsPadding().padding(20.dp, 16.dp, 20.dp, 22.dp),
+                    .background(Brush.verticalGradient(listOf(heroStart, cs.surface))).statusBarsPadding().padding(20.dp, 16.dp, 20.dp, 22.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(44.dp), tint = cs.primary)
+                    Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(44.dp), tint = heroTint)
                     Column(Modifier.weight(1f)) {
-                        Text(greet, style = MaterialTheme.typography.labelLarge, color = cs.onPrimaryContainer.copy(alpha = .75f))
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = cs.onPrimaryContainer)
+                        Text(greet, style = MaterialTheme.typography.labelLarge, color = heroOn.copy(alpha = .85f))
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = heroOn)
+                        if (freeBadge != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                freeBadge,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = heroOn,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(heroOn.copy(alpha = 0.18f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            )
+                        }
                     }
                     tIndex?.let { ti -> TrafficTile(ti, tSides, onTraffic) }
                 }
