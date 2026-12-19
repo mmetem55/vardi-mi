@@ -7,7 +7,7 @@
 > Resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir; bu kuruluşlarla bağlantısı yoktur.
 
 ## Kurulum
-İmzalı APK dosyaları [Releases](https://github.com/mmetem55/vardi-mi/releases) sayfasında ve [vardimi.site](https://vardimi.site) adresindedir. Gereksinim: Android 8.0 veya üzeri.
+İmzalı APK dosyaları [Releases](https://github.com/mmetem55/vardi-mi/releases) sayfasında ve [vardimi.site](https://vardimi.site) adresindedir. Gereksinim: Android 7.0 veya üzeri.
 
 ## Özellikler
 - **Otobüs:** hat ve durak arama, canlı araç konumu, trafiğe göre tahmini varış ve rötar, sefer saatleri, ek güzergahlar.
