@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Feat: Nöbetçi eczane kaynağı TeknikZeka API olarak güncellendi ve belgeler yenilendi**
 - **Fix: AppUpdate.kt joinToString satır sonu düzeltildi**
 - **Fix: AppUpdate.kt regex kaçış karakteri düzeltildi**
 - **Security: Güncelleme akışı, Android Keystore HMAC, HTTPS ve Zip Slip sıkılaştırması**
