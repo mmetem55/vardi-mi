@@ -2,6 +2,9 @@
 
 ## 0.3.0
 
+- **Fix: Places.Place sub ve kind parametreleri eklendi**
+- **Fix: CityLayersScreen routeTo çağrısı Places.Place tipine çevrildi**
+- **Feat: Eczane Adresi v1 API, başlık buton aralığı ve Nasıl giderim bağlantısı eklendi**
 - **Fix: Pazar ve kültür katmanları kaldırıldı, nöbetçi eczane canlı API'ye bağlandı**
 - **Fix: CityLayersScreen trLower importu ve CompactRow subtitle parametresi düzeltildi**
 - **Feat: İBB Açık Veri şehir katmanları, trafik geçmişi, CHANGELOG düzeltmesi ve belgeler güncellendi**
