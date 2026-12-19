@@ -166,17 +166,17 @@ fn run_raptor(
     banned_mode: &[bool],
 ) -> Vec<Journey> {
     let n = g.n;
-    let mut tau = vec![vec![INF; n]; K + 1];
-    let mut pred = vec![vec![Pred::default(); n]; K + 1];
+    let mut tau = vec![INF; (K + 1) * n];
+    let mut pred = vec![Pred::default(); (K + 1) * n];
     let mut best = vec![INF; n];
     let mut marked: Vec<usize> = Vec::with_capacity(512);
     let mut is_marked = vec![false; n];
     let mut bound = INF;
 
     for a in from {
-        tau[0][a.stop] = a.mins;
+        tau[a.stop] = a.mins;
         best[a.stop] = a.mins;
-        pred[0][a.stop] = Pred {
+        pred[a.stop] = Pred {
             kind: 1,
             r: 0,
             a: 0,
@@ -199,8 +199,10 @@ fn run_raptor(
         if marked.is_empty() {
             break;
         }
-        tau[k] = tau[k - 1].clone();
-        pred[k] = pred[k - 1].clone();
+        let prev_off = (k - 1) * n;
+        let cur_off = k * n;
+        tau.copy_within(prev_off..prev_off + n, cur_off);
+        pred.copy_within(prev_off..prev_off + n, cur_off);
         qlist.clear();
 
         for &s in &marked {
@@ -246,9 +248,9 @@ fn run_raptor(
                 if let Some(board_pos) = bp {
                     let arr = bt + (g.pt[base + j] - g.pt[base + board_pos]);
                     if arr < best[s] && arr < bound {
-                        tau[k][s] = arr;
+                        tau[k * n + s] = arr;
                         best[s] = arr;
-                        pred[k][s] = Pred {
+                        pred[k * n + s] = Pred {
                             kind: 2,
                             r: k as i8,
                             a: p as i32,
@@ -265,7 +267,7 @@ fn run_raptor(
                         }
                     }
                 }
-                let prev = tau[k - 1][s];
+                let prev = tau[(k - 1) * n + s];
                 if prev < INF {
                     let cand = prev + wait_p;
                     if bp.is_none() || cand < bt {
@@ -277,10 +279,10 @@ fn run_raptor(
         }
 
         for &s in &ridden {
-            if pred[k][s].kind != 2 {
+            if pred[k * n + s].kind != 2 {
                 continue;
             }
-            let base_t = tau[k][s];
+            let base_t = tau[k * n + s];
             let s_lat = g.lat[s];
             let s_lon = g.lon[s];
             g.around(s_lat, s_lon, XFER_MAX_M, |t| {
@@ -293,9 +295,9 @@ fn run_raptor(
                 }
                 let cand = base_t + d / WALK_MPM + XFER_PENALTY;
                 if cand < best[t] && cand < bound {
-                    tau[k][t] = cand;
+                    tau[k * n + t] = cand;
                     best[t] = cand;
-                    pred[k][t] = Pred {
+                    pred[k * n + t] = Pred {
                         kind: 3,
                         r: k as i8,
                         a: s as i32,
@@ -316,8 +318,8 @@ fn run_raptor(
         let mut bs: Option<usize> = None;
         let mut b_tot = INF;
         for s in 0..n {
-            if dest_walk[s] < INF && tau[k][s] < INF {
-                let t = tau[k][s] + dest_walk[s];
+            if dest_walk[s] < INF && tau[k * n + s] < INF {
+                let t = tau[k * n + s] + dest_walk[s];
                 if t < b_tot {
                     b_tot = t;
                     bs = Some(s);
@@ -347,15 +349,15 @@ fn run_raptor(
         let mut r = k;
         let mut ok = false;
         for _ in 0..40 {
-            let pr = pred[r][cur];
+            let pr = pred[r * n + cur];
             match pr.kind {
                 1 => {
                     rev.push(Leg {
                         kind: 0,
                         a: -1,
                         b: cur as i32,
-                        c: (tau[0][cur] * WALK_MPM) as i32,
-                        mins: tau[0][cur],
+                        c: (tau[cur] * WALK_MPM) as i32,
+                        mins: tau[cur],
                         wait: 0.0,
                     });
                     ok = true;

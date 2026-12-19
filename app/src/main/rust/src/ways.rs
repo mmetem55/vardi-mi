@@ -59,7 +59,9 @@ struct Graph {
     lat: Vec<i32>,
     lon: Vec<i32>,
     edges: Vec<(u32, u32)>,
-    links: Vec<Vec<u32>>,
+    head: Vec<u32>,
+    adj_to: Vec<u32>,
+    adj_next: Vec<u32>,
     ids: FxHashMap<i64, u32>,
 }
 
@@ -67,11 +69,14 @@ impl Graph {
     fn with_capacity(est: usize) -> Self {
         let mut ids = fx_map();
         ids.reserve(est);
+        let adj_cap = est.saturating_mul(4);
         Self {
             lat: Vec::with_capacity(est),
             lon: Vec::with_capacity(est),
             edges: Vec::with_capacity(est.saturating_mul(2)),
-            links: Vec::with_capacity(est),
+            head: Vec::with_capacity(est),
+            adj_to: Vec::with_capacity(adj_cap),
+            adj_next: Vec::with_capacity(adj_cap),
             ids,
         }
     }
@@ -85,16 +90,25 @@ impl Graph {
         let id = self.lat.len() as u32;
         self.lat.push(la);
         self.lon.push(lo);
-        self.links.push(Vec::with_capacity(3));
+        self.head.push(u32::MAX);
         self.ids.insert(key, id);
         id
     }
 
     #[inline]
+    fn add_dir(&mut self, from: u32, to: u32) {
+        let e = self.adj_to.len() as u32;
+        let fi = from as usize;
+        self.adj_to.push(to);
+        self.adj_next.push(self.head[fi]);
+        self.head[fi] = e;
+    }
+
+    #[inline]
     fn join(&mut self, a: u32, b: u32) {
         if a != b {
-            self.links[a as usize].push(b);
-            self.links[b as usize].push(a);
+            self.add_dir(a, b);
+            self.add_dir(b, a);
             self.edges.push((a, b));
         }
     }
@@ -172,8 +186,9 @@ fn snaps(g: &Graph, lat: f64, lon: f64, reach: f64) -> Vec<Snap> {
         };
         let px = ax + t * dx;
         let py = ay + t * dy;
-        let off = (px * px + py * py).sqrt();
-        if off <= reach {
+        let d2 = px * px + py * py;
+        if d2 <= reach * reach {
+            let off = d2.sqrt();
             found.push(Snap {
                 a,
                 b,
@@ -300,7 +315,11 @@ pub fn route(
         }
         let vlat = node_lat(vi);
         let vlon = node_lon(vi);
-        for &u in &g.links[vi] {
+        let mut e = g.head[vi];
+        while e != u32::MAX {
+            let ei = e as usize;
+            let u = g.adj_to[ei];
+            e = g.adj_next[ei];
             let ui = u as usize;
             let c = cost[vi] + metres_k(vlat, vlon, node_lat(ui), node_lon(ui), kx);
             if c < cost[ui] {
