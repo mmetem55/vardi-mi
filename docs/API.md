@@ -60,3 +60,11 @@ Veri paketlerinin kaynak veri setleri `iett-hat-guzergahlari`, `public-transport
 
 ## Trafik duyuruları
 `https://tkmservices.ibb.gov.tr/web/api/IntensityMap/v1/CurrentAnnouncement` yürürlükteki duyuruları verir. `Metin` ve `MetinIng` duyuru metni, `xKoordinat` ve `yKoordinat` konum, `GirisTarihi` ve `BitisTarihi` geçerlilik süresidir. Olay türü metinden belirlenir.
+
+## İBB Açık Veri harita katmanları (`OpenCity.kt`)
+- Kaynak: `https://data.ibb.gov.tr/api/3/action/package_search` ve `datastore_search` (anahtarsız, İBB Açık Veri Lisansı).
+- Katmanlar: İstanbulkart dolum noktaları, İBB Wi-Fi noktaları, EV şarj istasyonları, taksi durakları, haftalık semt pazarları, kültür/sosyal tesisler ve nöbetçi eczaneler.
+- Veriler bellekte önbelleklenir (statik katmanlar 7 gün, nöbetçi eczaneler 6 saat) ve `PoiSet` olarak haritada gösterilir.
+
+## Trafik indeksi geçmişi
+`https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H` saatlik trafik yoğunluk indeksi geçmişini döndürür (`City.trafficHistory()`).

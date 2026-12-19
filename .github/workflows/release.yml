@@ -394,16 +394,18 @@ jobs:
           cl_path = pathlib.Path("CHANGELOG.md")
           cl_text = cl_path.read_text(encoding="utf-8") if cl_path.exists() else "# Sürüm Notları\n\n"
 
-          if not re.search(rf"^##\s+{re.escape(ver)}\b", cl_text, re.M):
+          pat = re.compile(rf"^##\s+{re.escape(ver)}\b.*?(?=^##\s+|\Z)", re.M | re.S)
+          if pat.search(cl_text):
+              new_cl = pat.sub(cl_section, cl_text, count=1)
+              print(f"Refreshed existing CHANGELOG.md section for {ver} ({len(commits)} commits)")
+          else:
               m_first = re.search(r"^##\s+", cl_text, re.M)
               if m_first:
                   new_cl = cl_text[:m_first.start()] + cl_section + cl_text[m_first.start():]
               else:
                   new_cl = cl_text.rstrip() + "\n\n" + cl_section
-              cl_path.write_text(new_cl, encoding="utf-8")
-              print(f"Updated CHANGELOG.md with {len(commits)} commits for {ver}")
-          else:
-              print(f"CHANGELOG.md already has section for {ver}; skipping edit.")
+              print(f"Added CHANGELOG.md section for {ver} ({len(commits)} commits)")
+          cl_path.write_text(new_cl, encoding="utf-8")
           PYEOF
 
       - name: Commit updated CHANGELOG.md

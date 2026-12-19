@@ -1,0 +1,220 @@
+package com.mmetem55.vardimi.data
+
+import com.mmetem55.vardimi.ui.map.Poi
+import com.mmetem55.vardimi.ui.map.PoiSet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Public Istanbul open-data layers fetched directly from data.ibb.gov.tr (CKAN)
+ * and public municipal endpoints. No API keys, no backend server.
+ */
+object OpenCity {
+    private const val CKAN = "https://data.ibb.gov.tr/api/3/action"
+    private val POINT_RX = Regex("POINT\\s*\\(([-0-9.]+)\\s+([-0-9.]+)\\)", RegexOption.IGNORE_CASE)
+
+    enum class LayerKind(
+        val id: String,
+        val title: String,
+        val shortTitle: String,
+        val color: Int,
+        val ckanQuery: String,
+        val ttlMs: Long,
+        val sourceLabel: String,
+    ) {
+        ISTANBULKART("istanbulkart", "İstanbulkart dolum noktaları", "Kart Dolum", 0xFF1565C0.toInt(), "istanbulkart dolum noktaları", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        WIFI("wifi", "İBB Wi-Fi noktaları", "İBB Wi-Fi", 0xFF00838F.toInt(), "ibb wifi lokasyon", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        EV_CHARGE("ev", "EV şarj istasyonları", "EV Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        TAXI("taxi", "Taksi durakları", "Taksi", 0xFFF9A825.toInt(), "taksi durakları", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        MARKET("market", "Haftalık semt pazarları", "Pazar", 0xFFEF6C00.toInt(), "semt pazarları", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        CULTURE("culture", "Kültür ve sosyal tesisler", "Kültür / Tesis", 0xFF6A1B9A.toInt(), "kültür merkezleri", 7L * 24 * 3600_000, "İBB Açık Veri"),
+        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Eczane", 0xFFC62828.toInt(), "eczane", 6L * 3600_000, "İBB Açık Veri"),
+    }
+
+    data class LayerPoint(
+        val id: String,
+        val name: String,
+        val sub: String,
+        val district: String,
+        val lat: Double,
+        val lon: Double,
+    )
+
+    private val memCache = ConcurrentHashMap<String, Pair<Long, List<LayerPoint>>>()
+
+    suspend fun load(kind: LayerKind, force: Boolean = false): List<LayerPoint> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force) {
+            memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext it.second }
+        }
+        val fetched = runCatching { fetchFromCkan(kind) }.getOrNull()
+        if (!fetched.isNullOrEmpty()) {
+            memCache[kind.id] = now to fetched
+            return@withContext fetched
+        }
+        memCache[kind.id]?.second ?: emptyList()
+    }
+
+    private fun fetchFromCkan(kind: LayerKind): List<LayerPoint> {
+        val q = URLEncoder.encode(kind.ckanQuery, "UTF-8")
+        val search = JSONObject(Http.get("$CKAN/package_search?q=$q&rows=4", 20_000))
+        val results = search.optJSONObject("result")?.optJSONArray("results") ?: return emptyList()
+
+        for (i in 0 until results.length()) {
+            val pkg = results.getJSONObject(i)
+            val resources = pkg.optJSONArray("resources") ?: continue
+            // Prefer datastore-active JSON/CSV resources first.
+            for (r in 0 until resources.length()) {
+                val res = resources.getJSONObject(r)
+                val resId = res.optString("id")
+                val active = res.optBoolean("datastore_active", false)
+                if (active && resId.isNotBlank()) {
+                    val pts = runCatching { parseDatastore(kind, resId) }.getOrNull()
+                    if (!pts.isNullOrEmpty()) return pts
+                }
+            }
+            for (r in 0 until resources.length()) {
+                val res = resources.getJSONObject(r)
+                val url = res.optString("url")
+                val fmt = res.optString("format").lowercase()
+                if (url.startsWith("https://") && (fmt.contains("geojson") || fmt == "json")) {
+                    val pts = runCatching { parseGeoJsonOrJson(kind, url) }.getOrNull()
+                    if (!pts.isNullOrEmpty()) return pts
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    private fun parseDatastore(kind: LayerKind, resId: String): List<LayerPoint> {
+        val j = JSONObject(Http.get("$CKAN/datastore_search?resource_id=$resId&limit=600", 20_000))
+        val recs = j.optJSONObject("result")?.optJSONArray("records") ?: return emptyList()
+        return extractPoints(kind, recs)
+    }
+
+    private fun parseGeoJsonOrJson(kind: LayerKind, url: String): List<LayerPoint> {
+        val raw = Http.get(url, 20_000).trim()
+        if (raw.startsWith("{")) {
+            val o = JSONObject(raw)
+            val feats = o.optJSONArray("features")
+            if (feats != null) return extractFeatures(kind, feats)
+            val arr = o.optJSONArray("records") ?: o.optJSONArray("data") ?: return emptyList()
+            return extractPoints(kind, arr)
+        } else if (raw.startsWith("[")) {
+            return extractPoints(kind, JSONArray(raw))
+        }
+        return emptyList()
+    }
+
+    private fun extractFeatures(kind: LayerKind, feats: JSONArray): List<LayerPoint> {
+        val out = ArrayList<LayerPoint>(minOf(feats.length(), 600))
+        for (i in 0 until minOf(feats.length(), 600)) {
+            val f = feats.optJSONObject(i) ?: continue
+            val geom = f.optJSONObject("geometry") ?: continue
+            val coords = geom.optJSONArray("coordinates") ?: continue
+            if (coords.length() < 2) continue
+            val lon = coords.optDouble(0, Double.NaN)
+            val lat = coords.optDouble(1, Double.NaN)
+            if (!validIstanbul(lat, lon)) continue
+            val props = f.optJSONObject("properties") ?: JSONObject()
+            val name = pickString(props, NAME_KEYS).ifBlank { kind.shortTitle }
+            val district = pickString(props, DISTRICT_KEYS)
+            val sub = pickString(props, SUB_KEYS).ifBlank { district }
+            out.add(LayerPoint("${kind.id}_$i", name, sub, district, lat, lon))
+        }
+        return out
+    }
+
+    private fun extractPoints(kind: LayerKind, arr: JSONArray): List<LayerPoint> {
+        val out = ArrayList<LayerPoint>(minOf(arr.length(), 600))
+        for (i in 0 until minOf(arr.length(), 600)) {
+            val o = arr.optJSONObject(i) ?: continue
+            val pair = pickCoords(o) ?: continue
+            val (lat, lon) = pair
+            if (!validIstanbul(lat, lon)) continue
+            val name = pickString(o, NAME_KEYS).ifBlank { kind.shortTitle }
+            val district = pickString(o, DISTRICT_KEYS)
+            val sub = pickString(o, SUB_KEYS).ifBlank { district }
+            out.add(LayerPoint("${kind.id}_$i", name, sub, district, lat, lon))
+        }
+        return out
+    }
+
+    private fun pickCoords(o: JSONObject): Pair<Double, Double>? {
+        val latKeys = arrayOf("lat", "latitude", "enlem", "y_koordinat", "LATITUDE", "ENLEM", "Y")
+        val lonKeys = arrayOf("lon", "lng", "longitude", "boylam", "x_koordinat", "LONGITUDE", "BOYLAM", "X")
+        for (lk in latKeys) {
+            if (!o.has(lk)) continue
+            val la = o.optString(lk).replace(',', '.').toDoubleOrNull() ?: continue
+            for (ok in lonKeys) {
+                if (!o.has(ok)) continue
+                val lo = o.optString(ok).replace(',', '.').toDoubleOrNull() ?: continue
+                if (validIstanbul(la, lo)) return la to lo
+            }
+        }
+        val keys = o.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = o.optString(k)
+            if (v.contains("POINT", ignoreCase = true)) {
+                val m = POINT_RX.find(v) ?: continue
+                val lon = m.groupValues[1].toDoubleOrNull() ?: continue
+                val lat = m.groupValues[2].toDoubleOrNull() ?: continue
+                if (validIstanbul(lat, lon)) return lat to lon
+            }
+        }
+        return null
+    }
+
+    private fun pickString(o: JSONObject, keys: Array<String>): String {
+        for (k in keys) {
+            val v = o.optString(k).trim()
+            if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return v
+        }
+        val it = o.keys()
+        while (it.hasNext()) {
+            val rk = it.next()
+            val low = rk.lowercase()
+            if (keys.any { low == it.lowercase() }) {
+                val v = o.optString(rk).trim()
+                if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return v
+            }
+        }
+        return ""
+    }
+
+    private fun validIstanbul(lat: Double, lon: Double): Boolean =
+        lat in 40.75..41.65 && lon in 27.95..29.95
+
+    fun toPoiSet(kind: LayerKind, list: List<LayerPoint>, focusId: String? = null): PoiSet =
+        PoiSet(
+            title = kind.title,
+            points = list.map { p ->
+                Poi(
+                    id = p.id,
+                    lat = p.lat,
+                    lon = p.lon,
+                    title = p.name,
+                    sub = listOf(p.sub, p.district).filter { it.isNotBlank() }.distinct().joinToString(" · ").ifBlank { null },
+                    color = kind.color,
+                    kind = kind.id,
+                )
+            },
+            focus = focusId,
+        )
+
+    private val NAME_KEYS = arrayOf(
+        "name", "ad", "adi", "ADI", "NAME", "TESIS_ADI", "DURAK_ADI", "LOKASYON",
+        "PAZAR_ADI", "ECZANE_ADI", "ISTASYON_ADI", "KULTUR_MERKEZI", "BASLIK", "title", "BAYI_ADI",
+    )
+    private val DISTRICT_KEYS = arrayOf(
+        "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "county",
+    )
+    private val SUB_KEYS = arrayOf(
+        "address", "adres", "ADRES", "ACIKLAMA", "TELEFON", "GUN", "KURULDUGU_GUN", "ADDRESS", "TUR", "KATEGORI",
+    )
+}

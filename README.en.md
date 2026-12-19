@@ -13,8 +13,8 @@ Signed APK files are on the [Releases](https://github.com/mmetem55/vardi-mi/rele
 - **Bus:** line and stop search, live vehicle positions, traffic-based arrival estimates and delays, timetables, additional routes.
 - **Map:** MapLibre with OpenFreeMap and OpenStreetMap data, İBB traffic layer, routes drawn on real road geometry.
 - **Metrobus, rail, minibus and dolmuş, sea transport:** lines, stops, timetables, directions.
-- **City data:** İSPARK car parks, İETT garages, weather, air quality, recent earthquakes.
-- **User:** favourites, notifications for favourite lines, Android backup, themes, Turkish and English, data saver.
+- **City data and layers:** İSPARK car parks, İETT garages, weather, air quality, dam levels, recent earthquakes, traffic index history, and İBB Open Data map layers (İstanbulkart top-up, İBB Wi-Fi, EV charging, taxi stands, local markets, cultural/social venues, on-duty pharmacies).
+- **User:** favourites, notifications (line alerts, summaries, updates), local monthly/yearly summaries (Wrapped), official/special day themes, Android backup, themes, Turkish and English, data saver.
 
 ## Build
 Requirements: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).

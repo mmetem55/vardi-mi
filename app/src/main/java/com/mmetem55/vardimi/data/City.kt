@@ -77,4 +77,15 @@ object City {
         val t = runCatching { SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(o.optString("measuredAt").take(19))!!.time }.getOrDefault(0L)
         if (list.isEmpty() || o.isNull("fillRate")) null else Dams(o.optDouble("fillRate"), if (o.isNull("delta7d")) null else o.optDouble("delta7d"), t, list)
     }
+
+    data class TrafficPoint(val time: String, val index: Int)
+    /** Hourly Istanbul traffic index history (İBB TKM). */
+    suspend fun trafficHistory(force: Boolean = false): List<TrafficPoint>? = cached("traffic_hist", 15 * 60_000L, force) {
+        val a = JSONArray(Http.get("https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H", 20_000))
+        List(a.length()) { i ->
+            val o = a.getJSONObject(i)
+            val t = o.optString("TrafficIndexDate").let { if (it.length >= 16) it.substring(11, 16) else it }
+            TrafficPoint(t, o.optInt("TrafficIndex", -1))
+        }.filter { it.index >= 0 }
+    }
 }

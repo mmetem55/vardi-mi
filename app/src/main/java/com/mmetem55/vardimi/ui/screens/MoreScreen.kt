@@ -23,7 +23,7 @@ import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.ScreenHeader
 
 @Composable
-fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, onCity: () -> Unit, onRail: () -> Unit, onPark: () -> Unit, onMetrobus: () -> Unit, onGarage: () -> Unit, onWrapped: () -> Unit, onSettings: () -> Unit) {
+fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, onCity: () -> Unit, onLayers: () -> Unit, onRail: () -> Unit, onPark: () -> Unit, onMetrobus: () -> Unit, onGarage: () -> Unit, onWrapped: () -> Unit, onSettings: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenHeader(stringResource(R.string.tab_more), null, Modifier.padding(top = 12.dp, bottom = 4.dp))
         Group(R.string.section_live) { MenuRow(Icons.Filled.DirectionsBus, R.string.menu_fleet, R.string.menu_fleet_sub, onFleet) }
@@ -31,6 +31,7 @@ fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, 
             MenuRow(Icons.Filled.AirportShuttle, R.string.menu_minibus, R.string.menu_minibus_sub, onMinibus)
             MenuRow(Icons.Filled.DirectionsBoat, R.string.menu_ferry, R.string.menu_ferry_sub, onFerry)
             MenuRow(Icons.Filled.LocationCity, R.string.menu_city, R.string.menu_city_sub, onCity)
+            MenuRowText(Icons.Filled.Layers, "Şehir katmanları", "Wi-Fi, şarj, taksi, pazar ve eczane", onLayers)
             MenuRow(Icons.Filled.Subway, R.string.menu_rail, R.string.menu_rail_sub, onRail)
             MenuRow(Icons.Filled.LocalParking, R.string.menu_park, R.string.menu_park_sub, onPark)
             MenuRow(Icons.Filled.Train, R.string.menu_metrobus, R.string.menu_metrobus_sub, onMetrobus)

@@ -13,8 +13,8 @@
 - **Otobüs:** hat ve durak arama, canlı araç konumu, trafiğe göre tahmini varış ve rötar, sefer saatleri, ek güzergahlar.
 - **Harita:** MapLibre ile OpenFreeMap ve OpenStreetMap verisi, İBB trafik katmanı, gerçek yol geometrisiyle güzergah çizimi.
 - **Metrobüs, raylı sistem, minibüs ve dolmuş, deniz ulaşımı:** hatlar, duraklar, sefer saatleri, yol tarifi.
-- **Şehir verileri:** İSPARK doluluk, İETT garajları, hava durumu, hava kalitesi, son depremler.
-- **Kullanıcı:** favoriler, favori hat duyuru bildirimi, Android yedeği, tema, Türkçe ve English dil seçeneği, veri tasarrufu.
+- **Şehir verileri ve katmanlar:** İSPARK doluluk, İETT garajları, hava durumu, hava kalitesi, baraj dolulukları, son depremler, trafik indeksi geçmişi ve İBB Açık Veri harita katmanları (İstanbulkart dolum, İBB Wi-Fi, EV şarj, taksi durakları, semt pazarları, kültür/sosyal tesisler, nöbetçi eczaneler).
+- **Kullanıcı:** favoriler, bildirimler (duyuru, özet, güncelleme), yerel aylık/yıllık özetler (Wrapped), resmi ve özel gün temaları, Android yedeği, tema, Türkçe ve English dil seçeneği, veri tasarrufu.
 
 ## Derleme
 Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).
@@ -32,7 +32,7 @@ Gereksinimler: JDK 21, Android SDK 36, NDK 26.2, Rust (stable + `cargo-ndk`).
 | `app/src/main/java/.../data` | İBB ve İETT servisleri, önbellek, kota, veri paketleri |
 | `app/src/main/java/.../system` | Bildirim, yedekleme, dil, hata kaydı, arka plan işleri |
 | `app/src/main/java/.../ui` | Arayüz: `screens`, `components`, `map`, `theme` |
-| `app/src/main/cpp` | JNI: durak ızgarası, trafik tabanlı varış hesabı |
+| `app/src/main/rust` | Rust JNI çekirdeği (`libvardi.so`): coğrafi ızgara, A*, RAPTOR, GeoJSON, canlı veri ayrıştırma |
 | `app/src/main/assets` | Gömülü veri paketleri |
 | `tools/` | Veri paketlerini üreten betikler |
 | `site/` | vardimi.site web sitesi |

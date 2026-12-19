@@ -8,7 +8,7 @@ Kök paket `com.mmetem55.vardimi`.
 | Paket | Sorumluluk |
 |---|---|
 | kök | `MainActivity`, `VardiApp`, `Native` JNI köprüsü |
-| `data` | Servis istemcileri ve depolar: `Repo` (hat, durak, canlı konum, tahmini varış), `Traffic`, `Shapes`, `Transit`, `Extra`, `City`, `Updater`, `Seed` |
+| `data` | Servis istemcileri ve depolar: `Repo`, `Traffic`, `Shapes`, `Transit`, `Extra`, `City`, `OpenCity`, `UsageTracker`, `SpecialDays`, `Updater`, `Seed` |
 | `system` | `Lang`, `CrashLog`, `Notifier` ve `AnnouncementJob`, `Backup`, `UpdateJob` |
 | `ui` | `App`: gezinme ve sekmeler |
 | `ui.screens` | Ekranlar |

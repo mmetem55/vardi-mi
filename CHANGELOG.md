@@ -2,15 +2,19 @@
 
 ## 0.3.0
 
-- **Rust: geo.rs tamsayı tipi düzeltildi, prebuilt betikleri eklendi**
-- **CI: ANDROID_NDK_HOME ve ANDROID_NDK_ROOT yolu düzeltildi**
-- **CI: android-actions kaldırıldı, hazır sdkmanager kullanıldı**
-- **Hibrit Rust çekirdeği ve harita durak baloncuğu (0.3.0)**
-  - vardi.cpp ve router.cpp işlevleri RwLock ve FxHashMap ile Rust (libvardi.so) çekirdeğine taşındı.
-  - WayGraph A* araması NodeHeap ile, PlaceIndex Türkçe arama ve katlama işlemleri optimize edildi.
-  - Haritada duraklara dokununca açılan kompakt bilgi ve yol tarifi baloncuğu eklendi.
-  - Sürüm 0.3.0 (versionCode 13) olarak güncellendi ve GitHub Actions Rust derleme adımı eklendi.
-- **ci: add automated release workflow with changelog and v1-v3 signing**
+### Yeni
+- **Hibrit Rust çekirdeği (`libvardi.so`)**: `geo.rs`, `router.rs`, `ways.rs`, `places.rs`, `shapes.rs`, `live.rs` modülleriyle `RwLock` + `FxHashMap`, 16 KB sayfa hizalaması, sabit noktalı GeoJSON serileştirme, düz komşuluk dizili A*, düz RAPTOR matrisi, önceden katlanmış Türkçe yer dizini ve yerel SOAP/JSON ayrıştırıcı.
+- **Şehir katmanları (`OpenCity.kt`, `CityLayersScreen.kt`)**: İBB Açık Veri CKAN API üzerinden İstanbulkart dolum, İBB Wi-Fi, EV şarj, taksi durakları, haftalık semt pazarları, kültür/sosyal tesisler ve nöbetçi eczaneler harita katmanı olarak eklendi. Saatlik trafik indeksi geçmişi (`City.trafficHistory()`) eklendi.
+- **Yerel Aylık ve Yıllık özetler (`UsageTracker.kt`, `WrappedScreen.kt`)**: Otobüs, metrobüs, raylı sistem, minibüs, vapur ve durak kullanımı yalnızca cihazda sayılır, yedeklemeye (`VardiBackupAgent`) dahildir ve dönem başında bildirim gönderir (Ocak başında çift bildirim yerine yalnızca yıllık özet).
+- **Resmi ve özel gün temaları (`SpecialDays.kt`)**: Milli bayramlar, dini bayramlar (2025–2030) ve anma günlerinde ana ekran teması, karşılama mesajı, ücretsiz ulaşım duyuru tespiti ve temalı bildirimler.
+- **Birleşik dikey zaman çizelgesi**: Metro/Tramvay, Marmaray (`B1`/`B2`), Minibüs, Vapur ve Metrobüs durak listeleri İETT tarzı özelleşmiş zaman çizelgesine geçirildi.
+- **Nasıl giderim? filtre çubuğu**: İkonlu, kompakt kapsül tasarımlı 13 sıralama ve filtre seçeneği; rota arama sınırı genişletildi.
+
+### İyileştirme ve Düzeltme
+- **Ayarlar sadeleştirme**: `Favori hat duyuruları` ana **`Bildirimler`** anahtarı olarak güncellendi; açıklamalar kısa ve resmi hale getirildi.
+- **Harita geçişi**: `textureMode`, tema uyumlu yükleme perdesi ve rota değişim animasyonu iyileştirildi.
+- **Kotlin optimizasyonları**: `Tr.kt`, `Extra.kt`, `City.kt`, `Repo.kt` içindeki `Regex` derlemeleri önbelleklendi; eski `app/src/main/cpp` referansları temizlendi.
+- **CI/CD**: `.github/workflows/release.yml` içinde `CHANGELOG.md` aynı sürümde yeniden yayınlandığında `## 0.3.0` bölümünü yerinde güncelleyecek şekilde düzeltildi; haftalık (7 günlük) kayan veri önbelleği eklendi.
 
 ## 0.2.9
 
