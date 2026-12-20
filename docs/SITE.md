@@ -34,6 +34,6 @@ cd site && python3 -m http.server 8090
 | Yol | İçerik |
 |---|---|
 | `site/index.html` | Sayfa, stil ve betik |
-| `site/assets/img` | Ekran görüntüleri (WebP, 540x1200), simgeler, paylaşım görseli (`og.png`, 1200x630) |
+| `site/assets/img` | Ekran görüntüleri (WebP, 540x1230), simgeler, paylaşım görseli (`og.png`, 1200x630) |
 | `site/assets/fonts`, `site/assets/js` | Yazı tipi ve QR kütüphanesi |
 | `site/404.html`, `robots.txt`, `sitemap.xml`, `CNAME` | Hata sayfası, arama motoru dosyaları, alan adı |

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vardı mı? | İstanbul toplu ulaşım uygulaması</title>
-<meta name="description" content="Vardı mı?, İstanbul'da otobüs, metro, metrobüs ve vapuru canlı gösteren ücretsiz Android uygulamasıdır. Reklamsız, hesapsız ve açık kaynaklıdır.">
+<meta name="description" content="Vardı mı?, İstanbul'da otobüs, metro, metrobüs, minibüs ve vapuru canlı gösteren; yol tarifi, İSPARK, hava durumu, nöbetçi eczane ve şehir verilerini sunan ücretsiz Android uygulamasıdır. Reklamsız, hesapsız ve açık kaynaklıdır.">
 <link rel="canonical" href="https://vardimi.site/">
 <meta name="theme-color" content="#f5f6f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1311" media="(prefers-color-scheme: dark)">
@@ -25,7 +25,7 @@
 <link rel="preload" href="assets/fonts/outfit-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Vardı mı?","alternateName":["Vardi mi","Vardı mı İstanbul"],"url":"https://vardimi.site/","inLanguage":["tr","en"]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vardı mı?","operatingSystem":"Android 8.0+","applicationCategory":"TravelApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://vardimi.site/","codeRepository":"https://github.com/mmetem55/vardi-mi","description":"İstanbul toplu ulaşımı için açık kaynak, hesapsız ve reklamsız Android uygulaması."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vardı mı?","operatingSystem":"Android 7.0+","applicationCategory":"TravelApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://vardimi.site/","codeRepository":"https://github.com/mmetem55/vardi-mi","description":"İstanbul toplu ulaşımı için açık kaynak, hesapsız ve reklamsız Android uygulaması."}</script>
 <script>try{var t=localStorage.getItem("vm-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
 @font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(assets/fonts/outfit-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -119,6 +119,10 @@ section{padding-block:clamp(26px,4.5vw,52px)}
 .panel .pts li::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:9px}
 .panel .shot{width:clamp(180px,24vw,250px);border:7px solid #0b0b10;border-radius:34px;overflow:hidden;background:#fff;box-shadow:0 18px 40px rgba(0,0,0,.22);height:clamp(300px,34vw,420px);border-bottom:0;border-radius:34px 34px 0 0;align-self:end;margin-bottom:calc(-1 * clamp(20px,4vw,40px))}
 .panel .shot img{width:100%;height:auto;object-fit:cover;object-position:top}
+.panel .shots{display:flex;gap:14px;align-items:flex-end;align-self:end;margin-bottom:calc(-1 * clamp(20px,4vw,40px))}
+.panel .shots .shot{margin-bottom:0;align-self:auto}
+.panel .shots.two .shot{width:clamp(150px,18vw,208px);height:clamp(300px,34vw,420px)}
+.panel .shots.two .shot+.shot{height:clamp(270px,31vw,380px)}
 .panel .txt{min-width:0}
 .finder{background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:clamp(18px,3vw,32px)}
 .search{display:flex;align-items:center;gap:10px;height:56px;border-radius:16px;border:1px solid var(--line);background:var(--bg);padding:0 16px}
@@ -199,13 +203,15 @@ footer a{font-weight:600;color:var(--ink)}
   .hero .wrap{grid-template-columns:1fr}
   .nav{display:none}
   .panel{grid-template-columns:1fr}
-  .panel .shot{justify-self:center}
+  .panel .shot,.panel .shots{justify-self:center}
   .facts{grid-template-columns:repeat(3,1fr)}
   .news{grid-template-columns:1fr}
   .priv{grid-template-columns:repeat(2,1fr)}
   .dl-grid{grid-template-columns:1fr}
 }
 @media (max-width:620px){
+  .panel .shots.two .shot{width:calc(50% - 7px)}
+  .panel .shots.two{width:100%}
   .facts{grid-template-columns:repeat(2,1fr)}
   .priv{grid-template-columns:1fr}
   .btn{width:100%;justify-content:center}
@@ -270,19 +276,19 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
       <span class="eyebrow"><i></i><span data-i18n="eyebrow">Ücretsiz · Reklamsız · Hesap gerektirmez</span></span>
       <h1><span data-i18n="h1a">İstanbul'da toplu ulaşım,</span> <em data-i18n="h1b">canlı.</em></h1>
       <div class="strip" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <p class="lead" data-i18n="lead">Otobüs, metro, metrobüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yolların durumunu anında görün.</p>
+      <p class="lead" data-i18n="lead">Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yolların durumunu anında görün; “Nasıl giderim?” ile en iyi güzergahı bulun.</p>
       <div class="cta">
         <a class="btn primary" id="dl-main" href="https://github.com/mmetem55/vardi-mi/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.5l1.9-3.3a.4.4 0 0 0-.7-.4l-1.9 3.4a11.7 11.7 0 0 0-9.8 0L5.2 5.8a.4.4 0 0 0-.7.4l1.9 3.3A11 11 0 0 0 1 18h22a11 11 0 0 0-5.4-8.5zM7 15.3a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span data-i18n="dl_android">Android için indir</span></a>
         <a class="btn ghost" href="#hatlar" data-i18n="try_lines">Hat ara</a>
       </div>
-      <p class="fine" id="dl-fine"><span id="v-line" hidden></span><span data-i18n="req">Android 8.0 ve üzeri</span></p>
+      <p class="fine" id="dl-fine"><span id="v-line" hidden></span><span data-i18n="req">Android 7.0 ve üzeri</span></p>
       <p class="note" id="dl-note" hidden></p>
     </div>
     <div class="stage" role="img" aria-label="Uygulama ekran görüntüleri">
       <div class="wx" id="wx"><b id="wx-t"></b><span id="wx-d"></span></div>
-      <div class="phone l"><img src="assets/img/line.webp" alt="" width="540" height="1200" loading="eager"></div>
-      <div class="phone r"><img src="assets/img/traffic.webp" alt="" width="540" height="1200" loading="eager"></div>
-      <div class="phone c"><img src="assets/img/home.webp" alt="" width="540" height="1200" loading="eager"></div>
+      <div class="phone l"><img src="assets/img/traffic.webp" alt="" width="540" height="1230" loading="eager"></div>
+      <div class="phone r"><img src="assets/img/route.webp" alt="" width="540" height="1230" loading="eager"></div>
+      <div class="phone c"><img src="assets/img/home.webp" alt="" width="540" height="1230" loading="eager"></div>
     </div>
   </div>
 </section>
@@ -294,7 +300,7 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 
 <section id="ozellikler">
   <div class="wrap">
-    <div class="sec-h"><h2 data-i18n="feat_h">Yolculuğun her adımı tek uygulamada</h2><p data-i18n="feat_p">Hat ve durak aramaktan canlı konuma, metrodan vapura kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.</p></div>
+    <div class="sec-h"><h2 data-i18n="feat_h">Yolculuğun her adımı tek uygulamada</h2><p data-i18n="feat_p">Hat ve durak aramaktan canlı konuma, yol tarifinden otopark, hava durumu ve nöbetçi eczaneye kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.</p></div>
     <div class="tabs" role="tablist" id="tabs" aria-label="Özellikler"></div>
     <div class="panel" id="panel" role="tabpanel"></div>
   </div>
@@ -376,7 +382,7 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
   <div class="wrap">
     <div class="sec-h"><h2 data-i18n="faq_h">Sık sorulanlar</h2></div>
     <div class="faq">
-      <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır, yalnızca Android 8.0 ve üzeri desteklenir.</p></details>
+      <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır, yalnızca Android 7.0 ve üzeri desteklenir.</p></details>
       <details class="q"><summary data-i18n="q7">Neden mağazada yok?</summary><p data-i18n="a7">Uygulama bağımsız ve ücretsiz bir proje olduğundan dosya doğrudan GitHub'dan dağıtılır. Her sürüm imzalıdır; güncellemeler mevcut kurulumun üzerine yapılır ve ayarlarınız korunur.</p></details>
       <details class="q"><summary data-i18n="q2">Resmî İETT veya İBB uygulaması mı?</summary><p data-i18n="a2">Hayır. Bağımsız ve açık kaynaklı bir projedir; İETT, İBB veya Metro İstanbul ile bağlantısı yoktur. Yalnızca bu kuruluşların kamuya açık verilerini kullanır.</p></details>
       <details class="q"><summary data-i18n="q4">Canlı konum neden bazen sınırlı?</summary><p data-i18n="a4">İBB'nin canlı araç servisi saatte yaklaşık 100 isteğe izin verir. Uygulama 94 istekte durur ve bu sırada son bilinen veriyi gösterir.</p></details>
@@ -402,9 +408,9 @@ html{scrollbar-color:var(--line) transparent;scrollbar-width:thin}
 var REPO="mmetem55/vardi-mi", SITE="https://vardimi.site/#indir";
 var T={tr:{look:"Görünüm",theme_h:"Tema",t_sys:"Sistem",t_light:"Açık",t_dark:"Koyu",accent_h:"Vurgu rengi",badge_ferry:"Vapur",nav_features:"Özellikler",nav_lines:"Hat rehberi",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
 eyebrow:"Ücretsiz · Reklamsız · Hesap gerektirmez",h1a:"İstanbul'da toplu ulaşım,",h1b:"canlı.",
-lead:"Otobüs, metro, metrobüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yolların durumunu anında görün.",
-dl_android:"Android için indir",try_lines:"Hat ara",req:"Android 8.0 ve üzeri",
-feat_h:"Yolculuğun her adımı tek uygulamada",feat_p:"Hat ve durak aramaktan canlı konuma, metrodan vapura kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.",
+lead:"Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yolların durumunu anında görün; “Nasıl giderim?” ile en iyi güzergahı bulun.",
+dl_android:"Android için indir",try_lines:"Hat ara",req:"Android 7.0 ve üzeri",
+feat_h:"Yolculuğun her adımı tek uygulamada",feat_p:"Hat ve durak aramaktan canlı konuma, yol tarifinden otopark, hava durumu ve nöbetçi eczaneye kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.",
 find_h:"Hat rehberi",find_p:"781 İETT hattını arayın. Hat kodunu veya güzergahtaki bir yeri yazmanız yeterli.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Canlı araç konumu, tahmini varış ve sefer saatleri için uygulamayı kullanın.",
 n1:"İETT hattı",n2:"otobüs durağı",n3:"minibüs ve dolmuş hattı",n4:"deniz ulaşımı hattı",n5:"renk seçeneği",n6:"hesap, reklam, izleme",
 news_h:"Yenilikler",news_dl:"toplam indirme",news_list:"Bu sürümde",all_rel:"Tüm sürümler",loading:"Yükleniyor…",version:"Sürüm",
@@ -414,7 +420,7 @@ dl_h:"Android'e indirin",dl_sub:"Mağaza hesabı gerekmez. Dosyayı indirip kurm
 s1:"Dosyayı indirin ve açın.",s2:"Telefon izin isterse \"bu kaynaktan yüklemeye izin ver\" seçeneğini açın.",s3:"Kur'a dokunun. Güncellemeler de aynı şekilde, üzerine kurularak yapılır.",
 other:"Başka bir sürüm gerekiyorsa",qr_h:"Telefonunuzda açın",qr_p:"Kamerayla tarayın, indirme sayfası açılır.",
 v_arm64:"Çoğu telefon",v_arm64d:"2017 ve sonrası cihazlar için önerilir",v_arm32:"Eski telefonlar",v_arm32d:"32 bit işlemcili cihazlar",v_univ:"Tüm cihazlar",v_univd:"Büyük dosya, her telefonda çalışır",v_x86:"Emülatör",v_x86d:"Bilgisayarda Android emülatörü için",rec:"Sizin için seçildi",
-faq_h:"Sık sorulanlar",q1:"iPhone sürümü var mı?",a1:"Hayır, yalnızca Android 8.0 ve üzeri desteklenir.",
+faq_h:"Sık sorulanlar",q1:"iPhone sürümü var mı?",a1:"Hayır, yalnızca Android 7.0 ve üzeri desteklenir.",
 q7:"Neden mağazada yok?",a7:"Uygulama bağımsız ve ücretsiz bir proje olduğundan dosya doğrudan GitHub'dan dağıtılır. Her sürüm imzalıdır; güncellemeler mevcut kurulumun üzerine yapılır ve ayarlarınız korunur.",
 q2:"Resmî İETT veya İBB uygulaması mı?",a2:"Hayır. Bağımsız ve açık kaynaklı bir projedir; İETT, İBB veya Metro İstanbul ile bağlantısı yoktur. Yalnızca bu kuruluşların kamuya açık verilerini kullanır.",
 q4:"Canlı konum neden bazen sınırlı?",a4:"İBB'nin canlı araç servisi saatte yaklaşık 100 isteğe izin verir. Uygulama 94 istekte durur ve bu sırada son bilinen veriyi gösterir.",
@@ -425,18 +431,12 @@ foot_p:"Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değ
 foot_priv:"Gizlilik",foot_terms:"Kullanım koşulları",foot_mail:"İletişim",foot_rel:"Sürüm notları",foot_issue:"Sorun bildir",foot_sec:"Güvenlik",
 ios:"Vardı mı? yalnızca Android için. Bağlantıyı Android telefonunuza gönderin veya aşağıdaki QR kodu tarayın.",desk:"Bu bir Android uygulaması. Telefonunuzdan açın veya aşağıdaki QR kodu tarayın.",
 no_res:"Eşleşen hat bulunamadı.",min:"dk",
-tabs:[["Otobüs","line","Otobüsün şu an nerede olduğunu görün",["Hattın canlı araçları haritada ve durak sırasında görünür.","Sıradaki sefer ve tüm sefer saatleri tek ekranda.","Duraktan geçen hatlar ve tahmini varış süresi."]],
-["Harita ve trafik","traffic","Yolların durumu canlı renklenir",["İBB trafik katmanı yeşilden kırmızıya gösterilir.","Tüm filo tek haritada izlenebilir.","Güzergahlar gerçek yol geometrisiyle çizilir."]],
-["Raylı sistem","rail","Metro, tramvay ve füniküler",["Hatlar resmî renkleriyle listelenir.","Sıradaki sefer, sıklık, ilk ve son sefer saati.","İstasyon listesi ve mesafeler."]],
-["Vapur","ferry","Şehir Hatları ve deniz otobüsü",["Hatlar, iskeleler ve kalkış saatleri.","Gün tipine göre sefer tablosu.","İskeleye göre durak listesi."]],
-["Otopark","park","İSPARK'ta anlık boş yer",["Otoparkın kapasitesi ve boş yer sayısı.","Çalışma saati ve ücretsiz süre bilgisi.","Yalnızca boş yeri olanları listeleme."]],
-["Şehir","city","Hava, hava kalitesi ve deprem",["Yedi günlük hava durumu.","Konumunuza en yakın istasyonun hava kalitesi.","Son depremler."]],
-["Kişiselleştirme","colors","Uygulama sizin renginizde",["20 renk; açık, koyu ve saf siyah tema.","Türkçe ve English.","Mobil veride veri tasarrufu modu."]]]},
+tabs:[["Ana sayfa",["home"],"Gününüzün özeti tek ekranda",["Hat, durak veya yer arama çubuğu; Avrupa ve Asya yakası trafik yoğunluğu üstte.","Yakınımda, Nasıl giderim, Hatlar, Trafik ve Metrobüs gibi hızlı erişim kısayolları.","Hava durumu, hava kalitesi, son deprem ve yakındaki otoparklar.","Favori hatlarınız ve size en yakın duraklar mesafesiyle."]],["Otobüs",["bus"],"Otobüs şu an nerede, hemen görün",["Hattın canlı araçları mini haritada ve durak sırasında, araç sayısıyla birlikte görünür.","Ana güzergah ve ek güzergahlar arasında geçiş, yön değiştirme.","Hafta içi, cumartesi ve pazar için sıradaki sefer, sıklık, ilk-son sefer ve kalkış saatleri.","Hatta özel duyurular ve her durağa tahmini varış süresi."]],["Harita ve trafik",["traffic","fleet"],"Yollar canlı renklenir, tüm filo tek haritada",["İBB trafik katmanı yeşilden kırmızıya yoğunluğu gösterir; trafik indeksi üstte durur.","Seçtiğiniz hat, gerçek yol geometrisiyle ve araçlarıyla birlikte çizilir.","Tüm filo ile binlerce aracı aynı haritada izleyin.","Canlı verinin yaşı ve saatlik istek kotası üstte görünür."]],["Nasıl giderim",["route"],"Nereden nereye, en iyi güzergah",["Konum ve hedefi girin; yürüyüş, otobüs ve aktarmalarla seçenekler süreleriyle listelenir.","En az yürüyüş, en az aktarma filtreleri; raylı, minibüs veya vapuru hariç tutma.","Seçtiğiniz yolculuğu haritada canlı gösterin."]],["Metrobüs",["metrobus"],"Metrobüs hattı canlı haritada",["34G gibi hatların araçları haritada anlık görünür.","Hat, yön ve son durak üstteki şeritten tek dokunuşla değişir.","Trafik indeksi, araç sayısı ve kalan kota aynı ekranda."]],["Raylı sistem",["rail"],"Metro, tramvay, füniküler ve Marmaray",["T5 gibi hatlarda istasyon arama ve yön seçimi.","Sıradaki sefer, sıklık, ilk ve son sefer; saat saat sefer çizelgesi.","İstasyon listesi, mesafeler ve ray çizgisi üzerinde durak sırası."]],["Minibüs",["minibus"],"Minibüs ve dolmuş hatları",["375 minibüs ve dolmuş hattı; yön ve gün tipine göre kalkış saatleri.","Konumunuza en yakın durak ve mesafesi.","Durak listesi ve ilk duraktan itibaren geçiş süreleri."]],["Vapur",["ferry"],"Şehir Hatları ve deniz ulaşımı",["94 deniz ulaşımı hattı; Boğaz turu dahil.","Hafta içi, cumartesi ve pazar sefer çizelgesi.","İskele sırası ve iskelelere varış süreleri."]],["Otopark",["park"],"İSPARK'ta anlık boş yer",["Kapasite ve boş yer sayısı, doluluk çubuğuyla.","Açık veya kapalı otopark, çalışma saati, ücretsiz süre ve ücret bilgisi.","Otopark veya ilçe arayın; yalnızca boş yeri olanları listeleyin."]],["Şehir verileri",["city","dam"],"Hava, hava kalitesi, deprem ve baraj",["Hava durumu ve günlük tahmin.","Konumunuza yakın istasyonların hava kalitesi.","Son depremler; büyüklük, zaman ve İstanbul'a uzaklık.","Baraj doluluk oranı, baraj baraj ve yedi günlük değişimle."]],["Şehir katmanları",["layers","pharmacy"],"İBB Açık Veri katmanları ve nöbetçi eczane",["İstanbulkart dolum noktaları, İBB Wi-Fi, elektrikli şarj ve taksi durakları.","Nöbetçi eczaneler adres ve uzaklıkla listelenir (TeknikZeka API).","Her kayıt için tek dokunuşla yol tarifi."]],["Duyurular",["news"],"İETT ve Metro İstanbul duyuruları",["İETT ve Metro İstanbul sekmeleri; sefer iptali ve güzergah değişikliği duyuruları hat rozetiyle.","Hat kodu veya ada göre arama ve yenileme.","Favori hat duyuruları için bildirim."]],["Özet",["wrapped"],"Aylık ve yıllık özetiniz",["Toplam hat ve durak açılışı, en sık kullanılan tür, en yoğun saat ve gün.","Ulaşım türü dağılımı ve en çok kullandığınız hatlar.","Yalnızca cihazınızda tutulur; sunucuya veri gönderilmez."]],["Kişiselleştirme",["colors"],"Uygulama sizin renginizde",["20 renk ve duvar kağıdı rengi; açık, koyu ve saf siyah tema.","Sistem dili, Türkçe veya English.","Bildirim, özet ve veri tasarrufu ayarları."]]]},
 en:{look:"Appearance",theme_h:"Theme",t_sys:"System",t_light:"Light",t_dark:"Dark",accent_h:"Accent colour",badge_ferry:"Ferry",nav_features:"Features",nav_lines:"Line guide",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
 eyebrow:"Free · No ads · No account",h1a:"Istanbul public transport,",h1b:"live.",
-lead:"Bus, metro, metrobus and ferry in one app. See where the vehicle is, how many minutes are left and how the roads are doing, instantly.",
-dl_android:"Download for Android",try_lines:"Find a line",req:"Android 8.0 or later",
-feat_h:"Every step of the trip in one app",feat_p:"From searching lines and stops to live positions, metro and ferries, it shows İETT and İBB open data right on your phone.",
+lead:"Bus, metro, metrobus, minibus and ferry in one app. See where the vehicle is, how many minutes are left and how the roads are doing, instantly, and find the best route with “How do I get there?”.",
+dl_android:"Download for Android",try_lines:"Find a line",req:"Android 7.0 or later",
+feat_h:"Every step of the trip in one app",feat_p:"From searching lines and stops to live positions, route planning, car parks, weather and duty pharmacies, it shows İETT and İBB open data right on your phone.",
 find_h:"Line guide",find_p:"Search 781 İETT lines. Type a line code or a place along the route.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Use the app for live vehicle positions, arrival estimates and timetables.",
 n1:"İETT lines",n2:"bus stops",n3:"minibus and dolmuş lines",n4:"sea transport lines",n5:"colour options",n6:"accounts, ads, tracking",
 news_h:"What's new",news_dl:"total downloads",news_list:"In this release",all_rel:"All releases",loading:"Loading…",version:"Version",
@@ -446,7 +446,7 @@ dl_h:"Download for Android",dl_sub:"No store account needed. Download the file a
 s1:"Download and open the file.",s2:"If your phone asks, allow installing from this source.",s3:"Tap Install. Updates work the same way, installed over the old version.",
 other:"Need another version?",qr_h:"Open on your phone",qr_p:"Scan with the camera to open the download page.",
 v_arm64:"Most phones",v_arm64d:"Recommended for devices from 2017 on",v_arm32:"Older phones",v_arm32d:"Devices with a 32-bit processor",v_univ:"All devices",v_univd:"Large file, works on any phone",v_x86:"Emulator",v_x86d:"For Android emulators on a computer",rec:"Chosen for you",
-faq_h:"Frequently asked",q1:"Is there an iPhone version?",a1:"No, only Android 8.0 and later is supported.",
+faq_h:"Frequently asked",q1:"Is there an iPhone version?",a1:"No, only Android 7.0 and later is supported.",
 q7:"Why is it not in a store?",a7:"The app is an independent free project, so the file is distributed straight from GitHub. Every release is signed; updates install over the existing app and keep your settings.",
 q2:"Is it the official İETT or İBB app?",a2:"No. It is an independent open source project with no connection to İETT, İBB or Metro İstanbul. It only uses their public data.",
 q4:"Why is live position sometimes limited?",a4:"İBB's live vehicle service allows about 100 requests per hour. The app stops at 94 and shows the last known data meanwhile.",
@@ -457,13 +457,7 @@ foot_p:"Vardı mı? is not an official İETT, İBB or Metro İstanbul applicatio
 foot_priv:"Privacy",foot_terms:"Terms",foot_mail:"Contact",foot_rel:"Release notes",foot_issue:"Report an issue",foot_sec:"Security",
 ios:"Vardı mı? is Android only. Send the link to your Android phone or scan the QR code below.",desk:"This is an Android app. Open this page on your phone or scan the QR code below.",
 no_res:"No matching line.",min:"min",
-tabs:[["Bus","line","See where the bus is right now",["The line's live vehicles appear on the map and along the stop list.","Next trip and all timetables on one screen.","Lines serving a stop and the estimated arrival."]],
-["Map and traffic","traffic","Roads colour in live",["The İBB traffic layer shows green to red.","The whole fleet on one map.","Routes drawn on real road geometry."]],
-["Rail","rail","Metro, tram and funicular",["Lines listed in their official colours.","Next trip, frequency, first and last departure.","Station list with distances."]],
-["Ferry","ferry","Şehir Hatları and sea buses",["Lines, piers and departure times.","Timetable by day type.","Stops listed by pier."]],
-["Car parks","park","Live free spaces at İSPARK",["Capacity and free spaces of each car park.","Opening hours and free minutes.","Filter to car parks with space."]],
-["City","city","Weather, air quality, earthquakes",["Seven-day forecast.","Air quality at the station nearest to you.","Recent earthquakes."]],
-["Personalise","colors","The app in your colour",["20 colours; light, dark and pure black themes.","Turkish and English.","Data saver for mobile networks."]]]}};
+tabs:[["Home",["home"],"Your day at a glance",["Search bar for lines, stops and places; Europe and Asia side traffic levels on top.","Quick shortcuts such as Nearby, How do I get there, Lines, Traffic and Metrobus.","Weather, air quality, latest earthquake and nearby car parks.","Your favourite lines and the nearest stops with distances."]],["Bus",["bus"],"See where the bus is right now",["The line's live vehicles show on the mini map and along the stop list, with the vehicle count.","Switch between main and extra routes, and flip direction.","Next trip, frequency, first and last departure and timetables for weekdays, Saturday and Sunday.","Line announcements and the estimated arrival at every stop."]],["Map and traffic",["traffic","fleet"],"Roads colour in live, the whole fleet on one map",["The İBB traffic layer shows congestion from green to red, with the traffic index on top.","Your chosen line is drawn on real road geometry along with its vehicles.","Follow thousands of vehicles on the same map with All fleet.","Live data age and the hourly request quota are shown on top."]],["How do I get there",["route"],"From here to there, the best route",["Enter a start and a destination; options with walking, buses and transfers are listed with durations.","Least walking and fewest transfers filters; exclude rail, minibus or ferry.","Show the chosen trip live on the map."]],["Metrobus",["metrobus"],"A metrobus line on the live map",["Vehicles of lines like 34G appear on the map in real time.","Change line, direction and terminus from the top strip in one tap.","Traffic index, vehicle count and remaining quota on the same screen."]],["Rail",["rail"],"Metro, tram, funicular and Marmaray",["Station search and direction choice on lines like T5.","Next trip, frequency, first and last departure; an hour-by-hour timetable.","Station list, distances and stop order along the rail line."]],["Minibus",["minibus"],"Minibus and dolmuş lines",["375 minibus and dolmuş lines; departures by direction and day type.","The stop nearest to you and its distance.","Stop list with travel times from the first stop."]],["Ferry",["ferry"],"Şehir Hatları and sea transport",["94 sea transport lines, including the Bosphorus tour.","Timetable for weekdays, Saturday and Sunday.","Pier order and arrival times at each pier."]],["Car parks",["park"],"Live free spaces at İSPARK",["Capacity and free spaces with an occupancy bar.","Open or closed car park, opening hours, free minutes and tariff.","Search by car park or district; list only those with free spaces."]],["City data",["city","dam"],"Weather, air quality, earthquakes and dams",["Weather and the daily forecast.","Air quality at stations near you.","Recent earthquakes with magnitude, time and distance to Istanbul.","Dam fill level, dam by dam, with the seven-day change."]],["City layers",["layers","pharmacy"],"İBB Open Data layers and duty pharmacies",["İstanbulkart top-up points, İBB Wi-Fi, EV charging and taxi stands.","Duty pharmacies listed with address and distance (TeknikZeka API).","One-tap directions for every entry."]],["Announcements",["news"],"İETT and Metro İstanbul announcements",["İETT and Metro İstanbul tabs; trip cancellations and route changes with the line badge.","Search by line code or name, and refresh.","Notifications for your favourite lines' announcements."]],["Summary",["wrapped"],"Your monthly and yearly summary",["Total line and stop opens, most used mode, busiest hour and day.","Mode breakdown and your most used lines.","Kept only on your device; nothing is sent to a server."]],["Personalise",["colors"],"The app in your colour",["20 colours and a wallpaper colour; light, dark and pure black themes.","System language, Turkish or English.","Notification, summary and data saver settings."]]]}};
 var lang="tr";
 var bot=/bot|crawl|spider|slurp|lighthouse|googlebot|bingpreview|facebookexternalhit|twitterbot|headless/i.test(navigator.userAgent||"")||navigator.webdriver===true;
 try{var sv=localStorage.getItem("vm-lang");if(sv==="en"||sv==="tr")lang=sv;else if(!bot&&!/^tr/i.test(navigator.language||"tr"))lang="en"}catch(e){}
@@ -500,8 +494,8 @@ function renderTabs(){var d=T[lang].tabs,tb=$("tabs");tb.textContent="";
   var t=d[tabIx],p=$("panel");p.setAttribute("aria-labelledby","tab"+tabIx);p.textContent="";
   var txt=document.createElement("div");txt.className="txt";var h=document.createElement("h3");h.textContent=t[2];var ul=document.createElement("ul");ul.className="pts";
   t[3].forEach(function(s){var li=document.createElement("li");li.textContent=s;ul.appendChild(li)});txt.appendChild(h);txt.appendChild(ul);
-  var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src="assets/img/"+t[1]+".webp";im.alt=t[0];im.width=540;im.height=1200;im.loading="lazy";sh.appendChild(im);
-  p.appendChild(txt);p.appendChild(sh)}
+  var box=document.createElement("div");box.className="shots"+(t[1].length>1?" two":"");t[1].forEach(function(n){var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src="assets/img/"+n+".webp";im.alt=t[0];im.width=540;im.height=1230;im.loading="lazy";sh.appendChild(im);box.appendChild(sh)});
+  p.appendChild(txt);p.appendChild(box)}
 var hats=null;
 function fold(s){return s.replace(/İ/g,"i").replace(/I/g,"i").replace(/ı/g,"i").toLocaleLowerCase("tr").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c")}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%360}
