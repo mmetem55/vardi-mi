@@ -206,6 +206,27 @@ object Http {
 
     fun unesc(s: String) = s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
 
+    /** Full HTML entity decoder (numeric &#252;/&#xFC; + named entities like &ouml;, &uuml;, &nbsp;). */
+    fun unescHtml(s: String): String {
+        var r = Regex("""&#(\d+);""").replace(s) { m ->
+            m.groupValues[1].toIntOrNull()?.takeIf { it in 1..0x10FFFF }?.let { String(Character.toChars(it)) } ?: m.value
+        }
+        r = Regex("""&#x([0-9A-Fa-f]+);""").replace(r) { m ->
+            m.groupValues[1].toIntOrNull(16)?.takeIf { it in 1..0x10FFFF }?.let { String(Character.toChars(it)) } ?: m.value
+        }
+        return r.replace("&nbsp;", " ")
+            .replace("&uuml;", "ü").replace("&Uuml;", "Ü")
+            .replace("&ouml;", "ö").replace("&Ouml;", "Ö")
+            .replace("&ccedil;", "ç").replace("&Ccedil;", "Ç")
+            .replace("&acirc;", "â").replace("&Acirc;", "Â")
+            .replace("&icirc;", "î").replace("&Icirc;", "Î")
+            .replace("&rsquo;", "’").replace("&lsquo;", "‘")
+            .replace("&rdquo;", "”").replace("&ldquo;", "“")
+            .replace("&lt;", "<").replace("&gt;", ">")
+            .replace("&quot;", "\"").replace("&apos;", "'")
+            .replace("&amp;", "&")
+    }
+
     /** Raw SOAP 1.1 call. Returns the text inside <{method}Result>…</…>, XML-unescaped when it is an escaped JSON string. */
     fun soap(url: String, method: String, params: Map<String, String> = emptyMap(), timeoutMs: Int = 30_000, retries: Int = 2): String = retrying(retries) { soap0(url, method, params, timeoutMs) }
     private fun soap0(url: String, method: String, params: Map<String, String>, timeoutMs: Int): String {

@@ -453,7 +453,7 @@ object Repo {
                 val tds = tdRe.findAll(trMatch.groupValues[1]).toList()
                 if (tds.size < 3) return@forEach
                 for (i in 0 until 3) {
-                    val cell = Http.unesc(tagRe.replace(tds[i].groupValues[1], "")).trim()
+                    val cell = Http.unescHtml(tagRe.replace(tds[i].groupValues[1], "")).trim()
                     val tm = timeRe.find(cell) ?: continue
                     val hh = tm.groupValues[1].padStart(2, '0')
                     val mm = tm.groupValues[2]
@@ -528,19 +528,20 @@ object Repo {
     suspend fun announcements(force: Boolean = false): List<Announcement> = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - annAt < Net.ttl(300_000)) return@withContext annCache
         fun parse(json: String) = JSONArray(json).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim()) } } }
-        // Primary: iett.istanbul homepage announcements (0.15s HTML fragment).
-        val web = runCatching { fetchAnnouncementsWeb() }.getOrDefault(emptyList())
-        if (web.isNotEmpty()) {
-            annCache = web
-            annAt = System.currentTimeMillis()
-            return@withContext annCache
-        }
-        // Fallback: official SOAP announcements (skipped automatically when circuit breaker is open).
+        // Primary: official İETT SOAP announcements (original behavior).
         runCatching {
             val json = Http.soap(DUY, "GetDuyurular_json")
             annCache = parse(json); disk.write("duyuru.json", json)
             annAt = System.currentTimeMillis()
-        }.onFailure { if (annCache.isEmpty()) runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } } }
+        }.onFailure {
+            // Fallback 1: cached SOAP announcements from disk (if < 12h old).
+            if (annCache.isEmpty()) runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } }
+            // Fallback 2: iett.istanbul web announcements (HTML entities decoded + validated against real line codes).
+            if (annCache.isEmpty()) runCatching { fetchAnnouncementsWeb() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let {
+                annCache = it
+                annAt = System.currentTimeMillis()
+            }
+        }
         annCache
     }
 
@@ -555,13 +556,19 @@ object Repo {
         val smallRe = Regex("""<small[^>]*>(.*?)</small>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val tagRe = Regex("""<[^>]+>""")
         val lineCodeRe = Regex("""\b([0-9]{1,3}[A-Z]{0,3}|[A-Z]{1,3}[0-9]{1,3}[A-Z]?)\b""")
+        val known = hats.value.map { it.code }.toHashSet()
         val out = ArrayList<Announcement>()
         itemRe.findAll(html).forEach { m ->
             val inner = m.groupValues[1]
-            val title = spanRe.find(inner)?.groupValues?.get(1)?.let { Http.unesc(tagRe.replace(it, "")).trim() }.orEmpty()
+            // Decode HTML numeric/named entities BEFORE extracting line codes (avoids matching &#246; -> "246").
+            val title = spanRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
             if (title.isBlank()) return@forEach
-            val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { Http.unesc(tagRe.replace(it, "")).trim() }.orEmpty()
-            val codes = lineCodeRe.findAll(title.take(40)).map { it.value }.distinct().toList()
+            val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
+            val codes = lineCodeRe.findAll(title.take(40))
+                .map { it.value }
+                .filter { known.isEmpty() || it in known }
+                .distinct()
+                .toList()
             if (codes.isEmpty()) {
                 out += Announcement("", "İETT", relTime, title)
             } else {
