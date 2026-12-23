@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- **Fix: Duyuru boşluk/detay penceresi ve güncelleme izin dönüşü takılması düzeltildi**
 - **Feat: Duyuru fallback'ine Detail sayfa metni, duyuru numarası ve otomatik canlı geçiş eklendi**
 - **Fix: Duyurular SOAP birincil yapıldı, web yedeği ve HTML entity çözümü düzeltildi**
 - **Release 0.3.1: StopScreen canlı hat yedeği ve sürüm artışı**
