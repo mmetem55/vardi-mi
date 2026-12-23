@@ -534,16 +534,47 @@ object Repo {
             annCache = parse(json); disk.write("duyuru.json", json)
             annAt = System.currentTimeMillis()
         }.onFailure {
-            // Fallback 1: cached SOAP announcements from disk (if < 12h old).
-            if (annCache.isEmpty()) runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } }
-            // Fallback 2: iett.istanbul web announcements (HTML entities decoded + validated against real line codes).
-            if (annCache.isEmpty()) runCatching { fetchAnnouncementsWeb() }.getOrNull()?.takeIf { it.isNotEmpty() }?.let {
-                annCache = it
+            // Fallback 1 (live): iett.istanbul announcements + full /Announcement/Detail/{id} body text.
+            val web = runCatching { fetchAnnouncementsWeb() }.getOrDefault(emptyList())
+            if (web.isNotEmpty()) {
+                annCache = web
                 annAt = System.currentTimeMillis()
+            } else if (annCache.isEmpty()) {
+                // Fallback 2 (offline): cached SOAP announcements from disk (if < 12h old).
+                runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } }
             }
         }
         annCache
     }
+
+    private fun fetchAnnouncementDetailWeb(detailPath: String): String = runCatching {
+        val url = if (detailPath.startsWith("http")) detailPath else "https://iett.istanbul$detailPath"
+        val html = Http.getText(
+            url,
+            timeoutMs = 6_000,
+            headers = mapOf("Accept" to "text/html, */*; q=0.8")
+        )
+        val noNoise = html
+            .replace(Regex("""<script[^>]*>.*?</script>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), " ")
+            .replace(Regex("""<style[^>]*>.*?</style>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)), " ")
+        val scoped = Regex("""<div[^>]*class="[^"]*(?:detail-content|announcement-detail|news-detail|content-body|detail-text|article-body)[^"]*"[^>]*>(.*?)</div>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .find(noNoise)?.groupValues?.get(1)
+            ?: Regex("""<article[^>]*>(.*?)</article>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+                .find(noNoise)?.groupValues?.get(1)
+            ?: Regex("""<main[^>]*>(.*?)</main>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+                .find(noNoise)?.groupValues?.get(1)
+            ?: noNoise
+        val tagRe = Regex("""<[^>]+>""")
+        val skipNoise = listOf("çerez", "cookie", "sosyal medya", "iett genel müdürlüğü", "tüm hakları saklıdır", "gizlilik", "aydınlatma metni")
+        val paras = Regex("""<p[^>]*>(.*?)</p>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+            .findAll(scoped)
+            .map { Http.unescHtml(tagRe.replace(it.groupValues[1], " ")).replace(Regex("""\s+"""), " ").trim() }
+            .filter { p -> p.length >= 20 && skipNoise.none { n -> p.lowercase(java.util.Locale("tr")).contains(n) } }
+            .distinct()
+            .take(5)
+            .toList()
+        paras.joinToString("\n").take(600)
+    }.getOrDefault("")
 
     private fun fetchAnnouncementsWeb(): List<Announcement> {
         val html = Http.getText(
@@ -551,28 +582,42 @@ object Repo {
             timeoutMs = 8_000,
             headers = mapOf("Accept" to "text/html, */*; q=0.8", "X-Requested-With" to "XMLHttpRequest")
         )
-        val itemRe = Regex("""<a[^>]*class="[^"]*announcementitem[^"]*"[^>]*>(.*?)</a>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val itemRe = Regex("""<a[^>]*class="[^"]*announcementitem[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val itemReAlt = Regex("""<a[^>]*href="([^"]+)"[^>]*class="[^"]*announcementitem[^"]*"[^>]*>(.*?)</a>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val spanRe = Regex("""<span[^>]*>(.*?)</span>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val smallRe = Regex("""<small[^>]*>(.*?)</small>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
         val tagRe = Regex("""<[^>]+>""")
         val lineCodeRe = Regex("""\b([0-9]{1,3}[A-Z]{0,3}|[A-Z]{1,3}[0-9]{1,3}[A-Z]?)\b""")
         val known = hats.value.map { it.code }.toHashSet()
+        val matches = (itemRe.findAll(html) + itemReAlt.findAll(html))
+            .distinctBy { it.groupValues[1] }
+            .take(10)
+            .toList()
         val out = ArrayList<Announcement>()
-        itemRe.findAll(html).forEach { m ->
-            val inner = m.groupValues[1]
+        for (m in matches) {
+            val href = Http.unescHtml(m.groupValues[1]).trim()
+            val inner = m.groupValues[2]
             // Decode HTML numeric/named entities BEFORE extracting line codes (avoids matching &#246; -> "246").
             val title = spanRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
-            if (title.isBlank()) return@forEach
+            if (title.isBlank()) continue
             val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
+            val detailId = Regex("""/Announcement/Detail/(\d+)""").find(href)?.groupValues?.get(1)
+            val body = if (href.contains("/Announcement/Detail/")) fetchAnnouncementDetailWeb(href) else ""
+            val msg = when {
+                body.isNotBlank() && !body.startsWith(title) -> "$title\n$body"
+                body.isNotBlank() -> body
+                else -> title
+            }
+            val meta = if (!detailId.isNullOrBlank()) "$relTime · #$detailId" else relTime
             val codes = lineCodeRe.findAll(title.take(40))
                 .map { it.value }
                 .filter { known.isEmpty() || it in known }
                 .distinct()
                 .toList()
             if (codes.isEmpty()) {
-                out += Announcement("", "İETT", relTime, title)
+                out += Announcement("", "İETT", meta, msg)
             } else {
-                for (c in codes) out += Announcement(c, c, relTime, title)
+                for (c in codes) out += Announcement(c, c, meta, msg)
             }
         }
         return out
