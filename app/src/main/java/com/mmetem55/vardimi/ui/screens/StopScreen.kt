@@ -47,7 +47,12 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
     val favStops by Repo.favStops.collectAsState()
     val hats by Repo.hats.collectAsState()
     val d = db; val i = d?.indexOf(code) ?: -1
-    val lines = remember(ver, code, favLines, only) { Repo.linesAt(code).filter { only == null || it in only }.sortedWith(compareBy({ it !in favLines }, { it.length }, { it })) }
+    val localLines = remember(ver, code, favLines, only) { Repo.linesAt(code).filter { only == null || it in only }.sortedWith(compareBy({ it !in favLines }, { it.length }, { it })) }
+    var webLines by remember(code) { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(code, localLines.isEmpty()) {
+        if (localLines.isEmpty()) webLines = Repo.routesAtStopWeb(code).map { it.first }.filter { only == null || it in only }
+    }
+    val lines = if (localLines.isNotEmpty()) localLines else webLines
     val scope = rememberCoroutineScope()
     // the stop across the road: same name, other code, within 300 m
     val opposite by produceState<Int?>(null, d, code, only) {

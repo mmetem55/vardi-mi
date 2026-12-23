@@ -1,12 +1,14 @@
 # Sürüm Notları
 
+## 0.3.1
+
+- **Feat: Veri Kaynakları ekranına Report-3'te doğrulanan 5 yeni uç nokta eklendi** (`GetRouteByStation?debug=1`, `GetStationInfo` ETA testi, sayfalı `POST /tr/Announcement`, `Metro GetStations`, `TKM TrafficIndex_Sc1_Cont`)
+- **Feat: `Repo.routesAtStopWeb()` yapılandırılmış JSON yedeği eklendi** (`iett.istanbul` `GetRouteByStation?debug=1`)
+- **Feat: `tools/build_plans.py` 2026 GTFS (`stop_times.zip`) ve hibrit mojibake onarımı ile güncellendi** (`--source gtfs|soap`)
+- **Fix: `User-Agent` sürümü `0.3.1` olarak güncellendi**
+
 ## 0.3.0
 
-- **Feat: Report-3 uç noktaları, routesAtStopWeb yedeği ve GTFS stop_times.zip desteği**
-- **Fix: Veri Kaynakları üst buton aralığı ve baraj API test URL'si düzeltildi**
-- **Feat: Ayarlar altına Veri Kaynakları canlı API test ve günlük ekranı eklendi**
-- **Fix: Kalıcı İETT fallback mimarisi (iett.istanbul + circuit breaker + canlı hat durumu)**
-- **site: yeni ekran görüntüleri, Android 7.0+ ve ana sayfa sekmesi**
 - **Fix: Android 7-14 geri tuşu çökmesi (List.removeLast) düzeltildi**
 - **change minSdk 24**
 - **minSdk change 24**

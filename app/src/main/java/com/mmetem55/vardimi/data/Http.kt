@@ -9,7 +9,7 @@ import java.net.URL
 
 object Http {
     private const val NS = "http://tempuri.org/"
-    const val UA = "VardiMi/0.3.0 (open-source Android; github.com/mmetem55/vardi-mi)"
+    const val UA = "VardiMi/0.3.1 (open-source Android; github.com/mmetem55/vardi-mi)"
     /** Cheap sanity check before a response is cached: well-formed JSON with at least [min] top-level items. */
     fun looksJson(s: String, min: Int = 1): Boolean = runCatching {
         when (val v = org.json.JSONTokener(s.trim()).nextValue()) { is org.json.JSONArray -> v.length() >= min; is org.json.JSONObject -> v.length() >= min; else -> false }
