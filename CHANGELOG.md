@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Feat: Ayarlar altına Veri Kaynakları canlı API test ve günlük ekranı eklendi**
 - **Fix: Kalıcı İETT fallback mimarisi (iett.istanbul + circuit breaker + canlı hat durumu)**
 - **site: yeni ekran görüntüleri, Android 7.0+ ve ana sayfa sekmesi**
 - **Fix: Android 7-14 geri tuşu çökmesi (List.removeLast) düzeltildi**
