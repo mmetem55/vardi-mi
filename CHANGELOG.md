@@ -2,119 +2,23 @@
 
 ## 0.3.1
 
-- **Fix: Duyuru boşluk/detay penceresi ve güncelleme izin dönüşü takılması düzeltildi**
-- **Feat: Duyuru fallback'ine Detail sayfa metni, duyuru numarası ve otomatik canlı geçiş eklendi**
-- **Fix: Duyurular SOAP birincil yapıldı, web yedeği ve HTML entity çözümü düzeltildi**
-- **Release 0.3.1: StopScreen canlı hat yedeği ve sürüm artışı**
-- **Feat: Report-3 uç noktaları, routesAtStopWeb yedeği ve GTFS stop_times.zip desteği**
-- **Fix: Veri Kaynakları üst buton aralığı ve baraj API test URL'si düzeltildi**
-- **Feat: Ayarlar altına Veri Kaynakları canlı API test ve günlük ekranı eklendi**
-- **Fix: Kalıcı İETT fallback mimarisi (iett.istanbul + circuit breaker + canlı hat durumu)**
-- **site: yeni ekran görüntüleri, Android 7.0+ ve ana sayfa sekmesi**
-- **Fix: Android 7-14 geri tuşu çökmesi (List.removeLast) düzeltildi**
-- **change minSdk 24**
-- **minSdk change 24**
-- **Feat: Nöbetçi eczane kaynağı TeknikZeka API olarak güncellendi ve belgeler yenilendi**
-- **Fix: AppUpdate.kt joinToString satır sonu düzeltildi**
-- **Fix: AppUpdate.kt regex kaçış karakteri düzeltildi**
-- **Security: Güncelleme akışı, Android Keystore HMAC, HTTPS ve Zip Slip sıkılaştırması**
-- **Chore: AGP 8.13.2, Kotlin 2.2.21, MapLibre 13.5.5 (OpenGL) ve Android 7+ (API 24)**
-- **Feat: Doğrudan hat taraması ve mod başına zengin rota çeşitliliği**
-- **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
-- **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
-- **Fix: Router, MapLibre 16KB, onTimeout, yedekleme, çeviri ve tek kaynak sürüm**
-- **Docs: Eczane Adresi (CC BY 4.0), İBB katmanları ve yasal sayfalar güncellendi**
-- **Fix: Places.Place sub ve kind parametreleri eklendi**
-- **Fix: CityLayersScreen routeTo çağrısı Places.Place tipine çevrildi**
-- **Feat: Eczane Adresi v1 API, başlık buton aralığı ve Nasıl giderim bağlantısı eklendi**
-- **Fix: Pazar ve kültür katmanları kaldırıldı, nöbetçi eczane canlı API'ye bağlandı**
-- **Fix: CityLayersScreen trLower importu ve CompactRow subtitle parametresi düzeltildi**
-- **Feat: İBB Açık Veri şehir katmanları, trafik geçmişi, CHANGELOG düzeltmesi ve belgeler güncellendi**
-- **Feat: Resmi ve özel gün temaları, ücretsiz ulaşım tespiti ve temalı bildirimler eklendi**
-- **UI: Ayarlar bildirim ve özet başlıkları ile açıklamaları sadeleştirildi**
-- **Feat: Yerel aylık ve yıllık özet (Wrapped) sistemi, bildirimler ve menü eklendi**
-- **Perf: ways.rs düz komşuluk dizisi ve router.rs düz RAPTOR matrisi**
-- **Perf: GeoJSON sabit noktalı serileştirme, A* cos/exits ve Regex optimizasyonu**
-- **Fix: PlanScreen.kt eksik FontWeight importu eklendi**
-- **UI: Nasıl giderim filtre çubuğu ikonlu kapsül tasarımla ve tüm yararlı filtrelerle yenilendi**
-- **Refactor: kullanılmayan C++ kodu kaldırıldı, dokümanlar güncellendi ve rota planlayıcıya filtreler eklendi**
-- **UI: minibüs, vapur ve metrobüs durak listeleri özelleşmiş zaman çizelgesine geçirildi**
-- **TransitScreens: eksik Color importu eklendi**
-- **UI: Marmaray (B1/B2) ve tüm raylı sistem durak listesi İETT tarzı ray zaman çizelgesine geçirildi**
-- **MapScreen: hat büyütme ve sekme geçişine belirgin fade/scale/örtü animasyonu eklendi**
-- **MapScreen: frame listener imzası ve animateFloat import düzeltildi**
-- **Harita: textureMode ve yükleme animasyonu ile siyah ekran/ghosting giderildi, Rust bellek sıkıştırıldı**
-- **CI: veri paketleri ve veritabanı yenileme 7 günde bir çalışacak şekilde ayarlandı**
-- **Rust: resident shapes.bin ve PlaceIndex UTF-8 depolama ile kopya RAM azaltıldı**
-- **Rust: live parseVehicles ve SOAP çıkarıcı eklendi, places ön-katlandı, CI veri yenileme eklendi**
-- **Rust: trafficGeoJson ve wayRoute (A*) çekirdeğe taşındı, JVM segment kopyaları kaldırıldı**
-- **Rust: shapes, places ve stopsGeoJson motoru eklendi, bellek ve GC iyileştirildi**
-- **Harita: syncStopScreen bildirim sırası düzeltildi**
-- **Harita: durak baloncuğu kamera takibi ve ekran dışı gizleme düzeltildi**
-- **Harita: durak baloncuğu iyileştirildi; Ayarlar'a Performans menüsü eklendi**
-  - Durak baloncuğu 248 dp sabit genişliğe alındı, ilk kare hayalet (ghost) sorunu giderildi.
-  - Uygulama stiline uygun hafif açılış/kapanış animasyonu eklendi.
-  - Ayarlar > Hata kayıtları altına Rust çekirdeği, bellek ve canlı hız testi içeren Performans ekranı eklendi.
-- **Harita: durak baloncuğu ilk kare coerceIn çökmesi düzeltildi**
-- **CI: release başlığı yalnızca sürüm numarası olarak ayarlandı**
+### İyileştirmeler ve Düzeltmeler
+- **Durak ekranı:** Yerel indeks boş olduğunda duraktan geçen hatlar `iett.istanbul` üzerinden canlı JSON (`GetRouteByStation?debug=1`) ile dolduruluyor.
+- **Duyurular:** SOAP (`Duyurular.asmx`) birincil kaynak olarak korundu; kesinti halinde otomatik `iett.istanbul` yedeğine geçiliyor. HTML karakter çözümlemesi (`&#252;`, `&#246;`, `&#226;`), boşluk/bağlaç düzeltmesi, duyuru numarası (`#ID`) ve tıklanınca tam metni açan detay penceresi eklendi.
+- **Güncelleme akışı:** "Bilinmeyen uygulama yükleme izni" ayarlarından geri dönüldüğünde durumun takılması giderildi (`ON_RESUME` otomatik kontrol + ana sayfa bandında **Yükle** butonu).
+- **Veri Kaynakları ekranı:** 26 canlı uç nokta test edilebilir hale getirildi (`GetRouteByStation`, `GetStationInfo` ETA testi, sayfalı duyuru POST, Metro istasyonları ve anlık TKM trafik endeksi dahil).
+- **Araçlar:** `tools/build_plans.py`, 2026 İBB GTFS paketindeki kesiksiz `stop_times.zip` dosyasını ve hibrit Türkçe karakter onarımını kullanacak şekilde güncellendi.
+- **Sürümleme:** `release.yml` artık mevcut küratörlü `CHANGELOG.md` bölümünü korur ve `CHANGELOG.en.md` dosyasını da birlikte günceller.
 
 ## 0.3.0
 
-- **Fix: Android 7-14 geri tuşu çökmesi (List.removeLast) düzeltildi**
-- **change minSdk 24**
-- **minSdk change 24**
-- **Feat: Nöbetçi eczane kaynağı TeknikZeka API olarak güncellendi ve belgeler yenilendi**
-- **Fix: AppUpdate.kt joinToString satır sonu düzeltildi**
-- **Fix: AppUpdate.kt regex kaçış karakteri düzeltildi**
-- **Security: Güncelleme akışı, Android Keystore HMAC, HTTPS ve Zip Slip sıkılaştırması**
-- **Chore: AGP 8.13.2, Kotlin 2.2.21, MapLibre 13.5.5 (OpenGL) ve Android 7+ (API 24)**
-- **Feat: Doğrudan hat taraması ve mod başına zengin rota çeşitliliği**
-- **Feat: Çoklu ulaşım çeşidi ve mod hariç tutma filtreleri eklendi**
-- **Fix: WrappedScreen importları ve router.rs testi düzeltildi**
-- **Fix: Router, MapLibre 16KB, onTimeout, yedekleme, çeviri ve tek kaynak sürüm**
-- **Docs: Eczane Adresi (CC BY 4.0), İBB katmanları ve yasal sayfalar güncellendi**
-- **Fix: Places.Place sub ve kind parametreleri eklendi**
-- **Fix: CityLayersScreen routeTo çağrısı Places.Place tipine çevrildi**
-- **Feat: Eczane Adresi v1 API, başlık buton aralığı ve Nasıl giderim bağlantısı eklendi**
-- **Fix: Pazar ve kültür katmanları kaldırıldı, nöbetçi eczane canlı API'ye bağlandı**
-- **Fix: CityLayersScreen trLower importu ve CompactRow subtitle parametresi düzeltildi**
-- **Feat: İBB Açık Veri şehir katmanları, trafik geçmişi, CHANGELOG düzeltmesi ve belgeler güncellendi**
-- **Feat: Resmi ve özel gün temaları, ücretsiz ulaşım tespiti ve temalı bildirimler eklendi**
-- **UI: Ayarlar bildirim ve özet başlıkları ile açıklamaları sadeleştirildi**
-- **Feat: Yerel aylık ve yıllık özet (Wrapped) sistemi, bildirimler ve menü eklendi**
-- **Perf: ways.rs düz komşuluk dizisi ve router.rs düz RAPTOR matrisi**
-- **Perf: GeoJSON sabit noktalı serileştirme, A* cos/exits ve Regex optimizasyonu**
-- **Fix: PlanScreen.kt eksik FontWeight importu eklendi**
-- **UI: Nasıl giderim filtre çubuğu ikonlu kapsül tasarımla ve tüm yararlı filtrelerle yenilendi**
-- **Refactor: kullanılmayan C++ kodu kaldırıldı, dokümanlar güncellendi ve rota planlayıcıya filtreler eklendi**
-- **UI: minibüs, vapur ve metrobüs durak listeleri özelleşmiş zaman çizelgesine geçirildi**
-- **TransitScreens: eksik Color importu eklendi**
-- **UI: Marmaray (B1/B2) ve tüm raylı sistem durak listesi İETT tarzı ray zaman çizelgesine geçirildi**
-- **MapScreen: hat büyütme ve sekme geçişine belirgin fade/scale/örtü animasyonu eklendi**
-- **MapScreen: frame listener imzası ve animateFloat import düzeltildi**
-- **Harita: textureMode ve yükleme animasyonu ile siyah ekran/ghosting giderildi, Rust bellek sıkıştırıldı**
-- **CI: veri paketleri ve veritabanı yenileme 7 günde bir çalışacak şekilde ayarlandı**
-- **Rust: resident shapes.bin ve PlaceIndex UTF-8 depolama ile kopya RAM azaltıldı**
-- **Rust: live parseVehicles ve SOAP çıkarıcı eklendi, places ön-katlandı, CI veri yenileme eklendi**
-- **Rust: trafficGeoJson ve wayRoute (A*) çekirdeğe taşındı, JVM segment kopyaları kaldırıldı**
-- **Rust: shapes, places ve stopsGeoJson motoru eklendi, bellek ve GC iyileştirildi**
-- **Harita: syncStopScreen bildirim sırası düzeltildi**
-- **Harita: durak baloncuğu kamera takibi ve ekran dışı gizleme düzeltildi**
-- **Harita: durak baloncuğu iyileştirildi; Ayarlar'a Performans menüsü eklendi**
-  - Durak baloncuğu 248 dp sabit genişliğe alındı, ilk kare hayalet (ghost) sorunu giderildi.
-  - Uygulama stiline uygun hafif açılış/kapanış animasyonu eklendi.
-  - Ayarlar > Hata kayıtları altına Rust çekirdeği, bellek ve canlı hız testi içeren Performans ekranı eklendi.
-- **Harita: durak baloncuğu ilk kare coerceIn çökmesi düzeltildi**
-- **CI: release başlığı yalnızca sürüm numarası olarak ayarlandı**
-- **Rust: geo.rs tamsayı tipi düzeltildi, prebuilt betikleri eklendi**
-- **CI: ANDROID_NDK_HOME ve ANDROID_NDK_ROOT yolu düzeltildi**
-- **CI: android-actions kaldırıldı, hazır sdkmanager kullanıldı**
-- **Hibrit Rust çekirdeği ve harita durak baloncuğu (0.3.0)**
-  - vardi.cpp ve router.cpp işlevleri RwLock ve FxHashMap ile Rust (libvardi.so) çekirdeğine taşındı.
-  - WayGraph A* araması NodeHeap ile, PlaceIndex Türkçe arama ve katlama işlemleri optimize edildi.
-  - Haritada duraklara dokununca açılan kompakt bilgi ve yol tarifi baloncuğu eklendi.
-  - Sürüm 0.3.0 (versionCode 13) olarak güncellendi ve GitHub Actions Rust derleme adımı eklendi.
-- **ci: add automated release workflow with changelog and v1-v3 signing**
+### Yenilikler ve Güvenlik
+- **İETT dayanıklılık katmanı:** `api.ibb.gov.tr/iett` SOAP servisleri için devre kesici (circuit breaker), gerçek `faultstring` okuma, `iett.istanbul` sefer saatleri ve canlı hat durumu (`GetLineStatus`) yedekleri eklendi.
+- **Veri Kaynakları menüsü:** Ayarlar → Performans altına canlı API test ve ayrıntılı günlük ekranı eklendi.
+- **Güvenlik sıkılaştırması:** `network_security_config.xml` (yalnızca HTTPS ve sistem sertifikaları), `AppUpdate.kt` (Android Keystore HMAC, resmi repo doğrulama, güvenli dosya adı) ve `Seed.kt` Zip Slip koruması eklendi.
+- **Eski Android uyumu:** `minSdk 24` (Android 7.0+) ve Android 8.1 geri tuşu çökmesi (`List.removeLast`) düzeltildi.
+- **Nöbetçi eczane:** Canlı kaynak TeknikZeka API olarak güncellendi.
+- **Rota planlayıcı ve altyapı:** Doğrudan hat taraması, mod çeşitliliği/hariç tutma filtreleri, AGP `8.13.2`, Kotlin `2.2.21` ve MapLibre `13.5.5` (OpenGL) güncellemeleri yapıldı.
 
 ## 0.2.9
 

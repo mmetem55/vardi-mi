@@ -2,6 +2,26 @@
 
 English summary of CHANGELOG.md. The Turkish file is authoritative.
 
+## 0.3.1
+
+### Fixes & Improvements
+- **Stop screen:** When the local index is empty, lines passing a stop are loaded live from `iett.istanbul` (`GetRouteByStation?debug=1`).
+- **Announcements:** Kept İETT SOAP (`Duyurular.asmx`) as primary with automatic live fallback to `iett.istanbul`. Fixed numeric HTML entity decoding (`&#252;`, `&#246;`, `&#226;`), spacing/conjunction formatting, announcement IDs (`#ID`), and added an in-app detail dialog loading full announcement text on tap.
+- **Updater flow:** Fixed getting stuck after returning from Android's unknown-app install permission screen (`ON_RESUME` auto-recheck plus an **Install** button on the home banner).
+- **Data Sources screen:** Expanded to test 26 live endpoints (including `GetRouteByStation`, `GetStationInfo` ETA check, paginated announcements POST, Metro stations, and live TKM traffic index).
+- **Tooling:** Updated `tools/build_plans.py` to use the complete `stop_times.zip` from İBB's 2026 GTFS dataset with hybrid Turkish encoding repair.
+- **Release workflow:** `release.yml` now preserves curated `CHANGELOG.md` sections and tracks `CHANGELOG.en.md` alongside it.
+
+## 0.3.0
+
+### New & Security
+- **İETT resilience layer:** Added a circuit breaker, real SOAP `faultstring` logging, and `iett.istanbul` fallbacks for planned departures and live line status (`GetLineStatus`).
+- **Data Sources menu:** Added a live API endpoint tester and detailed log viewer under Settings → Performance.
+- **Security hardening:** Added `network_security_config.xml` (HTTPS-only, system CAs), `AppUpdate.kt` hardening (Android Keystore HMAC, official repo pinning, safe filename checks), and Zip Slip protection in `Seed.kt`.
+- **Android compatibility:** Lowered `minSdk` to 24 (Android 7.0+) and fixed the Android 8.1 back-button crash (`List.removeLast`).
+- **On-duty pharmacies:** Switched to the live TeknikZeka API.
+- **Journey planner & toolchain:** Added direct line scanning, mode diversity/exclusion filters, AGP `8.13.2`, Kotlin `2.2.21`, and MapLibre `13.5.5` (OpenGL).
+
 ## 0.2.9
 
 ### New

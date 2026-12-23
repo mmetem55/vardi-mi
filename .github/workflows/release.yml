@@ -321,7 +321,7 @@ jobs:
         if: always()
         run: rm -f "${RUNNER_TEMP}/vardimi.jks" "${RUNNER_TEMP}"/*-aligned.apk
 
-      - name: Generate release notes and update CHANGELOG.md
+      - name: Generate release notes and update CHANGELOG.md / CHANGELOG.en.md
         id: changelog
         run: |
           python3 - << 'PYEOF'
@@ -330,96 +330,87 @@ jobs:
           ver = os.environ["VERSION"]
           tag = os.environ["TAG"]
 
-          tags_raw = subprocess.check_output(
-              ["git", "tag", "--sort=-v:refname"], text=True
-          ).strip().splitlines()
-          prev_tag = next((t for t in tags_raw if t not in (tag, ver)), None)
+          def extract_section(text: str, version: str):
+              pat = re.compile(rf"^##\s+{re.escape(version)}\b[^\n]*\n(.*?)(?=^##\s+|\Z)", re.M | re.S)
+              m = pat.search(text)
+              return m.group(1).strip() if m else None
 
-          commit_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD"
-          print(f"Commit range: {commit_range}")
-
-          SEP_REC = "\x1e"
-          SEP_FLD = "\x1f"
-          log_out = subprocess.check_output(
-              ["git", "log", commit_range, "--no-merges", f"--pretty=format:%s{SEP_FLD}%b{SEP_REC}"],
-              text=True,
-          )
-
-          commits = []
-          for rec in log_out.split(SEP_REC):
-              rec = rec.strip()
-              if not rec:
-                  continue
-              parts = rec.split(SEP_FLD, 1)
-              subject = parts[0].strip()
-              body = parts[1].strip() if len(parts) > 1 else ""
-              if "[skip ci]" in subject and "CHANGELOG" in subject:
-                  continue
-              if subject:
-                  commits.append((subject, body))
-
-          if commits:
-              release_changes = "\n".join(f"- {subj}" for subj, _ in commits)
-          else:
-              release_changes = f"- {ver} sürümü"
-
-          release_notes = f"""## Vardı mı? {ver}
-
-          ### Değişiklikler
-
-          {release_changes}
-
-          ### Dosyalar
-          | Dosya | Kullanım |
-          |---|---|
-          | `VardiMi-{ver}-universal.apk` | Tüm cihazlar |
-          | `VardiMi-{ver}-arm64-v8a.apk` | arm64 cihazlar |
-          | `VardiMi-{ver}-armeabi-v7a.apk` | arm32 cihazlar |
-          | `VardiMi-{ver}-x86_64.apk` | x86_64 cihazlar |
-
-          Tüm değişiklikler: [CHANGELOG.md](https://github.com/mmetem55/vardi-mi/blob/main/CHANGELOG.md)
-          """
-          release_notes = "\n".join(line.lstrip() for line in release_notes.splitlines()) + "\n"
-          pathlib.Path("release_notes.md").write_text(release_notes, encoding="utf-8")
-
-          cl_lines = []
-          for subj, body in commits:
-              cl_lines.append(f"- **{subj}**")
-              if body:
-                  for bline in body.splitlines():
-                      bline = bline.strip()
-                      if bline:
-                          cl_lines.append(f"  {bline}")
-          cl_section = f"## {ver}\n\n" + ("\n".join(cl_lines) if cl_lines else f"- **{ver} sürümü**") + "\n\n"
+          def insert_section(text: str, section: str) -> str:
+              m_first = re.search(r"^##\s+", text, re.M)
+              if m_first:
+                  return text[:m_first.start()] + section + text[m_first.start():]
+              return text.rstrip() + "\n\n" + section
 
           cl_path = pathlib.Path("CHANGELOG.md")
           cl_text = cl_path.read_text(encoding="utf-8") if cl_path.exists() else "# Sürüm Notları\n\n"
+          en_path = pathlib.Path("CHANGELOG.en.md")
+          en_text = en_path.read_text(encoding="utf-8") if en_path.exists() else "# Changelog\n\nEnglish summary of CHANGELOG.md. The Turkish file is authoritative.\n\n"
 
-          pat = re.compile(rf"^##\s+{re.escape(ver)}\b.*?(?=^##\s+|\Z)", re.M | re.S)
-          if pat.search(cl_text):
-              new_cl = pat.sub(cl_section, cl_text, count=1)
-              print(f"Refreshed existing CHANGELOG.md section for {ver} ({len(commits)} commits)")
+          curated_tr = extract_section(cl_text, ver)
+          if curated_tr:
+              print(f"Using curated CHANGELOG.md section for {ver}")
+              release_changes = curated_tr
           else:
-              m_first = re.search(r"^##\s+", cl_text, re.M)
-              if m_first:
-                  new_cl = cl_text[:m_first.start()] + cl_section + cl_text[m_first.start():]
-              else:
-                  new_cl = cl_text.rstrip() + "\n\n" + cl_section
+              prev_tag = None
+              try:
+                  cand = subprocess.check_output(
+                      ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD~1"],
+                      text=True, stderr=subprocess.DEVNULL
+                  ).strip()
+                  if cand and cand not in (tag, ver):
+                      prev_tag = cand
+              except subprocess.CalledProcessError:
+                  pass
+              commit_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD~20..HEAD"
+              print(f"Commit range: {commit_range}")
+              SEP_REC = "\x1e"
+              log_out = subprocess.check_output(
+                  ["git", "log", commit_range, "--no-merges", f"--pretty=format:%s{SEP_REC}"],
+                  text=True,
+              )
+              commits = [
+                  s.strip() for s in log_out.split(SEP_REC)
+                  if s.strip() and not ("[skip ci]" in s and "CHANGELOG" in s)
+              ]
+              release_changes = "\n".join(f"- {s}" for s in commits) if commits else f"- {ver} sürümü"
+              cl_section = f"## {ver}\n\n{release_changes}\n\n"
+              cl_path.write_text(insert_section(cl_text, cl_section), encoding="utf-8")
               print(f"Added CHANGELOG.md section for {ver} ({len(commits)} commits)")
-          cl_path.write_text(new_cl, encoding="utf-8")
+
+          if not extract_section(en_text, ver):
+              en_section = f"## {ver}\n\nSee [CHANGELOG.md](https://github.com/mmetem55/vardi-mi/blob/main/CHANGELOG.md) for full details of {ver}.\n\n"
+              en_path.write_text(insert_section(en_text, en_section), encoding="utf-8")
+              print(f"Added placeholder CHANGELOG.en.md section for {ver}")
+          else:
+              print(f"Keeping existing CHANGELOG.en.md section for {ver}")
+
+          release_notes = (
+              f"## Vardı mı? {ver}\n\n"
+              f"{release_changes}\n\n"
+              "### Dosyalar\n"
+              "| Dosya | Kullanım |\n"
+              "|---|---|\n"
+              f"| `VardiMi-{ver}-universal.apk` | Tüm cihazlar |\n"
+              f"| `VardiMi-{ver}-arm64-v8a.apk` | arm64 cihazlar |\n"
+              f"| `VardiMi-{ver}-armeabi-v7a.apk` | arm32 cihazlar |\n"
+              f"| `VardiMi-{ver}-x86_64.apk` | x86_64 cihazlar |\n\n"
+              "Tüm değişiklikler: [CHANGELOG.md](https://github.com/mmetem55/vardi-mi/blob/main/CHANGELOG.md) · "
+              "[CHANGELOG.en.md](https://github.com/mmetem55/vardi-mi/blob/main/CHANGELOG.en.md)\n"
+          )
+          pathlib.Path("release_notes.md").write_text(release_notes, encoding="utf-8")
           PYEOF
 
-      - name: Commit updated CHANGELOG.md
+      - name: Commit updated CHANGELOG.md and CHANGELOG.en.md
         run: |
           set -euo pipefail
-          if ! git diff --quiet CHANGELOG.md; then
+          if ! git diff --quiet CHANGELOG.md CHANGELOG.en.md; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add CHANGELOG.md
-            git commit -m "docs: update CHANGELOG.md for ${VERSION} [skip ci]"
+            git add CHANGELOG.md CHANGELOG.en.md
+            git commit -m "docs: update changelogs for ${VERSION} [skip ci]"
             git push origin HEAD:main
           else
-            echo "No CHANGELOG.md changes to commit."
+            echo "No changelog changes to commit."
           fi
 
       - name: Create GitHub Release and upload assets
