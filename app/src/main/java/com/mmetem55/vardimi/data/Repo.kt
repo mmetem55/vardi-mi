@@ -623,6 +623,24 @@ object Repo {
 
     // ---------- iett.istanbul real-time line status fallback (0.13s JSON) ----------
     private val lineStatusCache = ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    /** Structured list of active line codes passing a stop via iett.istanbul (0.13s JSON, independent of Layer7 SOAP). */
+    suspend fun routesAtStopWeb(stopCode: Int, maxAgeMs: Long = 300_000L): List<Pair<String, String>> = withContext(Dispatchers.IO) {
+        val raw = runCatching {
+            Http.getText(
+                "https://iett.istanbul/tr/RouteStationAgent/GetRouteByStation?dcode=$stopCode&langid=1&debug=1",
+                timeoutMs = 8_000,
+                headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+            )
+        }.getOrNull() ?: return@withContext emptyList()
+        runCatching {
+            val arr = org.json.JSONObject(raw).optJSONArray("filtreli") ?: return@withContext emptyList()
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                o.optString("HatKodu").trim() to o.optString("HatAdi").trim()
+            }.filter { it.first.isNotEmpty() }.distinctBy { it.first }
+        }.getOrDefault(emptyList())
+    }
+
     /** Real-time delay/status messages from iett.istanbul (independent of the Layer7 SOAP gateway). */
     suspend fun lineStatus(hat: String, maxAgeMs: Long = 120_000L): List<String> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()

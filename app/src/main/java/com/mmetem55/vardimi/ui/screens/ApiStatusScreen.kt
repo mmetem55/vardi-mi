@@ -90,6 +90,23 @@ private val ENDPOINTS = listOf(
         "https://iett.istanbul/tr/Announcement/GetAnnouncementForHomepage?langid=1",
         headers = mapOf("X-Requested-With" to "XMLHttpRequest")
     ),
+    EndpointSpec(
+        "iett_stop_routes", "İETT Web", "Duraktan Geçen Hatlar (JSON)",
+        "https://iett.istanbul/tr/RouteStationAgent/GetRouteByStation?dcode=262541&langid=1&debug=1",
+        headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+    ),
+    EndpointSpec(
+        "iett_station_eta", "İETT Web", "Durak Varış / ETA (GetStationInfo)",
+        "https://iett.istanbul/tr/RouteStation/GetStationInfo?dcode=262541&langid=1",
+        headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+    ),
+    EndpointSpec(
+        "iett_ann_page", "İETT Web", "Tüm Duyurular (Sayfalı POST)",
+        "https://iett.istanbul/tr/Announcement",
+        kind = ProbeKind.FORM,
+        body = "Page=1&lngid=1",
+        headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+    ),
 
     // İETT SOAP (api.ibb.gov.tr/iett)
     EndpointSpec(
@@ -138,6 +155,10 @@ private val ENDPOINTS = listOf(
         "https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetServiceStatuses"
     ),
     EndpointSpec(
+        "metro_stations", "İBB REST & Açık Veri", "Metro İstanbul İstasyonlar",
+        "https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetStations"
+    ),
+    EndpointSpec(
         "ispark", "İBB REST & Açık Veri", "İSPARK Otopark",
         "https://api.ibb.gov.tr/ispark/Park"
     ),
@@ -148,6 +169,10 @@ private val ENDPOINTS = listOf(
     EndpointSpec(
         "tkm_idx", "İBB REST & Açık Veri", "TKM Trafik Endeksi",
         "https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H"
+    ),
+    EndpointSpec(
+        "tkm_live", "İBB REST & Açık Veri", "TKM Anlık Trafik (Avr/And)",
+        "https://tkmservices.ibb.gov.tr/web/api/TrafficData/v1/TrafficIndex_Sc1_Cont"
     ),
     EndpointSpec(
         "tkm_ann", "İBB REST & Açık Veri", "TKM Trafik Duyuruları",
