@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- **Fix: Duyurular SOAP birincil yapıldı, web yedeği ve HTML entity çözümü düzeltildi**
 - **Release 0.3.1: StopScreen canlı hat yedeği ve sürüm artışı**
 - **Feat: Report-3 uç noktaları, routesAtStopWeb yedeği ve GTFS stop_times.zip desteği**
 - **Fix: Veri Kaynakları üst buton aralığı ve baraj API test URL'si düzeltildi**
