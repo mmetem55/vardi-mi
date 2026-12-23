@@ -169,7 +169,7 @@ private val ENDPOINTS = listOf(
     ),
     EndpointSpec(
         "dams", "Diğer Servisler", "Baraj Doluluk (dolulukorani.com)",
-        "https://www.dolulukorani.com/api/baraj/istanbul"
+        "https://www.dolulukorani.com/api/v1/provinces/istanbul"
     ),
     EndpointSpec(
         "photon", "Diğer Servisler", "Yer Arama (Photon)",
@@ -305,8 +305,10 @@ fun ApiStatusScreen(onBack: () -> Unit) {
             Modifier.padding(top = 8.dp),
             onBack,
             trailing = {
-                IconAction(Icons.Filled.ContentCopy, stringResource(R.string.api_diag_copy), { copyReport() })
-                IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { testAll() })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconAction(Icons.Filled.ContentCopy, stringResource(R.string.api_diag_copy), { copyReport() })
+                    IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { testAll() })
+                }
             }
         )
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
