@@ -223,6 +223,14 @@ private fun UpdateProgress(running: Boolean, step: String, flow: kotlinx.corouti
 @Composable
 private fun AppUpdateCard() {
     val ctx = LocalContext.current
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) AppUpdate.recheckPermission(ctx)
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     val st by AppUpdate.state.collectAsState()
     SectionCard(stringResource(R.string.upd_title)) {
         Hint(stringResource(R.string.upd_hint))

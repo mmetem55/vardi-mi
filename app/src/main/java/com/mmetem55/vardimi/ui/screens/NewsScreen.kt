@@ -2,6 +2,7 @@ package com.mmetem55.vardimi.ui.screens
 
 import com.mmetem55.vardimi.ui.components.Segmented
 import com.mmetem55.vardimi.data.Extra
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,15 +44,74 @@ fun NewsScreen(onOpen: (String) -> Unit) {
         if (metro) { MetroNews(q, refresh, Modifier.weight(1f)); return@Column }
         if (all == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else if (list.isEmpty()) Text(stringResource(R.string.news_empty), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var selected by remember { mutableStateOf<com.mmetem55.vardimi.data.Announcement?>(null) }
+        var detailText by remember { mutableStateOf<String?>(null) }
+        var detailLoading by remember { mutableStateOf(false) }
+        LaunchedEffect(selected) {
+            val cur = selected ?: run { detailText = null; detailLoading = false; return@LaunchedEffect }
+            val id = Regex("""#(\d+)""").find(cur.time)?.groupValues?.get(1)
+            if (id != null) {
+                detailLoading = true
+                val full = Repo.announcementDetailWeb(id)
+                detailText = full.takeIf { it.isNotBlank() } ?: cur.msg
+                detailLoading = false
+            } else {
+                detailText = cur.msg
+                detailLoading = false
+            }
+        }
+        selected?.let { cur ->
+            val id = Regex("""#(\d+)""").find(cur.time)?.groupValues?.get(1)
+            AlertDialog(
+                onDismissRequest = { selected = null },
+                title = {
+                    Column {
+                        Text(cur.name.ifBlank { "İETT Duyurusu" }, style = MaterialTheme.typography.titleMedium)
+                        if (cur.time.isNotBlank()) Hint(cur.time)
+                    }
+                },
+                text = {
+                    if (detailLoading) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Text("Detaylar yükleniyor…", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        Text(detailText.orEmpty().ifBlank { cur.msg }, style = MaterialTheme.typography.bodyMedium)
+                    }
+                },
+                confirmButton = {
+                    if (cur.hat.isNotBlank()) {
+                        TextButton({ val h = cur.hat; selected = null; onOpen(h) }) { Text("${cur.hat} hattını aç") }
+                    } else {
+                        TextButton({ selected = null }) { Text(stringResource(R.string.close)) }
+                    }
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (id != null) {
+                            TextButton({
+                                val url = "https://iett.istanbul/Announcement/Detail/$id"
+                                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                            }) { Text("Web'de aç") }
+                        }
+                        if (cur.hat.isNotBlank()) {
+                            TextButton({ selected = null }) { Text(stringResource(R.string.close)) }
+                        }
+                    }
+                }
+            )
+        }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(list, key = { i, a -> "$i-${a.hat}-${a.time}" }) { _, a ->
-                SectionCard(modifier = Modifier.then(Modifier)) {
+                SectionCard(modifier = Modifier.clickable { selected = a }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Monogram(a.hat)
                         Column(Modifier.weight(1f)) { Text(a.name, style = MaterialTheme.typography.titleMedium); Hint(a.time) }
-                        TextButton({ onOpen(a.hat) }) { Text("${a.hat} ›") }
+                        if (a.hat.isNotBlank()) TextButton({ onOpen(a.hat) }) { Text("${a.hat} ›") }
                     }
-                    Text(a.msg, style = MaterialTheme.typography.bodyMedium)
+                    Text(a.msg, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 }
             }
         }

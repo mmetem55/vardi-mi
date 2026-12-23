@@ -30,6 +30,14 @@ import com.mmetem55.vardimi.system.AppUpdate
 fun UpdateBanner(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current; val cs = MaterialTheme.colorScheme
     val st by AppUpdate.state.collectAsState()
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) AppUpdate.recheckPermission(ctx)
+        }
+        lifecycleOwner.lifecycle.addObserver(obs)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+    }
     var dismissed by rememberSaveable { mutableStateOf<String?>(null) }
     val ver = when (val s = st) { is AppUpdate.State.Available -> s.version; is AppUpdate.State.Ready -> s.update.version; is AppUpdate.State.NeedPermission -> s.update.version; is AppUpdate.State.Downloading -> s.version; else -> null }
     val show = ver != null && (ver != dismissed || st is AppUpdate.State.Downloading)
@@ -46,9 +54,12 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
             }
             when (s) {
                 is AppUpdate.State.Downloading -> LinearProgressIndicator(progress = { s.percent / 100f }, Modifier.fillMaxWidth())
-                is AppUpdate.State.NeedPermission -> SmallButton(stringResource(R.string.upd_open_settings), {
-                    ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                }, Icons.Filled.Settings, filled = true)
+                is AppUpdate.State.NeedPermission -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallButton(stringResource(R.string.upd_open_settings), {
+                        ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }, Icons.Filled.Settings)
+                    SmallButton(stringResource(R.string.upd_install), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
+                }
                 else -> SmallButton(stringResource(if (s is AppUpdate.State.Ready) R.string.upd_install_now else R.string.upd_install), { AppUpdate.install(ctx) }, Icons.Filled.SystemUpdate, filled = true)
             }
         }

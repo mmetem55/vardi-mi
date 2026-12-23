@@ -160,6 +160,17 @@ object AppUpdate {
         }
     }
 
+    /** Re-checks unknown-app install permission after returning from Android Settings so UI never stays stuck. */
+    fun recheckPermission(ctx: Context) {
+        val app = ctx.applicationContext
+        val s = state.value
+        if (s is State.NeedPermission) {
+            if (Build.VERSION.SDK_INT < 26 || app.packageManager.canRequestPackageInstalls()) {
+                state.value = if (staged(app) != null) State.Ready(s.update) else s.update
+            }
+        }
+    }
+
     fun install(ctx: Context) {
         val app = ctx.applicationContext
         val a = when (val s = state.value) { is State.Available -> s; is State.Ready -> s.update; is State.NeedPermission -> s.update; else -> return }

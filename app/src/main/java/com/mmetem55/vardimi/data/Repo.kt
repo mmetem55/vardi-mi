@@ -547,6 +547,19 @@ object Repo {
         annCache
     }
 
+    /** Cleans missing spaces around commas and Turkish conjunctions (e.g. "36D,144A" / "ve144H"). */
+    private fun fixWebSpacing(s: String): String = s
+        .replace(Regex(""",(?=[^\s0-9.,])"""), ", ")
+        .replace(Regex(""",(?=[0-9])"""), ", ")
+        .replace(Regex("""\b(ve)(?=[0-9])""", RegexOption.IGNORE_CASE), "$1 ")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+
+    /** On-demand full text of an iett.istanbul announcement detail page (/Announcement/Detail/{id}). */
+    suspend fun announcementDetailWeb(detailId: String): String = withContext(Dispatchers.IO) {
+        fetchAnnouncementDetailWeb("/Announcement/Detail/$detailId")
+    }
+
     private fun fetchAnnouncementDetailWeb(detailPath: String): String = runCatching {
         val url = if (detailPath.startsWith("http")) detailPath else "https://iett.istanbul$detailPath"
         val html = Http.getText(
@@ -568,7 +581,7 @@ object Repo {
         val skipNoise = listOf("çerez", "cookie", "sosyal medya", "iett genel müdürlüğü", "tüm hakları saklıdır", "gizlilik", "aydınlatma metni")
         val paras = Regex("""<p[^>]*>(.*?)</p>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
             .findAll(scoped)
-            .map { Http.unescHtml(tagRe.replace(it.groupValues[1], " ")).replace(Regex("""\s+"""), " ").trim() }
+            .map { fixWebSpacing(Http.unescHtml(tagRe.replace(it.groupValues[1], " "))) }
             .filter { p -> p.length >= 20 && skipNoise.none { n -> p.lowercase(java.util.Locale("tr")).contains(n) } }
             .distinct()
             .take(5)
@@ -598,9 +611,9 @@ object Repo {
             val href = Http.unescHtml(m.groupValues[1]).trim()
             val inner = m.groupValues[2]
             // Decode HTML numeric/named entities BEFORE extracting line codes (avoids matching &#246; -> "246").
-            val title = spanRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
+            val title = spanRe.find(inner)?.groupValues?.get(1)?.let { fixWebSpacing(Http.unescHtml(tagRe.replace(it, ""))) }.orEmpty()
             if (title.isBlank()) continue
-            val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { Http.unescHtml(tagRe.replace(it, "")).replace(Regex("""\s+"""), " ").trim() }.orEmpty()
+            val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { fixWebSpacing(Http.unescHtml(tagRe.replace(it, ""))) }.orEmpty()
             val detailId = Regex("""/Announcement/Detail/(\d+)""").find(href)?.groupValues?.get(1)
             val body = if (href.contains("/Announcement/Detail/")) fetchAnnouncementDetailWeb(href) else ""
             val msg = when {
