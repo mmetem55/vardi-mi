@@ -2,6 +2,7 @@
 
 ## 0.3.0
 
+- **Fix: Veri Kaynakları üst buton aralığı ve baraj API test URL'si düzeltildi**
 - **Feat: Ayarlar altına Veri Kaynakları canlı API test ve günlük ekranı eklendi**
 - **Fix: Kalıcı İETT fallback mimarisi (iett.istanbul + circuit breaker + canlı hat durumu)**
 - **site: yeni ekran görüntüleri, Android 7.0+ ve ana sayfa sekmesi**
