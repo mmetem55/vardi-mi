@@ -501,4 +501,17 @@
     <string name="wrapped_clear_body">All saved monthly and yearly local usage statistics will be reset. This cannot be undone.</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="set_api_diag">Data Sources</string>
+    <string name="set_api_diag_sub">Test live API endpoints, view response times and detailed logs</string>
+    <string name="api_diag_open">Open status</string>
+    <string name="api_diag_title">Data Sources</string>
+    <string name="api_diag_sub">Live endpoint checks and logs</string>
+    <string name="api_diag_summary">Summary</string>
+    <string name="api_diag_hint">Test all İETT, İBB and third-party services with one tap.</string>
+    <string name="api_diag_test_all">Test all</string>
+    <string name="api_diag_testing">Testing…</string>
+    <string name="api_diag_test_one">Test again</string>
+    <string name="api_diag_reset_cb">Reset breaker</string>
+    <string name="api_diag_copy">Copy report</string>
+    <string name="api_diag_copied">Report copied to clipboard</string>
 </resources>

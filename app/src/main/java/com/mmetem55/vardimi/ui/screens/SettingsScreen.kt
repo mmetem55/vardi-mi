@@ -40,7 +40,7 @@ import com.mmetem55.vardimi.ui.components.SmallButton
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf: () -> Unit = {}, onAbout: () -> Unit = {}) {
+fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf: () -> Unit = {}, onApiStatus: () -> Unit = {}, onAbout: () -> Unit = {}) {
     val ctx = LocalContext.current
     val hats by Repo.hats.collectAsState(); val db by Repo.stops.collectAsState()
     val quota by Repo.quota.collectAsState(); val prog by Repo.routeProgress.collectAsState()
@@ -114,6 +114,10 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
             SectionCard(stringResource(R.string.set_perf)) {
                 Hint(stringResource(R.string.set_perf_sub))
                 SmallButton(stringResource(R.string.perf_open), onPerf, Icons.Filled.Speed)
+            }
+            SectionCard(stringResource(R.string.set_api_diag)) {
+                Hint(stringResource(R.string.set_api_diag_sub))
+                SmallButton(stringResource(R.string.api_diag_open), onApiStatus, Icons.Filled.NetworkCheck)
             }
             AppUpdateCard()
             SectionCard(stringResource(R.string.about_title)) {

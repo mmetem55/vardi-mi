@@ -27,6 +27,7 @@ import com.mmetem55.vardimi.ui.screens.Legal
 import com.mmetem55.vardimi.ui.screens.LineScreen
 import com.mmetem55.vardimi.ui.screens.LinesScreen
 import com.mmetem55.vardimi.ui.screens.LogsScreen
+import com.mmetem55.vardimi.ui.screens.ApiStatusScreen
 import com.mmetem55.vardimi.ui.screens.PerfScreen
 import com.mmetem55.vardimi.ui.screens.WrappedScreen
 import com.mmetem55.vardimi.ui.screens.MetrobusScreen
@@ -53,6 +54,7 @@ sealed interface Page {
     data object Settings : Page
     data object Logs : Page
     data object Perf : Page
+    data object ApiStatus : Page
     data object Wrapped : Page
     data object About : Page
     data object City : Page
@@ -146,9 +148,10 @@ fun App() {
                     Page.Lines -> LinesScreen(onOpen = { stack.add(Page.Line(it)) }, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) })
                     Page.Stops -> StopsScreen(ms, onOpen = { stack.add(Page.Stop(it)) }, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) })
                     Page.Plan -> PlanScreen(ms, plan, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)
-                    Page.Settings -> SettingsScreen(onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onLogs = { stack.add(Page.Logs) }, onPerf = { stack.add(Page.Perf) }, onAbout = { stack.add(Page.About) })
+                    Page.Settings -> SettingsScreen(onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onLogs = { stack.add(Page.Logs) }, onPerf = { stack.add(Page.Perf) }, onApiStatus = { stack.add(Page.ApiStatus) }, onAbout = { stack.add(Page.About) })
                     Page.Logs -> LogsScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.Perf -> PerfScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+                    Page.ApiStatus -> ApiStatusScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.Wrapped -> WrappedScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.About -> AboutScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.City -> CityScreen(ms) { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }

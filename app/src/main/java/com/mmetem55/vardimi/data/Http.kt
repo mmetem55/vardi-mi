@@ -32,6 +32,8 @@ object Http {
 
     fun isIettOpen(): Boolean = System.currentTimeMillis() < iettOpenUntilMs
     fun iettOpenReason(): String = iettOpenReason
+    fun iettRemainingSec(): Long = ((iettOpenUntilMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+    fun resetIettCircuit() = resetIett()
     private fun tripIett(durationMs: Long, reason: String) {
         iettOpenUntilMs = System.currentTimeMillis() + durationMs
         iettOpenReason = reason

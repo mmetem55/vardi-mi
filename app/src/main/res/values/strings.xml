@@ -501,4 +501,17 @@
     <string name="wrapped_clear_body">Kaydedilmiş aylık ve yıllık tüm yerel kullanım istatistikleri sıfırlanacak. Bu işlem geri alınamaz.</string>
     <string name="action_delete">Sil</string>
     <string name="action_cancel">Vazgeç</string>
+    <string name="set_api_diag">Veri Kaynakları</string>
+    <string name="set_api_diag_sub">Canlı API uç noktalarını test edin, yanıt sürelerini ve ayrıntılı günlükleri görün</string>
+    <string name="api_diag_open">Durumu aç</string>
+    <string name="api_diag_title">Veri Kaynakları</string>
+    <string name="api_diag_sub">Canlı uç nokta testi ve günlükler</string>
+    <string name="api_diag_summary">Özet</string>
+    <string name="api_diag_hint">Tüm İETT, İBB ve üçüncü taraf servisleri tek dokunuşla test edin.</string>
+    <string name="api_diag_test_all">Tümünü test et</string>
+    <string name="api_diag_testing">Test ediliyor…</string>
+    <string name="api_diag_test_one">Tekrar test et</string>
+    <string name="api_diag_reset_cb">Kesiciyi sıfırla</string>
+    <string name="api_diag_copy">Raporu kopyala</string>
+    <string name="api_diag_copied">Rapor panoya kopyalandı</string>
 </resources>
