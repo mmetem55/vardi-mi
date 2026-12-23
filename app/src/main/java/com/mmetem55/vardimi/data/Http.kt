@@ -15,14 +15,53 @@ object Http {
         when (val v = org.json.JSONTokener(s.trim()).nextValue()) { is org.json.JSONArray -> v.length() >= min; is org.json.JSONObject -> v.length() >= min; else -> false }
     }.getOrDefault(false)
 
-    class Status(val code: Int) : java.io.IOException("HTTP $code")
+    class Status(val code: Int, val detail: String = "") : java.io.IOException(
+        if (detail.isNotBlank()) "HTTP $code: $detail" else "HTTP $code"
+    ) {
+        /** CA/Broadcom Layer7 API Gateway assertion fault — not transient, do not blind-retry. */
+        val isPolicyFault: Boolean
+            get() = detail.contains("Policy Falsified", ignoreCase = true) ||
+                detail.contains("Error in Assertion Processing", ignoreCase = true)
+    }
+
+    // Circuit breaker for api.ibb.gov.tr/iett/* SOAP endpoints (avoids 20s hangs + wasted retries while gateway fails).
+    private const val IETT_HOST = "api.ibb.gov.tr/iett/"
+    @Volatile private var iettOpenUntilMs = 0L
+    @Volatile private var iettOpenReason = ""
+    @Volatile private var iettTimeouts = 0
+
+    fun isIettOpen(): Boolean = System.currentTimeMillis() < iettOpenUntilMs
+    fun iettOpenReason(): String = iettOpenReason
+    private fun tripIett(durationMs: Long, reason: String) {
+        iettOpenUntilMs = System.currentTimeMillis() + durationMs
+        iettOpenReason = reason
+        android.util.Log.w("VardiHttp", "IETT circuit open for ${durationMs / 1000}s: $reason")
+    }
+    private fun resetIett() {
+        iettTimeouts = 0
+        if (iettOpenUntilMs != 0L) {
+            iettOpenUntilMs = 0L
+            iettOpenReason = ""
+        }
+    }
+
+    private fun readErrorSnippet(c: HttpURLConnection): String = runCatching {
+        val raw = c.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }?.take(2048).orEmpty()
+        if (raw.isBlank()) return@runCatching ""
+        val fault = Regex("""<faultstring[^>]*>(.*?)</faultstring>""", RegexOption.DOT_MATCHES_ALL)
+            .find(raw)?.groupValues?.get(1)
+            ?: Regex("""<soapenv:Text[^>]*>(.*?)</soapenv:Text>""", RegexOption.DOT_MATCHES_ALL)
+                .find(raw)?.groupValues?.get(1)
+            ?: raw
+        fault.replace(Regex("""\s+"""), " ").trim().take(160)
+    }.getOrDefault("")
 
     /** İBB services often answer 500/502/503 for a short while: read requests are tried again with a growing pause. */
     private fun <T> retrying(retries: Int, block: () -> T): T {
         var attempt = 0
         while (true) {
             try { return block() } catch (e: java.io.IOException) {
-                val temporary = e !is Status || e.code == 429 || e.code >= 500
+                val temporary = e !is Status || ((e.code == 429 || e.code >= 500) && !e.isPolicyFault)
                 // no route to the host is not going to heal within seconds
                 if (attempt >= retries || !temporary || e is java.net.UnknownHostException) throw e
                 attempt++
@@ -42,6 +81,49 @@ object Http {
             c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "application/json")
             if (post) { c.requestMethod = "POST"; c.doOutput = true; c.outputStream.use { } }
             if (c.responseCode != 200) throw Status(c.responseCode)
+            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { c.disconnect() }
+    }
+
+    /** Lightweight HTTPS GET with optional extra headers (e.g. for iett.istanbul JSON endpoints). */
+    fun getText(url: String, timeoutMs: Int = 10_000, headers: Map<String, String> = emptyMap()): String {
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val c = parsed.openConnection() as HttpURLConnection
+        try {
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
+            c.setRequestProperty("User-Agent", UA)
+            c.setRequestProperty("Accept", "application/json")
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            val code = c.responseCode
+            if (code != 200) throw Status(code, readErrorSnippet(c))
+            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally { c.disconnect() }
+    }
+
+    /** HTTPS POST with application/x-www-form-urlencoded body (used for iett.istanbul form endpoints). */
+    fun postForm(
+        url: String,
+        params: Map<String, String>,
+        timeoutMs: Int = 10_000,
+        headers: Map<String, String> = emptyMap()
+    ): String {
+        val parsed = URL(url)
+        if (!parsed.protocol.equals("https", ignoreCase = true)) throw SecurityException("Only HTTPS is allowed")
+        val encoded = params.entries.joinToString("&") { (k, v) ->
+            java.net.URLEncoder.encode(k, "UTF-8") + "=" + java.net.URLEncoder.encode(v, "UTF-8")
+        }
+        val c = parsed.openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"; c.doOutput = true
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
+            c.setRequestProperty("User-Agent", UA)
+            c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+            c.setRequestProperty("Accept", "text/html, */*; q=0.8")
+            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            c.outputStream.use { it.write(encoded.toByteArray(Charsets.UTF_8)) }
+            val code = c.responseCode
+            if (code != 200) throw Status(code, readErrorSnippet(c))
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally { c.disconnect() }
     }
@@ -125,6 +207,8 @@ object Http {
     /** Raw SOAP 1.1 call. Returns the text inside <{method}Result>…</…>, XML-unescaped when it is an escaped JSON string. */
     fun soap(url: String, method: String, params: Map<String, String> = emptyMap(), timeoutMs: Int = 30_000, retries: Int = 2): String = retrying(retries) { soap0(url, method, params, timeoutMs) }
     private fun soap0(url: String, method: String, params: Map<String, String>, timeoutMs: Int): String {
+        val isIett = url.contains(IETT_HOST, ignoreCase = true)
+        if (isIett && isIettOpen()) throw Status(503, iettOpenReason.ifBlank { "IETT circuit open" })
         val body = buildString {
             append("""<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>""")
             append("<$method xmlns=\"$NS\">")
@@ -142,7 +226,14 @@ object Http {
             c.setRequestProperty("User-Agent", UA)
             c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            if (code != 200) throw Status(code)
+            if (code != 200) {
+                val detail = readErrorSnippet(c)
+                val st = Status(code, detail)
+                if (isIett && st.isPolicyFault) tripIett(5 * 60_000L, "Policy Falsified")
+                android.util.Log.w("VardiHttp", "SOAP $method failed: ${st.message}")
+                throw st
+            }
+            if (isIett) resetIett()
             val txt = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             return runCatching { Native.extractSoapResult(txt, method) }.getOrElse {
                 val s = txt.indexOf("Result>")
@@ -153,6 +244,12 @@ object Http {
                 val inner = txt.substring(start, end)
                 if (inner.startsWith("<")) inner else unesc(inner)
             }
+        } catch (e: java.net.SocketTimeoutException) {
+            if (isIett) {
+                iettTimeouts++
+                if (iettTimeouts >= 2) tripIett(2 * 60_000L, "Timeout")
+            }
+            throw e
         } finally { c.disconnect() }
     }
 }

@@ -414,9 +414,63 @@ object Repo {
         runCatching { parsePlan(json) }.getOrElse { disk.delete(name); emptyList() }
     }
 
-    private fun fetchPlan(hat: String): String? = runCatching {
-        Http.soap(PLAN, "GetPlanlananSeferSaati_json", mapOf("HatKodu" to hat), 12_000, retries = 1).takeIf { Http.looksJson(it) }?.also { disk.write("plan_" + fname(hat), it) }
+    private fun fetchPlan(hat: String): String? {
+        // Primary: iett.istanbul scheduled departure table (0.12s, fresher than static GTFS, independent of Layer7 SOAP).
+        fetchPlanWeb(hat)?.let { json ->
+            disk.write("plan_" + fname(hat), json)
+            return json
+        }
+        // Fallback: official SOAP service (skipped instantly when circuit breaker is open).
+        return runCatching {
+            Http.soap(PLAN, "GetPlanlananSeferSaati_json", mapOf("HatKodu" to hat), 12_000, retries = 1)
+                .takeIf { Http.looksJson(it) }?.also { disk.write("plan_" + fname(hat), it) }
+        }.getOrNull()
+    }
+
+    private fun fetchPlanWeb(hat: String): String? = runCatching {
+        val code = hat.trim().uppercase(java.util.Locale.ROOT)
+        val html = Http.postForm(
+            "https://iett.istanbul/tr/RouteStation/GetScheduledDepartureTimes",
+            mapOf("rstart" to "", "rend" to "", "timeschule" to "", "freq" to "", "lngid" to "1", "hCode" to code),
+            timeoutMs = 10_000,
+            headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+        )
+        parsePlanWebHtml(code, html).takeIf { Http.looksJson(it) }
     }.getOrNull()
+
+    private fun parsePlanWebHtml(hat: String, html: String): String {
+        val tableRe = Regex("""<table[^>]*class="[^"]*line-table[^"]*"[^>]*>(.*?)</table>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val trRe = Regex("""<tr[^>]*>(.*?)</tr>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val tdRe = Regex("""<td[^>]*>(.*?)</td>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val tagRe = Regex("""<[^>]+>""")
+        val timeRe = Regex("""\b(\d{1,2})[:.](\d{2})\b""")
+        val dayTypes = arrayOf("I", "C", "P")
+        val out = org.json.JSONArray()
+        tableRe.findAll(html).take(2).forEachIndexed { tableIdx, tableMatch ->
+            val yon = if (tableIdx == 0) "G" else "D"
+            val guz = "${hat}_${yon}_D0"
+            trRe.findAll(tableMatch.groupValues[1]).forEach { trMatch ->
+                val tds = tdRe.findAll(trMatch.groupValues[1]).toList()
+                if (tds.size < 3) return@forEach
+                for (i in 0 until 3) {
+                    val cell = Http.unesc(tagRe.replace(tds[i].groupValues[1], "")).trim()
+                    val tm = timeRe.find(cell) ?: continue
+                    val hh = tm.groupValues[1].padStart(2, '0')
+                    val mm = tm.groupValues[2]
+                    val extra = cell.replace(tm.value, "").trim()
+                    out.put(org.json.JSONObject().apply {
+                        put("SGUZERAH", guz)
+                        put("SYON", yon)
+                        put("SGUNTIPI", dayTypes[i])
+                        put("DT", "$hh:$mm")
+                        put("GUZERGAH_ISARETI", extra)
+                        put("SSERVISTIPI", "")
+                    })
+                }
+            }
+        }
+        return if (out.length() > 0) out.toString() else ""
+    }
 
     private fun bundledPlan(hat: String): String? = runCatching {
         val want = hat.replace('/', '_') + ".json"
@@ -474,12 +528,47 @@ object Repo {
     suspend fun announcements(force: Boolean = false): List<Announcement> = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - annAt < Net.ttl(300_000)) return@withContext annCache
         fun parse(json: String) = JSONArray(json).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim()) } } }
+        // Primary: iett.istanbul homepage announcements (0.15s HTML fragment).
+        val web = runCatching { fetchAnnouncementsWeb() }.getOrDefault(emptyList())
+        if (web.isNotEmpty()) {
+            annCache = web
+            annAt = System.currentTimeMillis()
+            return@withContext annCache
+        }
+        // Fallback: official SOAP announcements (skipped automatically when circuit breaker is open).
         runCatching {
             val json = Http.soap(DUY, "GetDuyurular_json")
             annCache = parse(json); disk.write("duyuru.json", json)
             annAt = System.currentTimeMillis()
         }.onFailure { if (annCache.isEmpty()) runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } } }
         annCache
+    }
+
+    private fun fetchAnnouncementsWeb(): List<Announcement> {
+        val html = Http.getText(
+            "https://iett.istanbul/tr/Announcement/GetAnnouncementForHomepage?langid=1",
+            timeoutMs = 8_000,
+            headers = mapOf("Accept" to "text/html, */*; q=0.8", "X-Requested-With" to "XMLHttpRequest")
+        )
+        val itemRe = Regex("""<a[^>]*class="[^"]*announcementitem[^"]*"[^>]*>(.*?)</a>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val spanRe = Regex("""<span[^>]*>(.*?)</span>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val smallRe = Regex("""<small[^>]*>(.*?)</small>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val tagRe = Regex("""<[^>]+>""")
+        val lineCodeRe = Regex("""\b([0-9]{1,3}[A-Z]{0,3}|[A-Z]{1,3}[0-9]{1,3}[A-Z]?)\b""")
+        val out = ArrayList<Announcement>()
+        itemRe.findAll(html).forEach { m ->
+            val inner = m.groupValues[1]
+            val title = spanRe.find(inner)?.groupValues?.get(1)?.let { Http.unesc(tagRe.replace(it, "")).trim() }.orEmpty()
+            if (title.isBlank()) return@forEach
+            val relTime = smallRe.find(inner)?.groupValues?.get(1)?.let { Http.unesc(tagRe.replace(it, "")).trim() }.orEmpty()
+            val codes = lineCodeRe.findAll(title.take(40)).map { it.value }.distinct().toList()
+            if (codes.isEmpty()) {
+                out += Announcement("", "İETT", relTime, title)
+            } else {
+                for (c in codes) out += Announcement(c, c, relTime, title)
+            }
+        }
+        return out
     }
 
     // ---------- live positions (quota-limited: 100 / hour) ----------
@@ -502,7 +591,7 @@ object Repo {
         try {
             val v = try { call() } catch (e: Http.Status) {
                 // a short server error: one more try, counted against the quota like any other call
-                if (e.code < 500 || !limiter.tryAcquire()) throw e
+                if (e.code < 500 || e.isPolicyFault || !limiter.tryAcquire()) throw e
                 delay(900); quota.value = limiter.used(); call()
             }
             lineCache[hat] = System.currentTimeMillis() to v
@@ -524,10 +613,31 @@ object Repo {
 
     /** Short cause of a failed call, shown after "live data unavailable". */
     private fun reason(e: Exception): String = when (e) {
-        is Http.Status -> "HTTP ${e.code}"
+        is Http.Status -> if (e.isPolicyFault) "İBB geçidi hatası (Policy Falsified)"
+            else if (e.code == 503 && e.detail.isNotBlank()) "İBB servisi geçici kapalı"
+            else "HTTP ${e.code}"
         is java.net.SocketTimeoutException -> S(com.mmetem55.vardimi.R.string.err_timeout)
         is org.json.JSONException -> S(com.mmetem55.vardimi.R.string.err_bad_reply)
         else -> S(com.mmetem55.vardimi.R.string.err_offline)
+    }
+
+    // ---------- iett.istanbul real-time line status fallback (0.13s JSON) ----------
+    private val lineStatusCache = ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    /** Real-time delay/status messages from iett.istanbul (independent of the Layer7 SOAP gateway). */
+    suspend fun lineStatus(hat: String, maxAgeMs: Long = 120_000L): List<String> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        lineStatusCache[hat]?.let { (at, list) -> if (now - at < maxAgeMs) return@withContext list }
+        runCatching {
+            val enc = java.net.URLEncoder.encode(hat.trim().uppercase(java.util.Locale.ROOT), "UTF-8")
+            val raw = Http.getText(
+                "https://iett.istanbul/tr/RouteStation/GetLineStatus?rcode=$enc",
+                timeoutMs = 8_000,
+                headers = mapOf("X-Requested-With" to "XMLHttpRequest")
+            )
+            val arr = JSONArray(raw)
+            List(arr.length()) { arr.optString(it).trim() }.filter { it.isNotEmpty() }
+                .also { lineStatusCache[hat] = now to it }
+        }.getOrElse { lineStatusCache[hat]?.second ?: emptyList() }
     }
 
     fun quotaRefresh() { quota.value = limiter.used() }
