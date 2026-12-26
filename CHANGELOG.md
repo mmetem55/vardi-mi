@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Düzeltme: Hat çizelge renkleri haritayla eşitlendi ve durak harita odak simgesi eklendi**
 - **Arayüz: Deniz/minibüs hat renkleri, durak ve bozuk satıh simgeleri ile İSPARK metinleri yenilendi**
 - **Arayüz: Rota çizgisinden ayrışan mavi/zeytin yuvarlak otobüs simgesi ve bütünleşik yön oku**
 - **Düzeltme: Harita simge adları OpenFreeMap çakışmasına karşı vm- önekiyle ayrıldı**
