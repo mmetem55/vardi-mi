@@ -134,6 +134,44 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
                 Hint(stringResource(R.string.about_contact))
                 SmallButton(stringResource(R.string.about_more), onAbout, Icons.Filled.Info)
             }
+            SpecialDaysPreviewCard() // TEMPORARY: remove after testing
+        }
+    }
+}
+
+// TEMPORARY: preview special-day hero themes on HomeScreen without sending notifications.
+@Composable
+private fun SpecialDaysPreviewCard() {
+    val previewId by com.mmetem55.vardimi.data.SpecialDays.previewId.collectAsState()
+    val days = remember { com.mmetem55.vardimi.data.SpecialDays.allDays() }
+    val active = previewId != null
+    val cs = MaterialTheme.colorScheme
+    SectionCard("Özel gün önizleme (geçici)") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text("Seçili özel gün temasını uygula", style = MaterialTheme.typography.titleSmall)
+                Hint("Yalnızca ana ekranı değiştirir, bildirim göndermez.")
+            }
+            Switch(active, { on ->
+                com.mmetem55.vardimi.data.SpecialDays.previewId.value = if (on) days.firstOrNull()?.id else null
+            })
+        }
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            days.forEach { d ->
+                val sel = previewId == d.id
+                FilterChip(
+                    selected = sel,
+                    onClick = {
+                        com.mmetem55.vardimi.data.SpecialDays.previewId.value = if (sel) null else d.id
+                    },
+                    label = { Text(d.title, maxLines = 1) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(d.bgColor),
+                        selectedLabelColor = Color(d.onBgColor),
+                    ),
+                )
+            }
         }
     }
 }

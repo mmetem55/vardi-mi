@@ -186,11 +186,21 @@ object SpecialDays {
             cal.get(Calendar.DAY_OF_MONTH),
         )
 
-    fun today(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
+    // TEMPORARY PREVIEW OVERRIDE (remove after testing)
+    val previewId = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    fun allDays(): List<SpecialDay> = (FIXED.values + RELIGIOUS.values).distinctBy { it.id }
+
+    private fun todayReal(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
         val m = cal.get(Calendar.MONTH) + 1
         val d = cal.get(Calendar.DAY_OF_MONTH)
         FIXED[m to d]?.let { return it }
         return RELIGIOUS[dateKey(cal)]
+    }
+
+    fun today(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
+        previewId.value?.let { id -> allDays().firstOrNull { it.id == id }?.let { return it } }
+        return todayReal(cal)
     }
 
     /**
@@ -236,7 +246,7 @@ object SpecialDays {
     /** Sends at most one themed notification per special day if enabled & permitted. */
     suspend fun checkAndNotify(ctx: Context) {
         if (!Repo.notifyOn.value || !Notifier.allowed(ctx)) return
-        val day = today() ?: return
+        val day = todayReal() ?: return
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
         val key = dateKey()
         if (prefs.getString(PREF_KEY_LAST, null) == key) return

@@ -52,7 +52,6 @@ import com.mmetem55.vardimi.ui.map.MapState
 import com.mmetem55.vardimi.ui.map.lastLocation
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class StopHit(val idx: Int, val meters: Int)
@@ -185,29 +184,16 @@ fun HomeScreen(
         }
     }
 
-    val homeScope = rememberCoroutineScope()
-    var me by remember { mutableStateOf(ms.user ?: lastLocation(ctx)) }
-    val homeLocPerm = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        if (com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
-            homeScope.launch {
-                val fresh = ms.user ?: lastLocation(ctx) ?: com.mmetem55.vardimi.ui.map.Locator.fresh(ctx)
-                if (fresh != null) { ms.user = fresh; me = fresh }
-            }
-        }
-        onStops()
-    }
-    LaunchedEffect(ms.user) { if (ms.user != null) me = ms.user }
+    val me = remember { ms.user ?: lastLocation(ctx) }
     // lines and bus stops have their own sections above; this one is everything else in the city
-    val placeHits by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), key, me) {
+    val placeHits by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), key) {
         value = if (key.length < 3) emptyList() else {
             kotlinx.coroutines.delay(150)
             com.mmetem55.vardimi.data.Places.localAll(ctx, q, me?.let { it.latitude to it.longitude }).filter { it.kind != "stop" }.take(12)
         }
     }
     var nearby by remember { mutableStateOf<List<StopHit>>(emptyList()) }
-    LaunchedEffect(db, me) {
+    LaunchedEffect(db) {
         val d = db ?: return@LaunchedEffect; val p = me ?: return@LaunchedEffect
         nearby = withContext(Dispatchers.Default) {
             Native.nearest(p.latitude, p.longitude, 3).map { i ->
@@ -219,7 +205,8 @@ fun HomeScreen(
     val news by produceState<List<com.mmetem55.vardimi.data.Announcement>?>(null) { value = runCatching { Repo.announcements() }.getOrNull() }
 
     val ust by com.mmetem55.vardimi.system.AppUpdate.state.collectAsState()
-    val specialDay = remember { com.mmetem55.vardimi.data.SpecialDays.today() }
+    val previewDayId by com.mmetem55.vardimi.data.SpecialDays.previewId.collectAsState()
+    val specialDay = remember(previewDayId) { com.mmetem55.vardimi.data.SpecialDays.today() }
     val railNewsForDay by produceState<List<com.mmetem55.vardimi.data.Extra.RailNews>>(emptyList(), specialDay?.id) {
         if (specialDay != null) value = runCatching { com.mmetem55.vardimi.data.Extra.railAnnouncements() }.getOrDefault(emptyList())
     }
@@ -482,15 +469,7 @@ fun HomeScreen(
         item(key = "tiles") {
             // one swipeable strip: the everyday actions first, then every transport mode and city service
             androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item {
-                    Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), {
-                        if (!com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
-                            homeLocPerm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
-                        } else {
-                            onStops()
-                        }
-                    }, Modifier.width(78.dp))
-                }
+                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(78.dp)) }
                 item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(78.dp), accent = true) }
                 item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(78.dp)) }
                 item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(78.dp)) }
