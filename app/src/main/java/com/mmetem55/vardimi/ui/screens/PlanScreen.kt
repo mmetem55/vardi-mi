@@ -266,7 +266,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
         when {
             busy && list == null -> Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Hint(stringResource(R.string.plan_building)) }
             list == null && history.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_empty)) }
-            list == null -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            list == null -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item(key = "h") { SectionTitle(stringResource(R.string.recent_journeys)) { TextButton({ TripHistory.clearJourneys(ctx); history = emptyList() }) { Text(stringResource(R.string.clear)) } } }
                 items(history.size, key = { "j$it" }) { i ->
                     val j = history[i]
@@ -346,7 +346,7 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                         Hint(stringResource(R.string.pf_empty))
                         TextButton({ filter = PlanFilter.ALL }) { Text(stringResource(R.string.pf_show_all)) }
                     }
-                } else LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                } else LazyColumn(state = state.scroll, contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 itemsIndexed(filtered, key = { i, it -> filter.name + i + it.minutes + it.legs.size }) { i, it ->
                     ItineraryCard(it, i == 0, open == i, { open = if (open == i) -1 else i }, onOpenLine, onOpenTransit, onOpenRail) {
                         val start = from!!; val end = to!!; val legs = it.legs

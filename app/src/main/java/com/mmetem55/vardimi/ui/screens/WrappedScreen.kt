@@ -130,7 +130,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
+                .padding(bottom = 24.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (!enabled) {

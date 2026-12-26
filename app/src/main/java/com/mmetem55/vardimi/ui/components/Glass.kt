@@ -44,8 +44,8 @@ fun Modifier.glassSurface(
         val style = remember(thin, blurDp, containerColor) {
             thin.then {
                 blurRadius(blurDp)
-                noiseFactor(0.03f)
-                backgroundColor(containerColor)
+                noiseFactor(0.025f)
+                backgroundColor(Color.Transparent)
             }
         }
         this
@@ -57,7 +57,7 @@ fun Modifier.glassSurface(
             .background(
                 Brush.verticalGradient(
                     listOf(
-                        containerColor.copy(alpha = (tintAlpha + 0.08f).coerceAtMost(0.95f)),
+                        cs.onSurface.copy(alpha = 0.09f),
                         containerColor.copy(alpha = tintAlpha),
                     )
                 )

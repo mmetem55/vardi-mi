@@ -165,7 +165,7 @@ fun CityLayersScreen(
             else -> {
                 LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     item(key = "meta") {

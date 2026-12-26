@@ -338,7 +338,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
                 IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { scope.launch { load(true) } }, busy = busy)
             }
         })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (st != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 line?.let { RailBadge(it.name, it.rgb) }
                 if (st.lift > 0) Facility(Icons.Filled.Elevator, "${st.lift}")

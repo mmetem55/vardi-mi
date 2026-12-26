@@ -60,7 +60,7 @@ fun LogsScreen(onBack: () -> Unit) {
             }
         })
         if (list.isEmpty()) Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { Hint(stringResource(R.string.logs_empty)) }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(list, key = { i, e -> "${e.time}#$i" }) { _, e -> LogCard(e, onShare = { preview = CrashLog.report(ctx, listOf(e)) }) }
         }
     }

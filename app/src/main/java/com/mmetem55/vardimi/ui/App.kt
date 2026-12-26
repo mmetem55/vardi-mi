@@ -213,8 +213,7 @@ fun App() {
                     .navigationBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 10.dp)
                     .fillMaxWidth()
-                    .shadow(14.dp, navShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                    .glassSurface(navShape, containerColor = MaterialTheme.colorScheme.surfaceContainer, blurDp = 32.dp, tintAlpha = 0.34f)
+                    .glassSurface(navShape, containerColor = MaterialTheme.colorScheme.surfaceContainerHighest, blurDp = 28.dp, tintAlpha = 0.44f)
             } else {
                 Modifier
                     .align(Alignment.BottomCenter)

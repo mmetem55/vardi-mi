@@ -147,7 +147,7 @@ fun PerfScreen(onBack: () -> Unit) {
                 IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { mem = readMem() })
             },
         )
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
                 SectionCard(stringResource(R.string.perf_core_title)) {
                     PerfRow(stringResource(R.string.perf_engine), "Rust (libvardi.so)")
