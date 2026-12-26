@@ -66,7 +66,7 @@ fun StopsScreen(ms: MapState, onOpen: (Int) -> Unit, onBack: (() -> Unit)? = nul
             item { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text(stringResource(R.string.favorites)) }, leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(18.dp)) }) }
         }
         if (db == null) Text(stringResource(R.string.loading_db), Modifier.padding(24.dp))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(rows, key = { it.idx }) { r ->
                 val d = db!!
                 CompactRow(null, d.names[r.idx], r.sub, { onOpen(d.codes[r.idx]) }, stop = true,

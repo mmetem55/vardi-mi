@@ -49,7 +49,8 @@ fun FavoritesScreen(onLine: (String) -> Unit, onStop: (Int) -> Unit, onRailLine:
         val perm = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
             allowed = com.mmetem55.vardimi.system.Notifier.allowed(ctx); Repo.setNotify(ok && allowed); com.mmetem55.vardimi.system.Notifier.schedule(ctx)
         }
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + navPad), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (favL.isNotEmpty() && !(notify && allowed)) item(key = "notify") {
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(start = 14.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

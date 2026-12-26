@@ -21,6 +21,9 @@ import dev.chrisbanes.haze.blur.materials.HazeMaterials
 /** Shared HazeState provided by App.kt so floating bars/overlays can blur scrolling content behind them. */
 val LocalHazeState = compositionLocalOf<HazeState?> { null }
 
+/** Height reserved by the floating/bottom navigation bar so scrollable content & map overlays never get trapped behind it. */
+val LocalNavBarHeight = compositionLocalOf { 0.dp }
+
 /**
  * Applies a crisp M3-tinted frosted glass surface using Haze 2.2.0 when [LocalHazeState] is active,
  * falling back to a clean opaque surface with a subtle hairline border when glass is disabled.

@@ -35,7 +35,7 @@ internal fun <T> ListPage(
         if (searchHint != null) SearchField(query, onQuery, searchHint, Modifier.padding(16.dp, 6.dp, 16.dp, 4.dp))
         when {
             items == null -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }
-            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (header != null) item(key = "hdr") { header() }
                 if (items.isEmpty()) item(key = "empty") { Hint(stringResource(R.string.no_result)) }
                 items(items, key = key) { row(it) }

@@ -118,7 +118,7 @@ private fun TransitPlanner(ms: MapState, mode: String, onBack: () -> Unit, switc
         when {
             plans == null -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_empty)) }
             plans.isEmpty() -> Box(Modifier.padding(24.dp)) { Hint(stringResource(R.string.plan_none)) }
-            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            else -> LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 20.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(plans.size, key = { "p$it" }) { i ->
                     val p = plans[i]; val d = p.route.dirs[p.dirIdx]
                     val walkMin = (p.walk / 80)
@@ -175,7 +175,7 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
             }
         })
         if (route == null || dir == null) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }; return@Column }
-        LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (route.dirs.size > 1) item(key = "dirs") {
                 DirectionSwitch(route.dirs.mapIndexed { i, d ->
                     val same = route.dirs.map { it.head }.distinct().size < route.dirs.size
@@ -350,7 +350,7 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
             }
         })
         if (stop == null) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }; return@Column }
-        LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rows.size, key = { "r$it" }) { i ->
                 val (rd, up, firstAny) = rows[i]; val (r, d) = rd
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(r.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

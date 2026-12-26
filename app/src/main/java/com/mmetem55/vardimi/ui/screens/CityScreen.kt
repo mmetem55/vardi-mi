@@ -94,7 +94,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
     LaunchedEffect(lat.toFloat(), lon.toFloat()) { load(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(stringResource(R.string.menu_city), stringResource(R.string.menu_city_sub), Modifier.padding(top = 8.dp), onBack, trailing = { IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { scope.launch { load(true) } }, busy = busy) })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (failed) Hint(stringResource(R.string.offline_hint))
             // ---- weather
             SectionCard(stringResource(R.string.city_weather)) {

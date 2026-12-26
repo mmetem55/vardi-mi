@@ -589,7 +589,8 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                 }
             }
         }
-        Text("© OpenStreetMap · OpenFreeMap · İBB", Modifier.align(Alignment.BottomStart).padding(8.dp), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+        val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+        Text("© OpenStreetMap · OpenFreeMap · İBB", Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp + navPad), style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
 
         Column(Modifier.statusBarsPadding().padding(12.dp).widthIn(max = 520.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ms.poi != null) MapChip(ms.poi!!.title, {}, Icons.Filled.Place, selected = true, onClose = { ms.poi = null; ms.poiSelected = null }) else {
@@ -644,7 +645,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         androidx.compose.animation.AnimatedVisibility(ms.searching, Modifier.zIndex(1f), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it / 8 }, exit = androidx.compose.animation.fadeOut()) { PlaceSearch(ms, onClose = { ms.searching = false }) }
         if (showLayers) LayerSheet(ms) { showLayers = false }
         ms.place?.let { pl ->
-            SectionCard(extraLarge = true, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp, 12.dp, 96.dp, 28.dp).widthIn(max = 420.dp)) {
+            SectionCard(extraLarge = true, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, top = 12.dp, end = 96.dp, bottom = 14.dp + navPad).widthIn(max = 420.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(pl.name, style = MaterialTheme.typography.titleMedium)
@@ -656,7 +657,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             }
         }
         val spd = ms.fix?.takeIf { ms.track > 0 && it.speed >= 0f }?.let { (it.speed * 3.6f).let { v -> if (v < 2f) 0 else Math.round(v) } }
-        androidx.compose.animation.AnimatedVisibility(spd != null, Modifier.align(Alignment.BottomEnd).padding(end = 76.dp, bottom = 28.dp), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f), exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.8f)) {
+        androidx.compose.animation.AnimatedVisibility(spd != null, Modifier.align(Alignment.BottomEnd).padding(end = 76.dp, bottom = 14.dp + navPad), enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.8f), exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = 0.8f)) {
             Surface(shape = androidx.compose.foundation.shape.CircleShape, color = cs.surface, tonalElevation = 3.dp, shadowElevation = 4.dp, modifier = Modifier.size(58.dp)) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     Text("${spd ?: 0}", style = MaterialTheme.typography.titleLarge, color = cs.onSurface)
@@ -664,7 +665,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomEnd).padding(12.dp, 12.dp, 12.dp, 28.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.align(Alignment.BottomEnd).padding(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 14.dp + navPad), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (ms.focusLine != null || ms.fleet) MapButton(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!ms.loading) ms.forceTick++ }, accent = true, busy = ms.loading)
             if (Math.abs(bearingNow) > 1f && ms.track != 2) MapButton(Icons.Filled.Explore, stringResource(R.string.north_up), { map?.animateCamera(CameraUpdateFactory.bearingTo(0.0), 400) })
             MapButton(Icons.Filled.Layers, stringResource(R.string.map_layers), { showLayers = true })

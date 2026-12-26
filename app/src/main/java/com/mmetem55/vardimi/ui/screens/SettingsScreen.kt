@@ -59,7 +59,8 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         if (onBack != null) ScreenHeader(stringResource(R.string.tab_settings), null, Modifier.padding(top = 8.dp), onBack)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + navPad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)

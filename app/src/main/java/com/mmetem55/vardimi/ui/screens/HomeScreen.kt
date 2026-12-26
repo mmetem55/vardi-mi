@@ -218,7 +218,8 @@ fun HomeScreen(
     val heroOn = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.onPrimaryContainer
     val heroTint = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.primary
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp + navPad), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item(key = "hero") {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))

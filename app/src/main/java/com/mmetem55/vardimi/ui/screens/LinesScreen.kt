@@ -49,7 +49,7 @@ fun LinesScreen(onOpen: (String) -> Unit, onBack: (() -> Unit)? = null) {
         if (hats.isEmpty()) Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             if (status.isBlank() || status.endsWith("…")) CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text(status.ifBlank { stringResource(R.string.loading_db) })
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 12.dp, 16.dp, 16.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(list, key = { it.code }) { h ->
                 CompactRow(h.code, h.name, "%.1f km · ${h.minutes.toInt()} ${stringResource(R.string.min_short)} · ${h.tarife}".format(h.km), { onOpen(h.code) },
                     trailing = { StarButton(h.code in favs) { Repo.toggleFavLine(h.code) } })

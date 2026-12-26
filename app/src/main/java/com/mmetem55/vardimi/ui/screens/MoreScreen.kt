@@ -24,7 +24,8 @@ import com.mmetem55.vardimi.ui.components.ScreenHeader
 
 @Composable
 fun MoreScreen(onFleet: () -> Unit, onMinibus: () -> Unit, onFerry: () -> Unit, onCity: () -> Unit, onLayers: () -> Unit, onRail: () -> Unit, onPark: () -> Unit, onMetrobus: () -> Unit, onGarage: () -> Unit, onWrapped: () -> Unit, onSettings: () -> Unit) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 20.dp + navPad), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ScreenHeader(stringResource(R.string.tab_more), null, Modifier.padding(top = 12.dp, bottom = 4.dp))
         Group(R.string.section_live) { MenuRow(Icons.Filled.DirectionsBus, R.string.menu_fleet, R.string.menu_fleet_sub, onFleet) }
         Group(R.string.section_city) {

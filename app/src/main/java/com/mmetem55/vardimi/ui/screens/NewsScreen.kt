@@ -103,7 +103,8 @@ fun NewsScreen(onOpen: (String) -> Unit) {
                 }
             )
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 16.dp + navPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(list, key = { i, a -> "$i-${a.hat}-${a.time}" }) { _, a ->
                 SectionCard(modifier = Modifier.clickable { selected = a }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -127,7 +128,8 @@ private fun MetroNews(q: String, refresh: Int, modifier: Modifier) {
     val shown = remember(list, q) { val k = trLower(q.trim()); list?.filter { k.isEmpty() || trLower(it.title).contains(k) || trLower(it.text).contains(k) } }
     if (shown == null) { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }; return }
     if (shown.isEmpty()) Text(stringResource(R.string.news_empty), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    LazyColumn(modifier, contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+    LazyColumn(modifier, contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 16.dp + navPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         itemsIndexed(shown, key = { i, n -> "$i-${n.date}" }) { _, n ->
             SectionCard {
                 NewsHead(n, lines)

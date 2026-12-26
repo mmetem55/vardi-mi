@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
 import com.mmetem55.vardimi.ui.components.LocalHazeState
+import com.mmetem55.vardimi.ui.components.LocalNavBarHeight
 import com.mmetem55.vardimi.ui.components.glassSurface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -126,7 +127,12 @@ fun App() {
     val pendingWrapped by com.mmetem55.vardimi.system.Nav.openWrapped.collectAsState()
     LaunchedEffect(pendingWrapped) { if (pendingWrapped) { stack.add(Page.Wrapped); com.mmetem55.vardimi.system.Nav.openWrapped.value = false } }
     val navShape = RoundedCornerShape(28.dp)
-    CompositionLocalProvider(LocalHazeState provides if (glass) hazeState else null) {
+    val sysNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navBarReserve = (if (glass) 96.dp else 80.dp) + sysNavBottom
+    CompositionLocalProvider(
+        LocalHazeState provides if (glass) hazeState else null,
+        LocalNavBarHeight provides navBarReserve,
+    ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             Box(
                 Modifier
