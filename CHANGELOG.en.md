@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Arayüz: Rota çizgisinden ayrışan mavi/zeytin yuvarlak otobüs simgesi ve bütünleşik yön oku**
 - **Düzeltme: Harita simge adları OpenFreeMap çakışmasına karşı vm- önekiyle ayrıldı**
 - **Harita simgelerini ve araç yön işaretçilerini Material vektör ikonlarla yenile**
 - **Arayüz: Hat duyurularına ayırıcı/rozet ve durak varışlarına animasyon/shimmer eklendi**
