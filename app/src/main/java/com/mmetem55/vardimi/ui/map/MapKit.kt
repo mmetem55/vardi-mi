@@ -3,6 +3,8 @@ package com.mmetem55.vardimi.ui.map
 import androidx.compose.ui.graphics.asAndroidPath
 import android.content.Context
 import android.graphics.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.Icons
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
@@ -146,10 +148,38 @@ object MapKit {
             "minibus", "ferry" -> ContextCompat.getDrawable(ctx, if (kind == "ferry") R.drawable.ic_ferry_mono else R.drawable.ic_minibus_mono)?.mutate()?.let { d ->
                 d.setTint(g); val gg = (s * 0.52f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
             "stop" -> ContextCompat.getDrawable(ctx, R.drawable.ic_bus_mono)?.mutate()?.let { d -> d.setTint(g); val gg = (s * 1.1f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
-            "accident", "breakdown", "work", "notice" -> eventGlyph(cv, p, kind, fill, s)
+            "istanbulkart" -> drawIconVec(cv, Icons.Filled.CreditCard, g, s)
+            "wifi" -> drawIconVec(cv, Icons.Filled.Wifi, g, s)
+            "ev" -> drawIconVec(cv, Icons.Filled.EvStation, g, s)
+            "taxi" -> drawIconVec(cv, Icons.Filled.LocalTaxi, g, s)
+            "pharmacy" -> drawIconVec(cv, Icons.Filled.LocalPharmacy, g, s)
+            "air" -> drawIconVec(cv, Icons.Filled.Air, g, s)
+            "quake" -> drawIconVec(cv, Icons.Filled.Sensors, g, s)
+            "accident" -> drawIconVec(cv, Icons.Filled.CarCrash, g, s)
+            "breakdown" -> drawIconVec(cv, Icons.Filled.CarRepair, g, s)
+            "work", "rough_road" -> drawIconVec(cv, Icons.Filled.Construction, g, s)
+            "notice" -> drawIconVec(cv, Icons.Filled.Warning, g, s)
             else -> cv.drawCircle(c, c, s * 0.12f, p)
         }
         return bmp
+    }
+
+
+    private fun drawIconVec(cv: Canvas, glyph: androidx.compose.ui.graphics.vector.ImageVector, color: Int, size: Int) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
+        val side = size * 0.52f
+        cv.save()
+        cv.translate((size - side) / 2f, (size - side) / 2f)
+        cv.scale(side / glyph.viewportWidth, side / glyph.viewportHeight)
+        fun draw(node: androidx.compose.ui.graphics.vector.VectorNode) {
+            when (node) {
+                is androidx.compose.ui.graphics.vector.VectorGroup -> node.forEach { draw(it) }
+                is androidx.compose.ui.graphics.vector.VectorPath ->
+                    cv.drawPath(androidx.compose.ui.graphics.vector.PathParser().addPathNodes(node.pathData).toPath().asAndroidPath(), paint)
+            }
+        }
+        draw(glyph.root)
+        cv.restore()
     }
 
     /** Traffic event glyphs, drawn on a 24 x 24 grid in the middle of the marker. [p] holds the glyph colour. */

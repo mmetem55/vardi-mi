@@ -908,17 +908,24 @@ object Repo {
         val now = System.currentTimeMillis()
         if (!force) accCache?.let { (at, list) -> if (now - at < 15 * 60_000L) return@withContext list }
         runCatching {
-            val raw = Http.soap(FILO, "GetKazaLokasyon_json", mapOf("Tarih" to dateYmd), timeoutMs = 15_000, retries = 0)
+            val raw = (if (!force) disk.get("iett_acc_$dateYmd", 15 * 60_000L) else null) ?: Http.soap(FILO, "GetKazaLokasyon_json", mapOf("Tarih" to dateYmd), timeoutMs = 15_000, retries = 0).also { if (it.isNotBlank()) disk.put("iett_acc_$dateYmd", it) }
             val arr = JSONArray(raw)
-            List(arr.length()) { i ->
+            List<BusAccident?>(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
+                val rawTime = if (o.isNull("DTOLAYBASLANGICZAMANI")) "" else o.optString("DTOLAYBASLANGICZAMANI")
+                val la = if (o.isNull("NENLEM")) 0.0 else (o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0))
+                val lo = if (o.isNull("NBOYLAM")) 0.0 else (o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0))
+                val tur = if (o.isNull("Tur")) "" else o.optString("Tur").trim().takeUnless { it.equals("null", true) }.orEmpty()
+                if (rawTime.isBlank() && tur.isBlank() && !(la in 40.75..41.65 && lo in 27.95..29.95)) return@List null
+                val fmtTime = if (isRecentEnough(rawTime)) formatIettDate(rawTime, withTime = true) else ""
+                if (rawTime.isNotBlank() && fmtTime.isBlank()) return@List null
                 BusAccident(
-                    time = formatIettDate(o.optString("DTOLAYBASLANGICZAMANI"), withTime = true),
-                    lat = o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0),
-                    lon = o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0),
-                    type = o.optString("Tur").trim().takeUnless { it.equals("null", true) }.orEmpty().ifBlank { "Kaza" }
+                    time = fmtTime,
+                    lat = la,
+                    lon = lo,
+                    type = tur.ifBlank { "Otobüs Kazası" }
                 )
-            }.also { accCache = now to it }
+            }.filterNotNull().also { accCache = now to it }
         }.getOrElse { accCache?.second ?: emptyList() }
     }
 
@@ -927,7 +934,7 @@ object Repo {
         val now = System.currentTimeMillis()
         if (!force) roughCache?.let { (at, list) -> if (now - at < 30 * 60_000L) return@withContext list }
         runCatching {
-            val raw = Http.soap(FILO, "GetBozukSatih_json", emptyMap(), timeoutMs = 15_000, retries = 0)
+            val raw = (if (!force) disk.get("iett_rough", 30 * 60_000L) else null) ?: Http.soap(FILO, "GetBozukSatih_json", emptyMap(), timeoutMs = 15_000, retries = 0).also { if (it.isNotBlank()) disk.put("iett_rough", it) }
             val arr = JSONArray(raw)
             List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
@@ -963,7 +970,7 @@ object Repo {
         val now = System.currentTimeMillis()
         if (!force) topCache?.let { (at, list) -> if (now - at < 6 * 3600_000L) return@withContext list }
         runCatching {
-            val raw = Http.soap(IBB360, "GetIettYolculukHat_json", mapOf("Tarih" to dateYmd), timeoutMs = 20_000, retries = 0)
+            val raw = (if (!force) disk.get("iett_top_$dateYmd", 6 * 3600_000L) else null) ?: Http.soap(IBB360, "GetIettYolculukHat_json", mapOf("Tarih" to dateYmd), timeoutMs = 20_000, retries = 0).also { if (it.isNotBlank()) disk.put("iett_top_$dateYmd", it) }
             val arr = JSONArray(raw)
             List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
@@ -1008,7 +1015,7 @@ object Repo {
         val y = (year ?: cal.get(Calendar.YEAR)).coerceAtLeast(2019)
         val m = (month ?: (cal.get(Calendar.MONTH) + 1)).coerceIn(1, 12)
         runCatching {
-            val raw = Http.soap(ARAC, "GetAkarYakitToplamLitre_json", mapOf("Yil" to y.toString(), "Ay" to m.toString()), timeoutMs = 15_000, retries = 0)
+            val raw = (if (!force) disk.get("iett_fuel_${y}_$m", 24 * 3600_000L) else null) ?: Http.soap(ARAC, "GetAkarYakitToplamLitre_json", mapOf("Yil" to y.toString(), "Ay" to m.toString()), timeoutMs = 15_000, retries = 0).also { if (it.isNotBlank()) disk.put("iett_fuel_${y}_$m", it) }
             val arr = JSONArray(raw)
             if (arr.length() == 0) return@withContext null
             val o = arr.getJSONObject(0)

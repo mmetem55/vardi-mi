@@ -29,13 +29,13 @@ enum class Layer(val title: Int, val icon: ImageVector) {
             Bus -> Repo.stops.value?.takeIf { it.size > 0 }?.let { d -> PoiSet(name, List(d.size) { i ->
                 Poi("s${d.codes[i]}", d.lat[i], d.lon[i], com.mmetem55.vardimi.data.Tr.nice(d.names[i]), listOf(d.ilce[i], d.yon[i]).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }, 0xFF1565C0.toInt(), "stop:${d.codes[i]}", "stop")
             }) }
-            Air -> com.mmetem55.vardimi.data.City.air(41.0136, 28.955)?.filter { it.lat != 0.0 }?.takeIf { it.isNotEmpty() }?.let { l -> PoiSet(name, l.map { a ->
+            Air -> com.mmetem55.vardimi.data.City.allAirStations()?.filter { it.lat != 0.0 }?.takeIf { it.isNotEmpty() }?.let { l -> PoiSet(name, l.map { a ->
                 val v = a.index; val col = when { v == null -> 0xFF757575; v <= 50 -> 0xFF2E7D32; v <= 100 -> 0xFFF9A825; v <= 150 -> 0xFFEF6C00; else -> 0xFFC62828 }
-                Poi("a${a.station}", a.lat, a.lon, a.station, listOfNotNull(v?.let { "AQI $it" }, a.pollutant, a.district.takeIf { it.isNotBlank() }).joinToString(" · "), col.toInt())
+                Poi("a${a.station}", a.lat, a.lon, a.station, listOfNotNull(v?.let { "AQI $it" }, a.pollutant, a.district.takeIf { it.isNotBlank() }).joinToString(" · "), col.toInt(), kind = "air")
             }) }
             Quake -> com.mmetem55.vardimi.data.City.quakes()?.takeIf { it.isNotEmpty() }?.let { l -> PoiSet(name, l.map { q ->
                 val col = if (q.mag >= 5) 0xFFC62828 else if (q.mag >= 4) 0xFFEF6C00 else 0xFFF9A825
-                Poi("q${q.id}", q.lat, q.lon, "M" + "%.1f".format(java.util.Locale.US, q.mag) + " " + q.place, "${q.depth} km", col.toInt())
+                Poi("q${q.id}", q.lat, q.lon, "M" + "%.1f".format(java.util.Locale.US, q.mag) + " " + q.place, "${q.depth} km", col.toInt(), kind = "quake")
             }) }
             Rail -> {
                 if (!Transit.ready.value) Transit.load(ctx)
@@ -50,19 +50,30 @@ enum class Layer(val title: Int, val icon: ImageVector) {
             Garage -> Extra.garages()?.let { l -> PoiSet(name, l.map { Poi("g${it.code}${it.name}", it.lat, it.lon, it.name, it.code, 0xFF3D6FE0.toInt(), kind = "garage") }) }
             Metrobus -> Repo.metrobusByDir().stops.values.flatten().distinctBy { it.code }.takeIf { it.isNotEmpty() }?.let { l ->
                 PoiSet(name, l.map { Poi("m${it.code}", it.lat, it.lon, it.name, it.lines.joinToString(" · "), 0xFFE53935.toInt(), "mstop:${it.code}", "stop") }) }
-            Accident -> Extra.trafficEvents()?.let { l ->
+            Accident -> {
                 val english = ctx.resources.configuration.locales[0].language != "tr"
-                // accidents last, so their markers lie on top
-                PoiSet(name, l.sortedByDescending { it.kind.ordinal }.map { e ->
-                    val (label, color, glyph) = when (e.kind) {
-                        Extra.EventKind.Accident -> Triple(R.string.event_accident, 0xFFC62828, "accident")
-                        Extra.EventKind.Breakdown -> Triple(R.string.event_breakdown, 0xFFF9A825, "breakdown")
-                        Extra.EventKind.Work -> Triple(R.string.event_work, 0xFFEF6C00, "work")
-                        Extra.EventKind.Other -> Triple(R.string.event_other, 0xFF546E7A, "notice")
+                val basePts = Extra.trafficEvents().orEmpty()
+                    .filter { Repo.isRecentEnough(it.time) }
+                    .sortedByDescending { it.kind.ordinal }
+                    .map { e ->
+                        val (label, color, glyph) = when (e.kind) {
+                            Extra.EventKind.Accident -> Triple(R.string.event_accident, 0xFFC62828, "accident")
+                            Extra.EventKind.Breakdown -> Triple(R.string.event_breakdown, 0xFFF9A825, "breakdown")
+                            Extra.EventKind.Work -> Triple(R.string.event_work, 0xFFEF6C00, "work")
+                            Extra.EventKind.Other -> Triple(R.string.event_other, 0xFF546E7A, "notice")
+                        }
+                        val text = if (english && e.textEn.isNotBlank()) e.textEn else e.text
+                        Poi("k${e.id}", e.lat, e.lon, ctx.getString(label), listOf(text, e.time).filter { it.isNotBlank() }.joinToString("\n"), color.toInt(), kind = glyph)
                     }
-                    val text = if (english && e.textEn.isNotBlank()) e.textEn else e.text
-                    Poi("k${e.id}", e.lat, e.lon, ctx.getString(label), listOf(text, e.time).filter { it.isNotBlank() }.joinToString("\n"), color.toInt(), kind = glyph)
-                })
+                val busAccPts = Repo.accidents().mapIndexedNotNull { i, a ->
+                    if (!(a.lat in 40.75..41.65 && a.lon in 27.95..29.95)) null
+                    else Poi("ia$i", a.lat, a.lon, a.type, a.time.ifBlank { null }, 0xFFD32F2F.toInt(), kind = "accident")
+                }
+                val roughPts = Repo.roughRoads().mapNotNull { r ->
+                    if (!(r.lat in 40.75..41.65 && r.lon in 27.95..29.95)) null
+                    else Poi("ir${r.id}", r.lat, r.lon, r.message, listOfNotNull(r.door.takeIf { it.isNotBlank() }, r.time.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null }, 0xFFF08A00.toInt(), kind = "rough_road")
+                }
+                (roughPts + basePts + busAccPts).takeIf { it.isNotEmpty() }?.let { PoiSet(name, it) }
             }
             Ferry -> transit(ctx, "f", name, 0xFF0097A7.toInt())
             Minibus -> transit(ctx, "b", name, 0xFFF9A825.toInt())

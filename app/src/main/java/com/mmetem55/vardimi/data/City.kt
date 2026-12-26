@@ -6,6 +6,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -52,6 +53,48 @@ object City {
             if (rows != null) for (i in rows.length() - 1 downTo 0) { val a = rows.getJSONObject(i).optJSONObject("AQI"); if (a != null && !a.isNull("AQIIndex")) { idx = a.getDouble("AQIIndex").toInt(); pol = a.optString("ContaminantParameter"); time = rows.getJSONObject(i).optString("ReadTime").substring(11, 16); break } }
             Air(o.getString("Name"), o.optString("Adress").substringAfter("/").substringBefore("-").trim(), la, lo, idx, pol, time, dist(lat, lon, la, lo))
         }.sortedWith(compareBy({ it.index == null }, { it.km })).take(3)
+    }
+
+
+    /** All Istanbul air quality stations with their latest available reading (for the map layer). */
+    suspend fun allAirStations(force: Boolean = false): List<Air>? = cached("aq_all", 15 * 60_000L, force) {
+        val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
+        val st = JSONArray(Http.get("$base/GetAQIStations"))
+        val list = (0 until st.length()).mapNotNull { i ->
+            val o = st.getJSONObject(i)
+            POINT_RX.find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }
+        }
+        val f = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = Repo.IST }.format(Date())
+        kotlinx.coroutines.coroutineScope {
+            val sem = kotlinx.coroutines.sync.Semaphore(6)
+            list.map { (o, la, lo) ->
+                kotlinx.coroutines.async {
+                    sem.withPermit {
+                        val rows = runCatching {
+                            JSONArray(Http.get("$base/GetAQIByStationId?StationId=${o.getString("Id")}&StartDate=$f%2000:00:00&EndDate=$f%2023:59:59", 10_000))
+                        }.getOrNull()
+                        var idx: Int? = null; var pol: String? = null; var time: String? = null
+                        if (rows != null) {
+                            for (i in rows.length() - 1 downTo 0) {
+                                val a = rows.getJSONObject(i).optJSONObject("AQI")
+                                if (a != null && !a.isNull("AQIIndex")) {
+                                    idx = a.getDouble("AQIIndex").toInt()
+                                    pol = a.optString("ContaminantParameter")
+                                    time = rows.getJSONObject(i).optString("ReadTime").takeIf { it.length >= 16 }?.substring(11, 16)
+                                    break
+                                }
+                            }
+                        }
+                        Air(
+                            o.getString("Name"),
+                            o.optString("Adress").substringAfter("/").substringBefore("-").trim(),
+                            la, lo, idx, pol, time,
+                            dist(41.0136, 28.955, la, lo)
+                        )
+                    }
+                }
+            }.map { it.await() }
+        }
     }
 
     /** Earthquakes of the last 7 days around Marmara (AFAD). */

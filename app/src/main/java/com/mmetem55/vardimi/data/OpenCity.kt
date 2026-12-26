@@ -49,11 +49,42 @@ object OpenCity {
     )
 
     private val memCache = ConcurrentHashMap<String, Pair<Long, List<LayerPoint>>>()
+    private fun cacheFile(ctx: android.content.Context, kind: LayerKind) =
+        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "${kind.id}.json")
 
-    suspend fun load(kind: LayerKind, force: Boolean = false): List<LayerPoint> = withContext(Dispatchers.IO) {
+    private fun readDisk(ctx: android.content.Context?, kind: LayerKind, maxAgeMs: Long): List<LayerPoint>? {
+        ctx ?: return null
+        return runCatching {
+            val f = cacheFile(ctx, kind)
+            if (!f.isFile || System.currentTimeMillis() - f.lastModified() > maxAgeMs) return@runCatching null
+            val arr = JSONArray(f.readText(Charsets.UTF_8))
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                LayerPoint(o.getString("id"), o.getString("n"), o.optString("s"), o.optString("d"), o.getDouble("la"), o.getDouble("lo"))
+            }.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
+    private fun writeDisk(ctx: android.content.Context?, kind: LayerKind, list: List<LayerPoint>) {
+        ctx ?: return
+        runCatching {
+            val arr = JSONArray()
+            for (p in list) {
+                arr.put(JSONObject().put("id", p.id).put("n", p.name).put("s", p.sub).put("d", p.district).put("la", p.lat).put("lo", p.lon))
+            }
+            cacheFile(ctx, kind).writeText(arr.toString(), Charsets.UTF_8)
+        }
+    }
+
+
+    suspend fun load(kind: LayerKind, force: Boolean = false, ctx: android.content.Context? = null): List<LayerPoint> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!force) {
             memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext it.second }
+            readDisk(ctx, kind, Net.ttl(kind.ttlMs))?.let {
+                memCache[kind.id] = now to it
+                return@withContext it
+            }
         }
         val fetched = runCatching {
             if (kind == LayerKind.PHARMACY) fetchDutyPharmacies() else fetchFromCkan(kind)
@@ -63,9 +94,10 @@ object OpenCity {
 
         if (!fetched.isNullOrEmpty()) {
             memCache[kind.id] = now to fetched
+            writeDisk(ctx, kind, fetched)
             return@withContext fetched
         }
-        memCache[kind.id]?.second ?: emptyList()
+        memCache[kind.id]?.second ?: readDisk(ctx, kind, 30L * 24 * 3600_000L) ?: emptyList()
     }
 
     private fun fetchDutyPharmacies(): List<LayerPoint> {
@@ -158,9 +190,9 @@ object OpenCity {
             val props = f.optJSONObject("properties") ?: JSONObject()
             val rawDate = pickString(props, DATE_KEYS)
             if (rawDate.isNotBlank() && !Repo.isRecentEnough(rawDate)) continue
-            val name = pickString(props, NAME_KEYS).ifBlank { kind.shortTitle }
-            val district = pickString(props, DISTRICT_KEYS)
-            val sub = pickString(props, SUB_KEYS).ifBlank { district }
+            val name = smartName(props, kind)
+            val district = smartDistrict(props)
+            val sub = smartSub(props, name, district)
             out.add(LayerPoint("${kind.id}_$i", name, sub, district, lat, lon))
         }
         return out
@@ -175,9 +207,9 @@ object OpenCity {
             if (!validIstanbul(lat, lon)) continue
             val rawDate = pickString(o, DATE_KEYS)
             if (rawDate.isNotBlank() && !Repo.isRecentEnough(rawDate)) continue
-            val name = pickString(o, NAME_KEYS).ifBlank { kind.shortTitle }
-            val district = pickString(o, DISTRICT_KEYS)
-            val sub = pickString(o, SUB_KEYS).ifBlank { district }
+            val name = smartName(o, kind)
+            val district = smartDistrict(o)
+            val sub = smartSub(o, name, district)
             out.add(LayerPoint("${kind.id}_$i", name, sub, district, lat, lon))
         }
         return out
@@ -207,6 +239,62 @@ object OpenCity {
             }
         }
         return null
+    }
+
+
+    private fun smartName(o: JSONObject, kind: LayerKind): String {
+        val exact = pickString(o, NAME_KEYS)
+        if (exact.isNotBlank()) return exact
+        val hints = arrayOf("name", "ad", "isim", "lokasyon", "location", "wifi", "nokta", "yer", "tesis", "durak", "bayi", "title", "baslik")
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val low = k.lowercase()
+            if (low == "_id" || low == "id" || low.contains("lat") || low.contains("lon") || low.contains("coord") || low.contains("geom") || low.contains("enlem") || low.contains("boylam")) continue
+            if (hints.any { low.contains(it) }) {
+                val v = o.optString(k).trim()
+                if (v.length in 2..80 && !v.equals("null", true) && !v.startsWith("POINT", true)) return v
+            }
+        }
+        return kind.shortTitle
+    }
+
+    private fun smartSub(o: JSONObject, name: String, district: String): String {
+        val exact = pickString(o, SUB_KEYS)
+        if (exact.isNotBlank() && !exact.equals(name, true)) return exact
+        val parts = ArrayList<String>(3)
+        val subHints = arrayOf("adres", "address", "mahalle", "neighbourhood", "neighborhood", "cadde", "sokak", "street", "semt", "bolge", "tip", "type", "kategori", "category", "aciklama", "detay", "telefon", "phone", "municipality", "belediye")
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val low = k.lowercase()
+            if (low == "_id" || low == "id" || low.contains("lat") || low.contains("lon") || low.contains("coord") || low.contains("geom") || low.contains("enlem") || low.contains("boylam")) continue
+            if (subHints.any { low.contains(it) }) {
+                val v = o.optString(k).trim()
+                if (v.length in 2..90 && !v.equals("null", true) && !v.equals(name, true) && !v.equals(district, true) && !v.startsWith("POINT", true) && parts.none { it.equals(v, true) }) {
+                    parts.add(v)
+                    if (parts.size >= 2) break
+                }
+            }
+        }
+        if (parts.isEmpty() && district.isNotBlank()) return district
+        return parts.joinToString(" · ")
+    }
+
+    private fun smartDistrict(o: JSONObject): String {
+        val exact = pickString(o, DISTRICT_KEYS)
+        if (exact.isNotBlank()) return exact
+        val hints = arrayOf("ilce", "district", "county", "municipality", "belediye")
+        val it = o.keys()
+        while (it.hasNext()) {
+            val k = it.next()
+            val low = k.lowercase()
+            if (hints.any { low.contains(it) }) {
+                val v = o.optString(k).trim()
+                if (v.length in 2..40 && !v.equals("null", true)) return v
+            }
+        }
+        return ""
     }
 
     private fun pickString(o: JSONObject, keys: Array<String>): String {

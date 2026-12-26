@@ -53,6 +53,7 @@ fun CityLayersScreen(
     onRoute: (Poi) -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val pos = me(ms)
     val pStatus by OpenCity.pharmacyStatus.collectAsState()
@@ -71,7 +72,7 @@ fun CityLayersScreen(
         val kind = selected
         scope.launch {
             busy = true
-            val res = OpenCity.load(kind, force = force)
+            val res = OpenCity.load(kind, force = force, ctx = ctx.applicationContext)
             if (selectedName == target) {
                 items = res
                 loadedFor = target
