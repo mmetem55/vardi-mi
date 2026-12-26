@@ -4,6 +4,9 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Düzeltme: HazeMaterials.thin() remember dışına alındı**
+- **Gradle: AGP 9.3.0 için wrapper 9.5.0 sürümüne yükseltildi**
+- **Bağımlılıklar: AGP 9, Kotlin 2.5, Compose BOM 2026.08 ve FOSS UI kütüphaneleri**
 - **Arayüz: MaterialKolor ve Haze entegrasyonu ile M3 Expressive iyileştirmeleri**
 - **Arayüz: UI/UX Pro Max ve M3 Expressive tema/bileşen iyileştirmeleri**
 - **Metin: Arama ipucu ve Daha fazla menü açıklamaları güncellendi**
