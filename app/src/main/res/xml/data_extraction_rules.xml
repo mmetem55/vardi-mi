@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+: cloud backup and device-to-device transfer carry only favourites and settings. -->
+<!-- Android 12+: cloud backup and device-to-device transfer carry only user data and settings. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="fav.xml" />
         <include domain="sharedpref" path="notif.xml" />
         <include domain="sharedpref" path="ui.xml" />
         <include domain="sharedpref" path="usage.xml" />
+        <include domain="sharedpref" path="legal.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="fav.xml" />
         <include domain="sharedpref" path="notif.xml" />
         <include domain="sharedpref" path="ui.xml" />
         <include domain="sharedpref" path="usage.xml" />
+        <include domain="sharedpref" path="legal.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -117,12 +117,12 @@
     <string name="notify_enable">Bildirimleri aç</string>
     <string name="fav_notify_hint">Favori hat duyuruları için bildirimleri açın.</string>
     <string name="set_backup">Yedekleme</string>
-    <string name="set_backup_sub">Favoriler, ayarlar, tema ve kullanım özetleri JSON dosyasına veya Android yedeğine kaydedilir.</string>
+    <string name="set_backup_sub">Favoriler, ayarlar, tema, kullanım özetleri ve onay durumu Android Otomatik Yedekleme ile şifreli olarak Google Drive'a (uygulama başına 25 MB) kaydedilir.</string>
     <string name="backup_now">Yedekle</string>
     <string name="restore">Geri yükle</string>
     <string name="backup_done">Yedek oluşturuldu.</string>
     <string name="restore_done">Veriler yeniden yüklendi.</string>
-    <string name="restore_note">Depolamayı temizledikten sonra "Geri yükle" ile kaydettiğin JSON yedeğini seçebilirsin. Android bulut yedeği yalnızca yeniden kurulumda veya yeni cihazda otomatik döner.</string>
+    <string name="restore_note">Android 9 ve üzeri güvenlik kuralları gereği uygulamalar geri yüklemeyi elle başlatamaz. Yedekler yeniden kurulumda veya yeni cihaz kurulumunda (cihazdan cihaza aktarım dahil) otomatik geri yüklenir; uygulama ayarlarından depolamayı temizlemek geri yükleme tetiklemez.</string>
     <string name="restore_fail">Yedek dosyası okunamadı.</string>
     <string name="set_logs">Hata kayıtları</string>
     <string name="set_logs_sub">Hata raporları cihazda saklanır; siz paylaşmadıkça gönderilmez.</string>
@@ -145,9 +145,9 @@
     <string name="timetable_based">Saatler Metro İstanbul tarifesine göredir.</string>
     <string name="metrobus_live">Canlı metrobüs (34G)</string>
     <string name="last_backup">Son yedekleme isteği: %1$s</string>
-    <string name="backup_requested">Yedekleme isteği gönderildi.</string>
-    <string name="backup_saved">Yedek dosyası kaydedildi.</string>
-    <string name="backup_fail">Yedek dosyası kaydedilemedi.</string>
+    <string name="backup_requested">Android yedekleme servisine değişiklik bildirildi.</string>
+    <string name="backup_system_settings">Sistem ayarları</string>
+    <string name="last_restore">Son otomatik geri yükleme: %1$s</string>
     <string name="auto_backup">Haftalık otomatik yedekleme</string>
     <string name="auto_backup_sub">Haftada bir kez</string>
     <string name="set_appearance">Görünüm</string>

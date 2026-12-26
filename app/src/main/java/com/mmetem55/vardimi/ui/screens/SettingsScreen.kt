@@ -55,29 +55,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
     }
     var autoBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.autoOn(ctx)) }
     var lastBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.last(ctx)) }
-    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
-            val ok = com.mmetem55.vardimi.system.Backup.exportToUri(ctx, uri)
-            if (ok) {
-                lastBackup = com.mmetem55.vardimi.system.Backup.last(ctx)
-                Toast.makeText(ctx, R.string.backup_saved, Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(ctx, R.string.backup_fail, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val ok = com.mmetem55.vardimi.system.Backup.importFromUri(ctx, uri)
-            if (ok) {
-                allowed = Notifier.allowed(ctx); Notifier.schedule(ctx)
-                lastBackup = com.mmetem55.vardimi.system.Backup.last(ctx)
-                Toast.makeText(ctx, R.string.restore_done, Toast.LENGTH_LONG).show()
-            } else {
-                Toast.makeText(ctx, R.string.restore_fail, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+    val lastRestore = remember { com.mmetem55.vardimi.system.Backup.lastRestore(ctx) }
     val crashes = remember { CrashLog.count(ctx) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -111,13 +89,16 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
             SectionCard(stringResource(R.string.set_backup)) {
                 Hint(stringResource(R.string.set_backup_sub))
                 if (lastBackup > 0) Hint(stringResource(R.string.last_backup, CrashLog.fmt(lastBackup)))
+                if (lastRestore > 0) Hint(stringResource(R.string.last_restore, CrashLog.fmt(lastRestore)))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton(stringResource(R.string.backup_now), {
-                        exportBackupLauncher.launch(com.mmetem55.vardimi.system.Backup.suggestedFileName())
+                        com.mmetem55.vardimi.system.Backup.now(ctx)
+                        lastBackup = com.mmetem55.vardimi.system.Backup.last(ctx)
+                        Toast.makeText(ctx, R.string.backup_requested, Toast.LENGTH_LONG).show()
                     }, Icons.Filled.Backup, filled = true)
-                    SmallButton(stringResource(R.string.restore), {
-                        importBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
-                    }, Icons.Filled.Restore)
+                    SmallButton(stringResource(R.string.backup_system_settings), {
+                        com.mmetem55.vardimi.system.Backup.openSystemSettings(ctx)
+                    }, Icons.Filled.Settings)
                 }
                 Hint(stringResource(R.string.restore_note))
                 Row(verticalAlignment = Alignment.CenterVertically) {

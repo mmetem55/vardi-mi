@@ -117,12 +117,12 @@
     <string name="notify_enable">Turn on notifications</string>
     <string name="fav_notify_hint">Turn on notifications for favourite line announcements.</string>
     <string name="set_backup">Backup</string>
-    <string name="set_backup_sub">Favourites, settings, theme and usage summaries are saved to a JSON backup file and Android Auto Backup.</string>
+    <string name="set_backup_sub">Favourites, settings, theme, usage summaries and consent state are backed up automatically with Android Auto Backup (encrypted on Google Drive, up to 25 MB per app).</string>
     <string name="backup_now">Back up</string>
     <string name="restore">Restore</string>
     <string name="backup_done">Backup created.</string>
     <string name="restore_done">Data reloaded.</string>
-    <string name="restore_note">After clearing app storage, tap Restore to pick your saved JSON backup file. Android cloud backup restores automatically on reinstall or a new device.</string>
+    <string name="restore_note">On Android 9+, apps cannot manually trigger a cloud restore. Backups restore automatically when reinstalling the app or setting up a new device (including device-to-device transfer), not after clearing storage.</string>
     <string name="restore_fail">Could not read the backup file.</string>
     <string name="set_logs">Error log</string>
     <string name="set_logs_sub">Error reports stay on the device unless you share them.</string>
@@ -145,9 +145,9 @@
     <string name="timetable_based">Times follow the Metro İstanbul timetable.</string>
     <string name="metrobus_live">Live metrobus (34G)</string>
     <string name="last_backup">Last backup request: %1$s</string>
-    <string name="backup_requested">Backup requested.</string>
-    <string name="backup_saved">Backup file saved.</string>
-    <string name="backup_fail">Could not save the backup file.</string>
+    <string name="backup_requested">Notified Android backup service of changes.</string>
+    <string name="backup_system_settings">System settings</string>
+    <string name="last_restore">Last automatic restore: %1$s</string>
     <string name="auto_backup">Weekly automatic backup</string>
     <string name="auto_backup_sub">Once a week</string>
     <string name="set_appearance">Appearance</string>
