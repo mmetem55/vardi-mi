@@ -127,7 +127,6 @@ object Notifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val badge = SpecialDayArt.renderBadgeBitmap(ctx, day)
-        val banner = SpecialDayArt.renderBannerBitmap(ctx, day, freeBadge)
 
         val builder = NotificationCompat.Builder(ctx, CHANNEL_SPECIAL)
             .setSmallIcon(SpecialDayArt.iconRes(day.motif))
@@ -135,6 +134,12 @@ object Notifier {
             .setSubText(day.dateBadge)
             .setContentTitle(day.title)
             .setContentText(body)
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(body)
+                    .setBigContentTitle(day.title)
+                    .setSummaryText(freeBadge ?: day.dateBadge)
+            )
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -142,24 +147,6 @@ object Notifier {
             .setContentIntent(pi)
 
         if (badge != null) builder.setLargeIcon(badge)
-
-        if (banner != null) {
-            val style = NotificationCompat.BigPictureStyle()
-                .bigPicture(banner)
-                .bigLargeIcon(null as android.graphics.Bitmap?)
-                .setBigContentTitle(day.title)
-                .setSummaryText(freeBadge ?: body)
-            if (Build.VERSION.SDK_INT >= 31) {
-                style.showBigPictureWhenCollapsed(false)
-            }
-            builder.setStyle(style)
-        } else {
-            builder.setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(body)
-                    .setSummaryText(freeBadge ?: day.dateBadge)
-            )
-        }
 
         nm.notify(4721, builder.build())
     }

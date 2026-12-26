@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Outer medallion background -->
+    <path
+        android:fillColor="#4E151B"
+        android:pathData="M24,2A22,22 0 1,0 24,46A22,22 0 1,0 24,2Z"/>
+    <!-- Subtle themed border ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E0B070"
+        android:strokeWidth="2.0"
+        android:pathData="M24,4.5A19.5,19.5 0 1,0 24,43.5A19.5,19.5 0 1,0 24,4.5Z"/>
+    <path android:fillColor="#F5EFE6" android:fillType="evenOdd" android:pathData="M20.20,14.00a3.80,3.80 0 1,0 7.60,0a3.80,3.80 0 1,0 -7.60,0Z M21.96,14.00a3.04,3.04 0 1,1 6.08,0a3.04,3.04 0 1,1 -6.08,0Z"/>
+    <path android:fillColor="#F5EFE6" android:pathData="M13.5,20.5H34.5V23.2H13.5Z"/>
+    <path android:fillColor="#E0B070" android:pathData="M14.8,19.2H33.2V20.5H14.8Z"/>
+    <path android:fillColor="#F5EFE6" android:pathData="M15.2,23.2H18.4V34.2H15.2Z M29.6,23.2H32.8V34.2H29.6Z"/>
+    <path android:fillColor="#CFC5B8" android:pathData="M20.2,23.2H22.4V34.2H20.2Z M25.6,23.2H27.8V34.2H25.6Z"/>
+    <path android:fillColor="#E0B070" android:pathData="M12.2,34.2H35.8V36.8H12.2Z"/>
+</vector>

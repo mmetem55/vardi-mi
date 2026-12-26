@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Outer medallion background -->
+    <path
+        android:fillColor="#7F1D1D"
+        android:pathData="M24,2A22,22 0 1,0 24,46A22,22 0 1,0 24,2Z"/>
+    <!-- Subtle themed border ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FBBF24"
+        android:strokeWidth="2.0"
+        android:pathData="M24,4.5A19.5,19.5 0 1,0 24,43.5A19.5,19.5 0 1,0 24,4.5Z"/>
+    <path android:fillColor="#FFF7ED" android:fillType="evenOdd" android:pathData="M37.72,22.56L37.72,25.44L34.16,27.01L33.32,29.06L34.72,32.68L32.68,34.72L29.06,33.32L27.01,34.16L25.44,37.72L22.56,37.72L20.99,34.16L18.94,33.32L15.32,34.72L13.28,32.68L14.68,29.06L13.84,27.01L10.28,25.44L10.28,22.56L13.84,20.99L14.68,18.94L13.28,15.32L15.32,13.28L18.94,14.68L20.99,13.84L22.56,10.28L25.44,10.28L27.01,13.84L29.06,14.68L32.68,13.28L34.72,15.32L33.32,18.94L34.16,20.99Z M18.6,24a5.4,5.4 0 1,1 10.8,0a5.4,5.4 0 1,1 -10.8,0Z"/>
+    <path android:fillColor="#FBBF24" android:pathData="M24.00,20.40L24.81,22.89L27.42,22.89L25.31,24.42L26.12,26.91L24.00,25.38L21.88,26.91L22.69,24.42L20.58,22.89L23.19,22.89Z"/>
+</vector>
