@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,10 @@ fun HomeScreen(
     onFerry: () -> Unit = {}, onPark: () -> Unit = {}, onCity: () -> Unit = {},
     onPlace: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {}, onRoute: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {},
     onPoi: (com.mmetem55.vardimi.ui.map.PoiSet) -> Unit = {},
+    onRailLine: (Int) -> Unit = {},
+    onRailStation: (Int) -> Unit = {},
+    onTransitLine: (String) -> Unit = {},
+    onTransitStop: (String) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -97,6 +102,43 @@ fun HomeScreen(
                 val p = trLower(v.plate.orEmpty()).replace(" ", "").replace("-", "")
                 d.contains(norm) || p.contains(norm)
             }.take(5)
+        }
+    }
+
+    val railLineHits by produceState<List<com.mmetem55.vardimi.data.Extra.RailLine>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else runCatching {
+            com.mmetem55.vardimi.data.Extra.railLines(preferStored = true).orEmpty()
+                .filter { trLower(it.name).contains(key) || trLower(it.desc).contains(key) }
+                .take(4)
+        }.getOrDefault(emptyList())
+    }
+    val railStationHits by produceState<List<com.mmetem55.vardimi.data.Extra.RailStation>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else runCatching {
+            com.mmetem55.vardimi.data.Extra.railStations(preferStored = true).orEmpty()
+                .filter { trLower(it.name).contains(key) || trLower(it.line).contains(key) }
+                .distinctBy { it.name + it.line }
+                .take(5)
+        }.getOrDefault(emptyList())
+    }
+    val transitLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            com.mmetem55.vardimi.data.Transit.routes
+                .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
+                .take(6)
+        }
+    }
+    val transitStopHits by produceState<List<Pair<String, com.mmetem55.vardimi.data.Transit.Stop>>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            val out = ArrayList<Pair<String, com.mmetem55.vardimi.data.Transit.Stop>>()
+            for (mode in listOf("r", "f", "b")) {
+                com.mmetem55.vardimi.data.Transit.stopsOf(mode)
+                    .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
+                    .take(3)
+                    .forEach { out.add(mode to it) }
+            }
+            out
         }
     }
 
@@ -171,7 +213,7 @@ fun HomeScreen(
             item(key = "upd") { com.mmetem55.vardimi.ui.components.UpdateBanner() }
 
         if (key.isNotEmpty()) {
-            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty() && vehicleHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
+            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty() && vehicleHits.isEmpty() && railLineHits.isEmpty() && railStationHits.isEmpty() && transitLineHits.isEmpty() && transitStopHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
             if (vehicleHits.isNotEmpty()) item(key = "vl") { SectionTitle("Canlı Araçlar", Modifier.padding(horizontal = 16.dp)) }
             items(vehicleHits, key = { "v_${it.door}_${it.plate}" }) { v ->
                 val sub = listOfNotNull(
@@ -209,6 +251,74 @@ fun HomeScreen(
                     badgeContent = {
                         Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.DirectionsBus, null, Modifier.size(19.dp), tint = cs.primary)
+                        }
+                    },
+                )
+            }
+            if (railLineHits.isNotEmpty() || railStationHits.isNotEmpty()) item(key = "rl_hdr") { SectionTitle("Raylı Sistem", Modifier.padding(horizontal = 16.dp)) }
+            items(railLineHits, key = { "rl_${it.id}" }) { r ->
+                CompactRow(
+                    badge = null,
+                    title = r.name,
+                    subtitle = r.desc,
+                    onClick = { onRailLine(r.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF3D6FE0).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Subway, null, Modifier.size(19.dp), tint = Color(0xFF3D6FE0))
+                        }
+                    },
+                )
+            }
+            items(railStationHits, key = { "rs_${it.id}" }) { s ->
+                CompactRow(
+                    badge = null,
+                    title = s.name,
+                    subtitle = s.line,
+                    onClick = { onRailStation(s.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF00695C).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Train, null, Modifier.size(19.dp), tint = Color(0xFF00695C))
+                        }
+                    },
+                )
+            }
+            if (transitLineHits.isNotEmpty() || transitStopHits.isNotEmpty()) item(key = "tr_hdr") { SectionTitle("Vapur, Marmaray ve Minibüs", Modifier.padding(horizontal = 16.dp)) }
+            items(transitLineHits, key = { "tl_${it.id}" }) { t ->
+                val (ic, col) = when (t.mode) {
+                    "f" -> Icons.Filled.DirectionsBoat to Color(0xFF0097A7)
+                    "r" -> Icons.Filled.Train to Color(0xFF00695C)
+                    else -> Icons.Filled.AirportShuttle to Color(0xFFF9A825)
+                }
+                CompactRow(
+                    badge = null,
+                    title = t.title,
+                    subtitle = listOf(t.badge, t.subtitle).filter { it.isNotBlank() }.joinToString(" · "),
+                    onClick = { onTransitLine(t.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(col.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(ic, null, Modifier.size(19.dp), tint = col)
+                        }
+                    },
+                )
+            }
+            items(transitStopHits, key = { "ts_${it.first}_${it.second.id}" }) { (mode, st) ->
+                val (ic, col, lbl) = when (mode) {
+                    "f" -> Triple(Icons.Filled.DirectionsBoat, Color(0xFF0097A7), "İskele")
+                    "r" -> Triple(Icons.Filled.Train, Color(0xFF00695C), "İstasyon")
+                    else -> Triple(Icons.Filled.AirportShuttle, Color(0xFFF9A825), "Minibüs Durağı")
+                }
+                CompactRow(
+                    badge = null,
+                    title = com.mmetem55.vardimi.data.Transit.label(st),
+                    subtitle = lbl,
+                    onClick = { onTransitStop(st.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(col.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(ic, null, Modifier.size(19.dp), tint = col)
                         }
                     },
                 )
