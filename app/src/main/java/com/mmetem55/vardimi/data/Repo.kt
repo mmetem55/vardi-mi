@@ -855,6 +855,50 @@ object Repo {
     private var fuelCache: Pair<Long, FuelTotal>? = null
     private val lineInfoCache = ConcurrentHashMap<String, Pair<Long, LineServiceInfo>>()
 
+    private val DOTNET_DATE_RX = Regex("""/Date\((-?\d+)([+-]\d{4})?\)/""")
+    private const val NINETY_DAYS_MS = 90L * 24 * 3600 * 1000L
+
+    /** Parse ASP.NET /Date(ms)/, epoch seconds/ms, or ISO date strings into readable Turkish text and epoch ms. */
+    fun parseDotNetDateMs(raw: String?): Long? {
+        val s = raw?.trim().orEmpty()
+        if (s.isEmpty() || s.equals("null", ignoreCase = true)) return null
+        DOTNET_DATE_RX.find(s)?.let { m ->
+            val v = m.groupValues[1].toLongOrNull() ?: return null
+            return if (kotlin.math.abs(v) < 10_000_000_000L) v * 1000L else v
+        }
+        s.toLongOrNull()?.let { v ->
+            return if (kotlin.math.abs(v) < 10_000_000_000L) v * 1000L else v
+        }
+        val patterns = arrayOf(
+            "yyyy-MM-dd'T'HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm",
+            "yyyy-MM-dd",
+            "dd.MM.yyyy HH:mm:ss",
+            "dd.MM.yyyy HH:mm",
+            "dd.MM.yyyy",
+        )
+        val clean = s.substringBefore('.').substringBefore('Z').substringBefore('+')
+        for (p in patterns) {
+            val d = runCatching {
+                SimpleDateFormat(p, Locale.US).apply { timeZone = IST; isLenient = false }.parse(clean)
+            }.getOrNull()
+            if (d != null) return d.time
+        }
+        return null
+    }
+
+    fun formatIettDate(raw: String?, withTime: Boolean = true): String {
+        val ms = parseDotNetDateMs(raw) ?: return raw?.trim()?.takeUnless { it.equals("null", true) || it.startsWith("/Date") }.orEmpty()
+        val pat = if (withTime) "dd.MM.yyyy HH:mm" else "dd MMMM yyyy"
+        return SimpleDateFormat(pat, Locale("tr", "TR")).apply { timeZone = IST }.format(java.util.Date(ms))
+    }
+
+    fun isRecentEnough(raw: String?, maxAgeMs: Long = NINETY_DAYS_MS): Boolean {
+        val ms = parseDotNetDateMs(raw) ?: return true
+        return System.currentTimeMillis() - ms <= maxAgeMs
+    }
+
     private fun fmtDate(daysOffset: Int, pattern: String): String = Calendar.getInstance(IST).apply {
         add(Calendar.DAY_OF_MONTH, daysOffset)
     }.let { SimpleDateFormat(pattern, Locale.US).apply { timeZone = IST }.format(it.time) }
@@ -869,10 +913,10 @@ object Repo {
             List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
                 BusAccident(
-                    time = o.optString("DTOLAYBASLANGICZAMANI").trim(),
+                    time = formatIettDate(o.optString("DTOLAYBASLANGICZAMANI"), withTime = true),
                     lat = o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0),
                     lon = o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0),
-                    type = o.optString("Tur").trim().ifBlank { "Kaza" }
+                    type = o.optString("Tur").trim().takeUnless { it.equals("null", true) }.orEmpty().ifBlank { "Kaza" }
                 )
             }.also { accCache = now to it }
         }.getOrElse { accCache?.second ?: emptyList() }
@@ -890,12 +934,12 @@ object Repo {
                 RoughRoad(
                     id = o.optInt("NMESAJID"),
                     door = o.optString("SKAPINUMARA").ifBlank { o.optString("SKAPINUMARASI") }.trim(),
-                    message = o.optString("SMESAJMETNI").trim(),
-                    time = o.optString("DTKAYITZAMANI").trim(),
+                    message = o.optString("SMESAJMETNI").trim().takeUnless { it.equals("null", true) }.orEmpty(),
+                    time = if (isRecentEnough(o.optString("DTKAYITZAMANI"))) formatIettDate(o.optString("DTKAYITZAMANI"), withTime = true) else "",
                     lat = o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0),
                     lon = o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0),
                 )
-            }.filter { it.message.isNotBlank() }.also { roughCache = now to it }
+            }.filter { it.message.isNotBlank() && it.time.isNotBlank() }.also { roughCache = now to it }
         }.getOrElse { roughCache?.second ?: emptyList() }
     }
 
@@ -923,9 +967,10 @@ object Repo {
             val arr = JSONArray(raw)
             List(arr.length()) { i ->
                 val o = arr.getJSONObject(i)
+                val hatCode = if (o.isNull("Hat")) "" else o.optString("Hat").trim()
                 TopLineUsage(
-                    date = o.optString("Gun").trim(),
-                    hat = o.optString("Hat").trim(),
+                    date = formatIettDate(if (o.isNull("Gun")) "" else o.optString("Gun"), withTime = false),
+                    hat = if (hatCode.equals("null", ignoreCase = true)) "" else hatCode,
                     trips = o.optInt("Yolculuk", o.optString("Yolculuk").toIntOrNull() ?: 0)
                 )
             }.filter { it.hat.isNotBlank() && it.trips > 0 }

@@ -32,11 +32,11 @@ object OpenCity {
         val ttlMs: Long,
         val sourceLabel: String,
     ) {
-        ISTANBULKART("istanbulkart", "İstanbulkart dolum noktaları", "Kart Dolum", 0xFF1565C0.toInt(), "istanbulkart dolum noktaları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        WIFI("wifi", "İBB Wi-Fi noktaları", "İBB Wi-Fi", 0xFF00838F.toInt(), "ibb wifi lokasyon", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        EV_CHARGE("ev", "Elektrikli araç şarj istasyonları", "Elektrikli Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        TAXI("taxi", "Taksi durakları", "Taksi", 0xFFF9A825.toInt(), "taksi durakları", 7L * 24 * 3600_000, "İBB Açık Veri"),
-        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Nöbetçi Eczane", 0xFFC62828.toInt(), "", 5 * 60_000L, "Veri: TeknikZeka API"),
+        ISTANBULKART("istanbulkart", "İstanbulkart dolum noktaları", "Kart Dolum", 0xFF1565C0.toInt(), "istanbulkart dolum noktaları", 7L * 24 * 3600_000, "Kaynak: İBB Açık Veri Portalı"),
+        WIFI("wifi", "İBB Wi-Fi noktaları", "İBB Wi-Fi", 0xFF00838F.toInt(), "ibb wifi lokasyon", 7L * 24 * 3600_000, "Kaynak: İBB Açık Veri Portalı"),
+        EV_CHARGE("ev", "Elektrikli araç şarj istasyonları", "Elektrikli Şarj", 0xFF2E7D32.toInt(), "elektrikli araç şarj istasyonları", 7L * 24 * 3600_000, "Kaynak: İBB Açık Veri Portalı"),
+        TAXI("taxi", "Taksi durakları", "Taksi", 0xFFF9A825.toInt(), "taksi durakları", 7L * 24 * 3600_000, "Kaynak: İBB Açık Veri Portalı"),
+        PHARMACY("pharmacy", "Nöbetçi eczaneler", "Nöbetçi Eczane", 0xFFC62828.toInt(), "", 5 * 60_000L, "Kaynak: TeknikZeka"),
     }
 
     data class LayerPoint(
@@ -156,6 +156,8 @@ object OpenCity {
             val lat = coords.optDouble(1, Double.NaN)
             if (!validIstanbul(lat, lon)) continue
             val props = f.optJSONObject("properties") ?: JSONObject()
+            val rawDate = pickString(props, DATE_KEYS)
+            if (rawDate.isNotBlank() && !Repo.isRecentEnough(rawDate)) continue
             val name = pickString(props, NAME_KEYS).ifBlank { kind.shortTitle }
             val district = pickString(props, DISTRICT_KEYS)
             val sub = pickString(props, SUB_KEYS).ifBlank { district }
@@ -171,6 +173,8 @@ object OpenCity {
             val pair = pickCoords(o) ?: continue
             val (lat, lon) = pair
             if (!validIstanbul(lat, lon)) continue
+            val rawDate = pickString(o, DATE_KEYS)
+            if (rawDate.isNotBlank() && !Repo.isRecentEnough(rawDate)) continue
             val name = pickString(o, NAME_KEYS).ifBlank { kind.shortTitle }
             val district = pickString(o, DISTRICT_KEYS)
             val sub = pickString(o, SUB_KEYS).ifBlank { district }
@@ -243,13 +247,19 @@ object OpenCity {
         )
 
     private val NAME_KEYS = arrayOf(
-        "name", "ad", "adi", "ADI", "NAME", "TESIS_ADI", "DURAK_ADI", "LOKASYON",
-        "ECZANE_ADI", "ISTASYON_ADI", "BASLIK", "title", "BAYI_ADI",
+        "name", "ad", "adi", "ADI", "NAME", "TESIS_ADI", "DURAK_ADI", "DURAKADI", "TAKSI_DURAGI_ADI",
+        "LOKASYON", "LOKASYON_ADI", "LOKASYONADI", "WIFI_ADI", "NOKTA_ADI", "YER_ADI", "ISIM",
+        "ECZANE_ADI", "ISTASYON_ADI", "BASLIK", "title", "BAYI_ADI", "KURUM", "OPERATOR", "BOLGE",
     )
     private val DISTRICT_KEYS = arrayOf(
-        "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "county",
+        "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "county", "BELEDIYE",
     )
     private val SUB_KEYS = arrayOf(
-        "address", "adres", "ADRES", "ACIKLAMA", "TELEFON", "phone", "ADDRESS", "TUR", "KATEGORI",
+        "address", "adres", "ADRES", "ACIK_ADRES", "ACIKADRES", "ADDRESS",
+        "MAHALLE", "MAHALLE_ADI", "CADDE", "SOKAK", "SEMT", "BOLGE",
+        "ACIKLAMA", "DETAY", "LOKASYON_TIPI", "TELEFON", "phone", "TUR", "KATEGORI",
+    )
+    private val DATE_KEYS = arrayOf(
+        "TARIH", "GUNCELLEME_TARIHI", "KAYIT_TARIHI", "OLUSTURMA_TARIHI", "date", "updated_at", "tarih",
     )
 }

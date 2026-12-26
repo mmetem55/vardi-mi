@@ -63,17 +63,24 @@ fun CityLayersScreen(
     }
     var query by rememberSaveable(selectedName) { mutableStateOf("") }
     var items by remember(selectedName) { mutableStateOf<List<OpenCity.LayerPoint>?>(null) }
-    var busy by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(true) }
+    var loadedFor by remember { mutableStateOf<String?>(null) }
 
     fun reload(force: Boolean) {
+        val target = selectedName
+        val kind = selected
         scope.launch {
             busy = true
-            items = OpenCity.load(selected, force = force)
-            busy = false
+            val res = OpenCity.load(kind, force = force)
+            if (selectedName == target) {
+                items = res
+                loadedFor = target
+                busy = false
+            }
         }
     }
 
-    LaunchedEffect(selectedName) { reload(false) }
+    LaunchedEffect(selectedName) { busy = true; reload(false) }
 
     val filtered = remember(items, query, pos) {
         val k = trLower(query.trim())
@@ -87,7 +94,7 @@ fun CityLayersScreen(
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(
             title = "Şehir katmanları",
-            subtitle = "İBB Açık Veri ve nöbetçi eczaneler",
+            subtitle = "İBB Açık Veri Portalı ve nöbetçi eczaneler",
             onBack = onBack,
             trailing = {
                 Row(
@@ -135,7 +142,7 @@ fun CityLayersScreen(
         Spacer(Modifier.height(8.dp))
 
         when {
-            busy && filtered == null -> {
+            (busy || loadedFor != selectedName) && filtered.isNullOrEmpty() -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(strokeWidth = 2.5.dp)
                 }
@@ -143,8 +150,8 @@ fun CityLayersScreen(
             filtered.isNullOrEmpty() -> {
                 val emptyMsg = if (selected == OpenCity.LayerKind.PHARMACY) {
                     when (pStatus) {
-                        "pending" -> "Bugünün resmî nöbetçi eczane listesi henüz yayınlanmadı. (Veri: TeknikZeka API)"
-                        "official_empty" -> "Bu kapsam için resmî nöbetçi eczane kaydı bulunamadı. (Veri: TeknikZeka API)"
+                        "pending" -> "Bugünün resmî nöbetçi eczane listesi henüz yayınlanmadı. (Kaynak: TeknikZeka)"
+                        "official_empty" -> "Bu kapsam için resmî nöbetçi eczane kaydı bulunamadı. (Kaynak: TeknikZeka)"
                         else -> "Nöbetçi eczaneler şu an yüklenemedi. Veri kaynağı geçici olarak erişilemez olabilir."
                     }
                 } else {

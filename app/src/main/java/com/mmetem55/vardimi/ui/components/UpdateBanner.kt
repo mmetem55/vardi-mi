@@ -39,7 +39,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
     }
     var dismissed by rememberSaveable { mutableStateOf<String?>(null) }
-    val ver = when (val s = st) { is AppUpdate.State.Available -> s.version; is AppUpdate.State.Ready -> s.update.version; is AppUpdate.State.NeedPermission -> s.update.version; is AppUpdate.State.Downloading -> s.version; else -> null }
+    val ver = when (val s = st) { is AppUpdate.State.Available -> if (s.isPrerelease) null else s.version; is AppUpdate.State.Ready -> if (s.update.isPrerelease) null else s.update.version; is AppUpdate.State.NeedPermission -> if (s.update.isPrerelease) null else s.update.version; is AppUpdate.State.Downloading -> s.version; else -> null }
     val show = ver != null && (ver != dismissed || st is AppUpdate.State.Downloading)
     AnimatedVisibility(show, modifier, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         val s = st

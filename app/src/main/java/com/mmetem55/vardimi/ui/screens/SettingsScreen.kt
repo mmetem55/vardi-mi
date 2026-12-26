@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -99,12 +100,12 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
                     Switch(autoBackup, { autoBackup = it; com.mmetem55.vardimi.system.Backup.setAuto(ctx, it) })
                 }
             }
-            DataPacksCard()
             SectionCard(stringResource(R.string.quota_label)) {
                 LinearProgressIndicator(progress = { quota / Repo.limiter.limit.toFloat() }, Modifier.fillMaxWidth())
                 Text("$quota / ${Repo.limiter.limit}", style = MaterialTheme.typography.titleMedium)
                 Hint(stringResource(R.string.quota_hint))
             }
+            DataPacksCard()
             DatabaseCard(hats.size, db?.size ?: 0, prog)
             SectionCard(stringResource(R.string.set_logs)) {
                 if (crashes > 0) Text(stringResource(R.string.crash_banner), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -244,7 +245,15 @@ private fun AppUpdateCard() {
             is AppUpdate.State.Checking -> Hint(stringResource(R.string.upd_checking))
             is AppUpdate.State.Latest -> Text(stringResource(R.string.upd_latest, s.version), style = MaterialTheme.typography.bodyMedium)
             is AppUpdate.State.Available -> {
-                Text(stringResource(R.string.upd_available, s.version), style = MaterialTheme.typography.titleMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.upd_available, s.version), style = MaterialTheme.typography.titleMedium)
+                    if (s.isPrerelease) {
+                        Box(Modifier.clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.tertiaryContainer).padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            Text("Pre-release", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onTertiaryContainer, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                if (s.isPrerelease) Hint("İsteğe bağlı ön sürüm. Otomatik indirilmez; yalnızca dokunursan kurulur.")
                 if (s.notes.isNotBlank()) Hint(s.notes)
             }
             is AppUpdate.State.Downloading -> {

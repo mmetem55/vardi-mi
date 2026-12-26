@@ -60,7 +60,7 @@ object AppUpdate {
         object Idle : State
         object Checking : State
         class Latest(val version: String) : State
-        class Available(val version: String, val notes: String, val apk: Asset, val sums: Asset?) : State
+        class Available(val version: String, val notes: String, val apk: Asset, val sums: Asset?, val isPrerelease: Boolean = false) : State
         class Downloading(val version: String, val percent: Int) : State
         object Verifying : State
         object Installing : State
@@ -156,7 +156,7 @@ object AppUpdate {
         staged(app)?.let { state.value = State.Ready(it); return }
         state.value = State.Checking
         job = scope.launch {
-            state.value = try { fetch(app) } catch (e: CancellationException) { throw e } catch (e: Exception) { State.Failed(Reason.Network) }
+            state.value = try { fetch(app, includePrerelease = true) } catch (e: CancellationException) { throw e } catch (e: Exception) { State.Failed(Reason.Network) }
         }
     }
 
@@ -244,11 +244,10 @@ object AppUpdate {
 
     // ---- release lookup ----
 
-    private fun fetch(app: Context): State {
-        val j = JSONObject(Http.get("https://api.github.com/repos/$REPO/releases/latest"))
-        val tag = j.getString("tag_name").removePrefix("v")
-        if (!newer(tag, installed(app).versionName ?: "0")) return State.Latest(installed(app).versionName ?: tag)
-        val arr = j.getJSONArray("assets")
+    private fun parseRelease(app: Context, j: JSONObject, isPre: Boolean): State? {
+        val tag = j.optString("tag_name").removePrefix("v").trim()
+        if (tag.isEmpty() || !newer(tag, installed(app).versionName ?: "0")) return null
+        val arr = j.optJSONArray("assets") ?: return null
         val assets = (0 until arr.length()).mapNotNull { i ->
             val o = arr.getJSONObject(i)
             val name = o.getString("name")
@@ -262,7 +261,34 @@ object AppUpdate {
         val sums = assets.firstOrNull { it.name.equals("SHA256SUMS.txt", true) || it.name.equals("SHA256SUMS", true) }
         val notes = j.optString("body").lineSequence().map { it.trim() }.filter { it.startsWith("- ") }
             .map { it.removePrefix("- ").replace("**", "").replace("`", "") }.take(5).joinToString("\n")
-        return State.Available(tag, notes, apk, sums)
+        return State.Available(tag, notes, apk, sums, isPrerelease = isPre)
+    }
+
+    private fun fetch(app: Context, includePrerelease: Boolean = false): State {
+        val localVer = installed(app).versionName ?: "0"
+        if (!includePrerelease) {
+            val j = JSONObject(Http.get("https://api.github.com/repos/$REPO/releases/latest"))
+            return parseRelease(app, j, isPre = false) ?: State.Latest(localVer)
+        }
+        val listRaw = runCatching { Http.get("https://api.github.com/repos/$REPO/releases?per_page=10") }.getOrNull()
+        if (!listRaw.isNullOrBlank()) {
+            val arr = org.json.JSONArray(listRaw)
+            var best: State.Available? = null
+            for (i in 0 until arr.length()) {
+                val j = arr.optJSONObject(i) ?: continue
+                if (j.optBoolean("draft", false)) continue
+                val isPre = j.optBoolean("prerelease", false)
+                val parsed = parseRelease(app, j, isPre = isPre)
+                if (parsed is State.Available) {
+                    if (best == null || newer(parsed.version, best.version) || (parsed.version == best.version && !parsed.isPrerelease)) {
+                        best = parsed
+                    }
+                }
+            }
+            return best ?: State.Latest(localVer)
+        }
+        val j = JSONObject(Http.get("https://api.github.com/repos/$REPO/releases/latest"))
+        return parseRelease(app, j, isPre = false) ?: State.Latest(localVer)
     }
 
     internal fun newer(remote: String, local: String): Boolean {

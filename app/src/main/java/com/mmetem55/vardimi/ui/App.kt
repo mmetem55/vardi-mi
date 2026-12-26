@@ -154,7 +154,7 @@ fun App() {
                     Page.ApiStatus -> ApiStatusScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.Wrapped -> WrappedScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
                     Page.About -> AboutScreen { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
-                    Page.City -> CityScreen(ms) { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+                    Page.City -> CityScreen(ms, { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, ::poi)
                     Page.CityLayers -> CityLayersScreen(ms, { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, ::poi, { p -> routeTo(com.mmetem55.vardimi.data.Places.Place(p.title, p.lat, p.lon, p.sub ?: "", p.kind)) })
                     is Page.TransitHome -> TransitScreen(ms, top.mode, { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, { stack.add(Page.TransitLine(it)) }, { stack.add(Page.TransitStop(it)) })
                     is Page.TransitLine -> TransitLineScreen(ms, top.id, { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, { stack.add(Page.TransitStop(it)) }, ::poi)

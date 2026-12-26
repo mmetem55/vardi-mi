@@ -31,6 +31,8 @@ import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.ScreenHeader
 import com.mmetem55.vardimi.ui.components.SectionCard
 import com.mmetem55.vardimi.ui.map.MapState
+import com.mmetem55.vardimi.ui.map.Poi
+import com.mmetem55.vardimi.ui.map.PoiSet
 import com.mmetem55.vardimi.ui.map.rememberLocation
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -54,9 +56,11 @@ internal fun aqiBand(i: Int): Pair<Int, Color> = when {
     i <= 200 -> R.string.aq_unhealthy to Color(0xFFE53935); i <= 300 -> R.string.aq_very to Color(0xFF8E3FA8); else -> R.string.aq_hazard to Color(0xFF7E0023)
 }
 
-/** City data: weather, air quality, earthquakes, reservoirs and İETT summaries. */
+private fun isValidIst(lat: Double, lon: Double) = lat in 40.75..41.65 && lon in 27.95..29.95
+
+/** City data: weather, air quality, reservoirs, İETT summaries and earthquakes. */
 @Composable
-fun CityScreen(ms: MapState, onBack: () -> Unit) {
+fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
     val cs = MaterialTheme.colorScheme; val scope = rememberCoroutineScope()
     val pos by rememberLocation(ms)
     val lat = pos?.first ?: 41.0136; val lon = pos?.second ?: 28.955
@@ -133,22 +137,6 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                     }
                 }
             }
-            // ---- earthquakes
-            SectionCard(stringResource(R.string.city_quakes)) {
-                val q = quakes
-                if (q == null) Hint(if (busy) "…" else "—") else if (q.isEmpty()) Hint(stringResource(R.string.no_result)) else q.take(15).forEach { e ->
-                    val col = when { e.mag >= 4.0 -> Color(0xFFE53935); e.mag >= 3.0 -> Color(0xFFF08A00); else -> cs.outline }
-                    val km = Math.round(java.lang.Math.sqrt(Math.pow((e.lat - 41.0136) * 111.0, 2.0) + Math.pow((e.lon - 28.955) * 84.0, 2.0))).toInt()
-                    val ago = ((System.currentTimeMillis() - e.time) / 60000).toInt()
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(col.copy(alpha = .18f)), contentAlignment = Alignment.Center) { Text("%.1f".format(Locale.US, e.mag), fontWeight = FontWeight.Bold, color = col) }
-                        Column(Modifier.weight(1f)) {
-                            Text(com.mmetem55.vardimi.data.Tr.nice(e.place), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Hint((if (ago < 60) stringResource(R.string.ago_min, ago) else if (ago < 1440) stringResource(R.string.ago_hour, ago / 60) else stringResource(R.string.ago_day, ago / 1440)) + " · " + stringResource(R.string.quake_depth, e.depth.toInt()) + " · " + stringResource(R.string.quake_dist, km))
-                        }
-                    }
-                }
-            }
             // ---- reservoirs
             SectionCard(stringResource(R.string.city_dams)) {
                 val d = dams
@@ -165,7 +153,6 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                             Hint(m.volume + " / " + m.capacity)
                         }
                     }
-                    Hint(City.DAMS_ATTRIBUTION)
                 }
             }
             // ---- İETT en yoğun hatlar
@@ -178,7 +165,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                         }
                         Column(Modifier.weight(1f)) {
                             Text("Dünün en çok tercih edilen hatları", style = MaterialTheme.typography.titleSmall)
-                            topLines.firstOrNull()?.date?.takeIf { it.isNotBlank() }?.let { Hint(it.take(10)) }
+                            topLines.firstOrNull()?.date?.takeIf { it.isNotBlank() }?.let { Hint(it) }
                         }
                     }
                     topLines.take(10).forEachIndexed { idx, row ->
@@ -197,7 +184,6 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                             )
                         }
                     }
-                    Hint("Kaynak: İBB / İETT")
                 }
             }
             // ---- İETT saha bildirimleri (kaza ve bozuk satıh)
@@ -213,12 +199,24 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                                 Hint("${busAcc.size} kayıt")
                             }
                         }
-                        busAcc.take(4).forEach { a ->
+                        busAcc.take(5).forEachIndexed { i, a ->
+                            val hasGeo = isValidIst(a.lat, a.lon)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Icon(Icons.Filled.DirectionsBus, null, Modifier.size(18.dp), tint = Color(0xFFE53935))
                                 Column(Modifier.weight(1f)) {
                                     Text(a.type, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Hint(a.time.take(16))
+                                    Hint(listOfNotNull(a.time.takeIf { it.isNotBlank() }, if (hasGeo) "%.4f, %.4f".format(Locale.US, a.lat, a.lon) else null).joinToString(" · "))
+                                }
+                                if (hasGeo) {
+                                    IconButton(
+                                        onClick = {
+                                            val p = Poi("acc_$i", a.lat, a.lon, a.type, a.time.ifBlank { null }, 0xFFE53935.toInt(), "accident")
+                                            onPoi(PoiSet("Otobüs Kazası", listOf(p), focus = p.id))
+                                        },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Map, contentDescription = "Haritada göster", tint = cs.primary, modifier = Modifier.size(19.dp))
+                                    }
                                 }
                             }
                         }
@@ -234,17 +232,33 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                                 Hint("${roughRoads.size} sürücü bildirimi")
                             }
                         }
-                        roughRoads.take(4).forEach { r ->
-                            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Icon(Icons.Filled.ReportProblem, null, Modifier.size(18.dp).padding(top = 2.dp), tint = Color(0xFFF08A00))
+                        roughRoads.take(6).forEach { r ->
+                            val hasGeo = isValidIst(r.lat, r.lon)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(Icons.Filled.ReportProblem, null, Modifier.size(18.dp), tint = Color(0xFFF08A00))
                                 Column(Modifier.weight(1f)) {
                                     Text(r.message, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Hint(listOfNotNull(r.door.takeIf { it.isNotBlank() }, r.time.take(16).takeIf { it.isNotBlank() }).joinToString(" · "))
+                                    Hint(listOfNotNull(
+                                        r.door.takeIf { it.isNotBlank() },
+                                        r.time.takeIf { it.isNotBlank() },
+                                        if (hasGeo) "%.4f, %.4f".format(Locale.US, r.lat, r.lon) else null
+                                    ).joinToString(" · "))
+                                }
+                                if (hasGeo) {
+                                    IconButton(
+                                        onClick = {
+                                            val sub = listOfNotNull(r.door.takeIf { it.isNotBlank() }, r.time.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null }
+                                            val p = Poi("rough_${r.id}", r.lat, r.lon, r.message, sub, 0xFFF08A00.toInt(), "rough_road")
+                                            onPoi(PoiSet("Bozuk Yol Bildirimi", listOf(p), focus = p.id))
+                                        },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Map, contentDescription = "Haritada göster", tint = cs.primary, modifier = Modifier.size(19.dp))
+                                    }
                                 }
                             }
                         }
                     }
-                    Hint("Kaynak: İBB / İETT")
                 }
             }
             // ---- İETT aylık akaryakıt tüketimi
@@ -259,10 +273,25 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                             Hint("Dönem: %02d/%d · Filo toplam tüketimi".format(Locale.US, f.month, f.year))
                         }
                     }
-                    Hint("Kaynak: İBB / İETT")
                 }
             }
-            Hint(stringResource(R.string.city_sources))
+            // ---- earthquakes (en altta)
+            SectionCard(stringResource(R.string.city_quakes)) {
+                val q = quakes
+                if (q == null) Hint(if (busy) "…" else "—") else if (q.isEmpty()) Hint(stringResource(R.string.no_result)) else q.take(15).forEach { e ->
+                    val col = when { e.mag >= 4.0 -> Color(0xFFE53935); e.mag >= 3.0 -> Color(0xFFF08A00); else -> cs.outline }
+                    val km = Math.round(java.lang.Math.sqrt(Math.pow((e.lat - 41.0136) * 111.0, 2.0) + Math.pow((e.lon - 28.955) * 84.0, 2.0))).toInt()
+                    val ago = ((System.currentTimeMillis() - e.time) / 60000).toInt()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(col.copy(alpha = .18f)), contentAlignment = Alignment.Center) { Text("%.1f".format(Locale.US, e.mag), fontWeight = FontWeight.Bold, color = col) }
+                        Column(Modifier.weight(1f)) {
+                            Text(com.mmetem55.vardimi.data.Tr.nice(e.place), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Hint((if (ago < 60) stringResource(R.string.ago_min, ago) else if (ago < 1440) stringResource(R.string.ago_hour, ago / 60) else stringResource(R.string.ago_day, ago / 1440)) + " · " + stringResource(R.string.quake_depth, e.depth.toInt()) + " · " + stringResource(R.string.quake_dist, km))
+                        }
+                    }
+                }
+            }
+            Hint("Kaynaklar: Open-Meteo, AFAD, dolulukorani.com, İBB Açık Veri Portalı.")
         }
     }
 }

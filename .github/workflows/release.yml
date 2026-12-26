@@ -7,6 +7,12 @@ on:
       - "version.properties"
       - "app/build.gradle.kts"
   workflow_dispatch:
+    inputs:
+      prerelease:
+        description: "Publish as pre-release"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -467,12 +473,17 @@ jobs:
 
           TARGET_SHA="$(git rev-parse HEAD)"
 
+          PRE_FLAG=""
+          if [ "${{ inputs.prerelease }}" = "true" ] || echo "${TAG}" | grep -qiE '(alpha|beta|rc|pre)'; then
+            PRE_FLAG="--prerelease"
+          fi
+
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${ASSETS[@]}" --clobber
-            gh release edit "${TAG}" --title "${VERSION}" --notes-file release_notes.md
+            gh release edit "${TAG}" --title "${VERSION}" --notes-file release_notes.md ${PRE_FLAG}
           else
             gh release create "${TAG}" "${ASSETS[@]}" \
               --target "${TARGET_SHA}" \
               --title "${VERSION}" \
-              --notes-file release_notes.md
+              --notes-file release_notes.md ${PRE_FLAG}
           fi
