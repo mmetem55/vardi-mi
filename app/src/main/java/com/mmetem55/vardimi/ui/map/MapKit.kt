@@ -41,7 +41,7 @@ object MapKit {
     fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 
     fun vehicleFeature(v: Vehicle, lat: Double, lon: Double, focus: Boolean, selected: Boolean) =
-        pt(lat, lon, "\"door\":\"${esc(v.door)}\",\"fleet\":${if (focus) 0 else 1},\"hd\":${v.heading.toInt()},\"mv\":${if (focus || v.speed > 3) 1 else 0},\"img\":\"${if (selected) "bus-sel" else "bus"}\",\"sz\":${if (selected) 1.25 else 1.0},\"label\":\"${esc(v.door)}\"")
+        pt(lat, lon, "\"door\":\"${esc(v.door)}\",\"fleet\":${if (focus) 0 else 1},\"hd\":${v.heading.toInt()},\"mv\":${if (focus || v.speed > 3) 1 else 0},\"img\":\"${if (selected) "vm-bus-sel" else "vm-bus"}\",\"sz\":${if (selected) 1.25 else 1.0},\"label\":\"${esc(v.door)}\"")
 
     /** The points actually drawn for a line direction (bundled road geometry when present, else the stops) — used to fit the camera. */
     fun routePoints(r: Route?, dir: String, variant: String? = null): List<org.maplibre.android.geometry.LatLng>? {
@@ -238,11 +238,11 @@ object MapKit {
     /** Sources + layers used by both the big map and the line-screen mini map. */
     fun install(ctx: Context, st: Style, c: Colors, density: Float, mini: Boolean) {
         if (c.dark) improveDark(st)
-        st.addImage("bus", busBitmap(c.primary, c.onPrimary, c.surface, density))
-        st.addImage("bus-sel", busBitmap(c.tertiary, c.onTertiary, c.surface, density))
-        st.addImage("wedge", wedgeBitmap(c.primary, c.surface, density))
-        st.addImage("arrow", arrowBitmap(c.onPrimary, density))
-        st.addImage("user-cone", coneBitmap(density))
+        st.addImage("vm-bus", busBitmap(c.primary, c.onPrimary, c.surface, density))
+        st.addImage("vm-bus-sel", busBitmap(c.tertiary, c.onTertiary, c.surface, density))
+        st.addImage("vm-wedge", wedgeBitmap(c.primary, c.surface, density))
+        st.addImage("vm-arrow", arrowBitmap(c.onPrimary, density))
+        st.addImage("vm-user-cone", coneBitmap(density))
         val empty = fc("")
         listOf("traffic", "route", "stops", "rstops", "veh", "user", "poi-line", "poi-pt", "place").forEach { st.addSource(GeoJsonSource("$it-src", empty)) }
         fun width(a: Float, b: Float, c: Float) = lineWidth(Expression.interpolate(Expression.exponential(1.5f), Expression.zoom(), Expression.stop(10, a), Expression.stop(14, b), Expression.stop(18, c)))
@@ -261,14 +261,14 @@ object MapKit {
             ).also { it.minZoom = 13.8f })
         }
         st.addLayer(LineLayer("route", "route-src").withProperties(lineColor(c.primary), lineWidth(if (mini) 4f else 5f), lineCap("round"), lineJoin("round"), lineOpacity(0.9f)))
-        st.addLayer(SymbolLayer("route-arrows", "route-src").withProperties(iconImage("arrow"), symbolPlacement("line"), symbolSpacing(70f), iconAllowOverlap(true), iconIgnorePlacement(true), iconRotationAlignment("map"), iconSize(if (mini) 0.8f else 1f)))
+        st.addLayer(SymbolLayer("route-arrows", "route-src").withProperties(iconImage("vm-arrow"), symbolPlacement("line"), symbolSpacing(70f), iconAllowOverlap(true), iconIgnorePlacement(true), iconRotationAlignment("map"), iconSize(if (mini) 0.8f else 1f)))
         if (!mini) st.addLayer(CircleLayer("stops", "stops-src").withProperties(circleColor(c.surface), circleStrokeColor(c.tertiary), circleStrokeWidth(2f), circleRadius(5f)).also { it.minZoom = 14.2f })
         // route stops stay visible when zoomed out (they used to vanish below zoom 12.5); size grows with zoom
         st.addLayer(CircleLayer("rstops", "rstops-src").withProperties(
             circleColor(c.surface), circleStrokeColor(c.primary), circleStrokeWidth(2f),
             circleRadius(Expression.interpolate(Expression.linear(), Expression.zoom(), Expression.stop(9, if (mini) 3f else 2.2f), Expression.stop(12, if (mini) 3f else 3.4f), Expression.stop(15, if (mini) 3f else 5f)))))
         st.addLayer(CircleLayer("veh-dot", "veh-src").withProperties(circleColor(c.primary), circleStrokeColor(c.surface), circleStrokeWidth(1f), circleRadius(4f)).withFilter(Expression.eq(Expression.get("fleet"), 1)))
-        st.addLayer(SymbolLayer("veh-wedge", "veh-src").withProperties(iconImage("wedge"), iconRotate(Expression.get("hd")), iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)).withFilter(Expression.eq(Expression.get("mv"), 1)))
+        st.addLayer(SymbolLayer("veh-wedge", "veh-src").withProperties(iconImage("vm-wedge"), iconRotate(Expression.get("hd")), iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)).withFilter(Expression.eq(Expression.get("mv"), 1)))
         st.addLayer(SymbolLayer("veh-bus", "veh-src").withProperties(
             iconImage(Expression.get("img")), iconSize(Expression.get("sz")), iconAllowOverlap(true), iconIgnorePlacement(true),
             textField(if (mini) "" else "{label}"), textFont(arrayOf(FONT)), textSize(11f), textOffset(arrayOf(0f, 2.0f)), textAllowOverlap(false),
@@ -293,7 +293,7 @@ object MapKit {
         // accuracy ring (metres -> pixels via the zoom-dependent metres per pixel at Istanbul's latitude)
         st.addLayer(CircleLayer("user-acc", "user-src").withProperties(circleColor(blue), circleOpacity(0.14f), circleStrokeColor(blue), circleStrokeOpacity(0.3f), circleStrokeWidth(1f),
             circleRadius(Expression.interpolate(Expression.exponential(2f), Expression.zoom(), Expression.stop(10, Expression.division(Expression.get("m"), Expression.literal(115.3f))), Expression.stop(20, Expression.division(Expression.get("m"), Expression.literal(0.1126f)))))))
-        st.addLayer(SymbolLayer("user-dir", "user-src").withProperties(iconImage("user-cone"), iconRotate(Expression.get("b")), iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)).withFilter(Expression.eq(Expression.get("h"), 1)))
+        st.addLayer(SymbolLayer("user-dir", "user-src").withProperties(iconImage("vm-user-cone"), iconRotate(Expression.get("b")), iconRotationAlignment("map"), iconAllowOverlap(true), iconIgnorePlacement(true)).withFilter(Expression.eq(Expression.get("h"), 1)))
         st.addLayer(CircleLayer("user", "user-src").withProperties(circleColor(blue), circleStrokeColor(0xFFFFFFFF.toInt()), circleStrokeWidth(3f), circleRadius(8f)))
     }
 }
