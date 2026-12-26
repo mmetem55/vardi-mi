@@ -253,7 +253,7 @@ fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selec
     val cs = MaterialTheme.colorScheme
     val badge by androidx.compose.animation.animateColorAsState(if (selected) cs.primary else cs.primaryContainer, label = "badge")
     val tint = if (selected) cs.onPrimary else cs.onPrimaryContainer
-    Surface(modifier.glassPill(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerHigh), shape = RoundedCornerShape(18.dp), color = Color.Transparent, shadowElevation = 0.dp) {
+    Surface(modifier.glassPill(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerHigh), shape = RoundedCornerShape(18.dp), color = Color.Transparent, contentColor = cs.onSurface, shadowElevation = 0.dp) {
         Row(
             Modifier.clickable(onClick = onClick).heightIn(min = 50.dp).animateContentSize().padding(start = if (icon != null) 7.dp else 12.dp, end = if (onClose != null || label.isEmpty()) 7.dp else 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
