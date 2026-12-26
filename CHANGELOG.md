@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Arayüz: Arama sonuçlarını ulaşım türlerine göre ayır ve ana sayfayı iyileştir**
 - **Özellik: Ana ekran aramasına tüm ulaşım hatları ve durakları eklendi**
 - **ui: polish home tiles/badges, clean live vehicle header and restore route button**
 - **fix: move onPoi to HomeScreen and pass guzergah to showLine**
