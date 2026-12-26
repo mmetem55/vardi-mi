@@ -9,10 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.Route
 import com.mmetem55.vardimi.data.Shapes
 import com.mmetem55.vardimi.data.Vehicle
@@ -129,25 +127,12 @@ object MapKit {
         p.color = fill; cv.drawCircle(c, c, s / 2f - 4f * dp, p)
         val g = readableOn(fill); p.color = g; p.style = Paint.Style.FILL
         when (kind) {
-            "park" -> { p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); p.textSize = s * 0.46f; p.textAlign = Paint.Align.CENTER; cv.drawText("P", c, c + p.textSize * 0.35f, p) }
-            "garage" -> {
-                val w = s * 0.46f; val h = s * 0.34f; val l = c - w / 2; val t = c - h / 2 + s * 0.04f
-                cv.drawPath(Path().apply { moveTo(l - 0.03f * s, t + 0.02f * s); lineTo(c, t - 0.14f * s); lineTo(l + w + 0.03f * s, t + 0.02f * s); close() }, p)
-                cv.drawRect(l, t + 0.02f * s, l + w, t + h, p); p.color = fill; cv.drawRect(c - 0.09f * s, t + h * 0.42f, c + 0.09f * s, t + h, p)
-            }
-            "rail" -> {
-                // train seen from the front on its track: domed cab, one window, two lamps, spreading rails (unlike the bus glyph)
-                val w = s * 0.34f; val l = c - w / 2; val t = s * 0.23f; val b = s * 0.64f
-                cv.drawPath(Path().apply { addRoundRect(RectF(l, t, l + w, b), floatArrayOf(w * .5f, w * .5f, w * .5f, w * .5f, w * .16f, w * .16f, w * .16f, w * .16f), Path.Direction.CW) }, p)
-                p.color = fill; cv.drawRoundRect(RectF(l + .045f * s, t + .09f * s, l + w - .045f * s, t + .22f * s), .03f * s, .03f * s, p)
-                cv.drawCircle(l + .085f * s, b - .075f * s, .033f * s, p); cv.drawCircle(l + w - .085f * s, b - .075f * s, .033f * s, p)
-                p.color = g; p.style = Paint.Style.STROKE; p.strokeWidth = .05f * s; p.strokeCap = Paint.Cap.ROUND
-                cv.drawLine(l + .08f * s, b + .03f * s, l - .01f * s, s * 0.79f, p); cv.drawLine(l + w - .08f * s, b + .03f * s, l + w + .01f * s, s * 0.79f, p)
-                cv.drawLine(l + .05f * s, s * 0.73f, l + w - .05f * s, s * 0.73f, p); p.style = Paint.Style.FILL
-            }
-            "minibus", "ferry" -> ContextCompat.getDrawable(ctx, if (kind == "ferry") R.drawable.ic_ferry_mono else R.drawable.ic_minibus_mono)?.mutate()?.let { d ->
-                d.setTint(g); val gg = (s * 0.52f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
-            "stop" -> ContextCompat.getDrawable(ctx, R.drawable.ic_bus_mono)?.mutate()?.let { d -> d.setTint(g); val gg = (s * 1.1f).toInt(); val o = (s - gg) / 2; d.setBounds(o, o, o + gg, o + gg); d.draw(cv) }
+            "park" -> drawIconVec(cv, Icons.Filled.LocalParking, g, s)
+            "garage" -> drawIconVec(cv, Icons.Filled.Warehouse, g, s)
+            "rail" -> drawIconVec(cv, Icons.Filled.Train, g, s)
+            "minibus" -> drawIconVec(cv, Icons.Filled.AirportShuttle, g, s)
+            "ferry" -> drawIconVec(cv, Icons.Filled.DirectionsBoat, g, s)
+            "stop" -> drawIconVec(cv, Icons.Filled.DirectionsBus, g, s)
             "istanbulkart" -> drawIconVec(cv, Icons.Filled.CreditCard, g, s)
             "wifi" -> drawIconVec(cv, Icons.Filled.Wifi, g, s)
             "ev" -> drawIconVec(cv, Icons.Filled.EvStation, g, s)
@@ -166,9 +151,9 @@ object MapKit {
     }
 
 
-    private fun drawIconVec(cv: Canvas, glyph: androidx.compose.ui.graphics.vector.ImageVector, color: Int, size: Int) {
+    private fun drawIconVec(cv: Canvas, glyph: androidx.compose.ui.graphics.vector.ImageVector, color: Int, size: Int, ratio: Float = 0.54f) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
-        val side = size * 0.52f
+        val side = size * ratio
         cv.save()
         cv.translate((size - side) / 2f, (size - side) / 2f)
         cv.scale(side / glyph.viewportWidth, side / glyph.viewportHeight)
@@ -183,53 +168,22 @@ object MapKit {
         cv.restore()
     }
 
-    /** Traffic event glyphs, drawn on a 24 x 24 grid in the middle of the marker. [p] holds the glyph colour. */
-    private fun eventGlyph(cv: Canvas, p: Paint, kind: String, fill: Int, s: Int) {
-        val g = p.color
-        cv.save(); cv.translate(s * 0.19f, s * 0.19f); cv.scale(s * 0.62f / 24f, s * 0.62f / 24f)
-        fun shape(vararg xy: Float) = cv.drawPath(Path().apply { moveTo(xy[0], xy[1]); for (i in 2 until xy.size step 2) lineTo(xy[i], xy[i + 1]); close() }, p)
-        fun wheel(x: Float, y: Float) { p.color = fill; cv.drawCircle(x, y, 2.9f, p); p.color = g; cv.drawCircle(x, y, 1.9f, p) }
-        when (kind) {
-            "accident" -> { // two cars hitting head on, with a burst above
-                for (side in 0..1) {
-                    cv.save(); if (side == 1) cv.scale(-1f, 1f, 12f, 12f); cv.rotate(-9f, 6f, 17f)
-                    cv.drawRoundRect(RectF(0.4f, 14f, 11.2f, 18.6f), 1.6f, 1.6f, p); shape(1.8f, 14.4f, 3.6f, 10.6f, 7.8f, 10.6f, 10f, 14.4f)
-                    wheel(3.2f, 18.8f); wheel(8.4f, 18.8f); cv.restore()
-                }
-                shape(12f, 0.6f, 13.3f, 5.2f, 17.2f, 2.8f, 15.2f, 7f, 19.6f, 8f, 14.8f, 9.4f, 12f, 12.6f, 9.2f, 9.4f, 4.4f, 8f, 8.8f, 7f, 6.8f, 2.8f, 10.7f, 5.2f)
-            }
-            "breakdown" -> { // a car with its bonnet up and smoke
-                cv.drawRoundRect(RectF(1f, 13f, 23f, 18f), 2f, 2f, p); shape(3f, 13.4f, 5.4f, 7.6f, 12.4f, 7.6f, 14.6f, 13.4f)
-                shape(15f, 12.4f, 21.6f, 6.4f, 23f, 8f, 17.4f, 13.2f)
-                cv.drawCircle(17.4f, 5.6f, 1.5f, p); cv.drawCircle(15.4f, 2.4f, 2f, p)
-                wheel(6.2f, 18.4f); wheel(17.8f, 18.4f)
-            }
-            "work" -> { // traffic cone with two bands
-                shape(10.2f, 1.5f, 13.8f, 1.5f, 19f, 19f, 5f, 19f); cv.drawRoundRect(RectF(1.5f, 19f, 22.5f, 22.5f), 1.2f, 1.2f, p)
-                p.color = fill; shape(8.7f, 6.8f, 15.3f, 6.8f, 16.2f, 9.9f, 7.8f, 9.9f); shape(7f, 13f, 17f, 13f, 17.9f, 16f, 6.1f, 16f)
-            }
-            else -> { // warning triangle
-                p.strokeWidth = 2f; p.strokeJoin = Paint.Join.ROUND; p.style = Paint.Style.FILL_AND_STROKE
-                shape(12f, 2f, 23f, 21f, 1f, 21f)
-                p.style = Paint.Style.FILL; p.color = fill; cv.drawRoundRect(RectF(10.7f, 8f, 13.3f, 15f), 1.3f, 1.3f, p); cv.drawCircle(12f, 18f, 1.5f, p)
-            }
-        }
-        p.color = g; p.style = Paint.Style.FILL; cv.restore()
-    }
-
-    private fun busBitmap(ctx: Context, bg: Int, fg: Int, ring: Int, dp: Float): Bitmap {
-        val s = (34 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+    private fun busBitmap(bg: Int, fg: Int, ring: Int, dp: Float): Bitmap {
+        val s = (32 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        val mid = s / 2f
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = ring; c.drawCircle(s / 2f, s / 2f, s / 2f, p); p.color = bg; c.drawCircle(s / 2f, s / 2f, s / 2f - 2.5f * dp, p)
-        ContextCompat.getDrawable(ctx, R.drawable.ic_bus_mono)?.mutate()?.let { d -> d.setTint(fg); val g = (s * 1.35f).toInt(); val o = (s - g) / 2; d.setBounds(o, o, o + g, o + g); d.draw(c) }
+        p.color = 0x44000000; c.drawCircle(mid, mid + 0.9f * dp, mid - 0.8f * dp, p) // subtle depth shadow
+        p.color = ring; c.drawCircle(mid, mid, mid - 1.2f * dp, p)
+        p.color = bg; c.drawCircle(mid, mid, mid - 3.2f * dp, p)
+        drawIconVec(c, Icons.Filled.DirectionsBus, fg, s, ratio = 0.54f)
         return bmp
     }
 
-    /** Small chevron drawn repeatedly along the route line so the travel direction is readable. */
+    /** Small rounded chevron drawn repeatedly along the route line so the travel direction is readable. */
     private fun arrowBitmap(color: Int, dp: Float): Bitmap {
-        val s = (14 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
-        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = 2.2f * dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-        c.drawPath(Path().apply { moveTo(s * .30f, s * .22f); lineTo(s * .72f, s * .5f); lineTo(s * .30f, s * .78f) }, p); return bmp
+        val s = (13 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = 2.0f * dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
+        c.drawPath(Path().apply { moveTo(s * .32f, s * .24f); lineTo(s * .70f, s * .50f); lineTo(s * .32f, s * .76f) }, p); return bmp
     }
 
     /** Soft viewing cone for the heading of the user's own marker; the tip is at the centre. */
@@ -239,10 +193,35 @@ object MapKit {
         c.drawPath(Path().apply { moveTo(h, h); arcTo(RectF(0f, 0f, s.toFloat(), s.toFloat()), -125f, 70f); close() }, p); return bmp
     }
 
-    private fun wedgeBitmap(color: Int, dp: Float): Bitmap {
-        val s = (60 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
-        val path = Path().apply { moveTo(s / 2f, 1.5f * dp); lineTo(s / 2f + 7 * dp, 13 * dp); lineTo(s / 2f - 7 * dp, 13 * dp); close() }
-        c.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }); return bmp
+    /** Sleek rounded heading chevron hugging the outside of moving vehicle badges. */
+    private fun wedgeBitmap(color: Int, ring: Int, dp: Float): Bitmap {
+        val s = (56 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+        val cx = s / 2f
+        val tipY = 4.0f * dp
+        val wingY = 11.5f * dp
+        val wingX = 6.2f * dp
+        val chevron = Path().apply {
+            moveTo(cx - wingX, wingY)
+            lineTo(cx, tipY)
+            lineTo(cx + wingX, wingY)
+        }
+        val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = ring
+            style = Paint.Style.STROKE
+            strokeWidth = 5.2f * dp
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.STROKE
+            strokeWidth = 2.6f * dp
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        c.drawPath(chevron, halo)
+        c.drawPath(chevron, stroke)
+        return bmp
     }
 
     /** OpenFreeMap's dark style is very low-contrast: lift roads, labels, water and parks. */
@@ -259,9 +238,9 @@ object MapKit {
     /** Sources + layers used by both the big map and the line-screen mini map. */
     fun install(ctx: Context, st: Style, c: Colors, density: Float, mini: Boolean) {
         if (c.dark) improveDark(st)
-        st.addImage("bus", busBitmap(ctx, c.primary, c.onPrimary, c.surface, density))
-        st.addImage("bus-sel", busBitmap(ctx, c.tertiary, c.onTertiary, c.surface, density))
-        st.addImage("wedge", wedgeBitmap(c.primary, density))
+        st.addImage("bus", busBitmap(c.primary, c.onPrimary, c.surface, density))
+        st.addImage("bus-sel", busBitmap(c.tertiary, c.onTertiary, c.surface, density))
+        st.addImage("wedge", wedgeBitmap(c.primary, c.surface, density))
         st.addImage("arrow", arrowBitmap(c.onPrimary, density))
         st.addImage("user-cone", coneBitmap(density))
         val empty = fc("")
