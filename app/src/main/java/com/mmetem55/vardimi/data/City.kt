@@ -65,7 +65,7 @@ object City {
             POINT_RX.find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }
         }
         val f = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = Repo.IST }.format(Date())
-        kotlinx.coroutines.coroutineScope {
+        kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             val sem = kotlinx.coroutines.sync.Semaphore(6)
             list.map { (o, la, lo) ->
                 kotlinx.coroutines.async {
