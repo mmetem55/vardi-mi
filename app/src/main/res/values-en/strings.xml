@@ -58,7 +58,7 @@
     <string name="accessible">Accessible</string>
     <string name="tab_home">Home</string>
     <string name="tab_more">More</string>
-    <string name="search_all">Search lines, stops or places</string>
+    <string name="search_all">Search line, stop, vehicle, plate or place</string>
     <string name="no_result">No results.</string>
     <string name="tile_nearby">Nearby</string>
     <string name="tile_plan">How to go?</string>
@@ -76,7 +76,7 @@
     <string name="fav_empty">No favourites yet. Tap the star on a line or stop.</string>
     <string name="more_lines">All İETT lines</string>
     <string name="more_stops">Search stops, see nearby ones</string>
-    <string name="more_settings">Quota, database, about</string>
+    <string name="more_settings">Appearance, backup, quota, data sources, updates</string>
     <string name="next_trip">Next trip</string>
     <string name="every">Every</string>
     <string name="first_last">First – last</string>
@@ -273,7 +273,7 @@
     <string name="mb_plan">Directions</string>
     <string name="mb_nearest">Nearest stop to you</string>
     <string name="menu_city">City data</string>
-    <string name="menu_city_sub">Weather, air quality, earthquakes</string>
+    <string name="menu_city_sub">Weather, air quality, reservoirs, İETT and earthquakes</string>
     <string name="city_weather">Weather</string>
     <string name="city_air">Air quality</string>
     <string name="city_quakes">Recent earthquakes (7 days)</string>

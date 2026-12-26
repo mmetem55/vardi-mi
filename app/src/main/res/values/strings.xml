@@ -58,7 +58,7 @@
     <string name="accessible">Engelli</string>
     <string name="tab_home">Ana sayfa</string>
     <string name="tab_more">Daha fazla</string>
-    <string name="search_all">Hat, durak veya yer ara</string>
+    <string name="search_all">Hat, durak, araç, plaka veya yer ara</string>
     <string name="no_result">Sonuç bulunamadı.</string>
     <string name="tile_nearby">Yakınımda</string>
     <string name="tile_plan">Nasıl giderim?</string>
@@ -76,7 +76,7 @@
     <string name="fav_empty">Henüz favori yok. Hat veya durağın yıldızına dokun.</string>
     <string name="more_lines">Tüm İETT hatları</string>
     <string name="more_stops">Durak ara, yakındakileri gör</string>
-    <string name="more_settings">Kota, veritabanı, hakkında</string>
+    <string name="more_settings">Görünüm, yedekleme, kota, veri kaynakları, güncelleme</string>
     <string name="next_trip">Sıradaki sefer</string>
     <string name="every">Sıklık</string>
     <string name="first_last">İlk – son</string>
@@ -273,7 +273,7 @@
     <string name="mb_plan">Yol tarifi</string>
     <string name="mb_nearest">Size en yakın durak</string>
     <string name="menu_city">Şehir verileri</string>
-    <string name="menu_city_sub">Hava durumu, hava kalitesi, deprem</string>
+    <string name="menu_city_sub">Hava durumu, hava kalitesi, barajlar, İETT ve deprem</string>
     <string name="city_weather">Hava durumu</string>
     <string name="city_air">Hava kalitesi</string>
     <string name="city_quakes">Son depremler (7 gün)</string>
