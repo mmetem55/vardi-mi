@@ -135,7 +135,7 @@ object Transit {
         val others = named ?: stops.values.filter { !isGeneric(it.name) }.also { named = it }
         // the box (about 220 m) rules out nearly every stop before the distance is computed
         for (o in others) if (Math.abs(o.lat - s.lat) < 0.002 && Math.abs(o.lon - s.lon) < 0.0027) { val m = d(o.lat, o.lon); if (m < bd) { bd = m; best = Tr.nice(o.name) } }
-        Repo.stops.value?.let { db -> runCatching { for (i in com.mmetem55.vardimi.Native.nearest(s.lat, s.lon, 3)) { val m = d(db.lat[i], db.lon[i]); if (m < bd) { bd = m; best = Tr.nice(db.names[i]) } } } }
+        Repo.stops.value?.let { db -> runCatching { for (i in com.mmetem55.vardimi.Native.nearest(s.lat, s.lon, 3)) { val m = d(db.lat[i], db.lon[i]); if (m < bd) { bd = m; best = Tr.nice(db.names[i]) } } }.let {} }
         best?.let { "${Tr.nice(s.name.ifBlank { "Minibüs Durağı" })} · $it" } ?: Tr.nice(s.name.ifBlank { "Minibüs Durağı" })
     }
 }

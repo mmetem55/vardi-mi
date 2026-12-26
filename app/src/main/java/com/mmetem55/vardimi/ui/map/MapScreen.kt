@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.map
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
@@ -744,7 +745,7 @@ private fun PlaceSearch(ms: MapState, onClose: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = cs.surface) {
         Column(Modifier.statusBarsPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                IconAction(Icons.Filled.ArrowBack, null, onClose)
+                IconAction(Icons.AutoMirrored.Filled.ArrowBack, null, onClose)
                 SearchField(q, { q = it }, stringResource(R.string.place_search), Modifier.weight(1f).focusRequester(focus))
             }
             com.mmetem55.vardimi.ui.screens.PlaceFinder(ms, q, { ms.place = it; ms.searching = false }, Modifier.weight(1f))

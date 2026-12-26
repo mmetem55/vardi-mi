@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -161,7 +162,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                 SectionCard("İETT En Yoğun Hatlar") {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.TrendingUp, null, Modifier.size(22.dp), tint = cs.primary)
+                            Icon(Icons.AutoMirrored.Filled.TrendingUp, null, Modifier.size(22.dp), tint = cs.primary)
                         }
                         Column(Modifier.weight(1f)) {
                             Text("Dünün en çok tercih edilen hatları", style = MaterialTheme.typography.titleSmall)
@@ -175,7 +176,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                                     Text("${idx + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
                                 }
                                 Text(row.hat, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("%,d".format(Locale("tr"), row.trips) + " yolculuk", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                                Text("%,d".format(Locale.forLanguageTag("tr"), row.trips) + " yolculuk", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                             }
                             LinearProgressIndicator(
                                 progress = { (row.trips / maxTrips).coerceIn(0f, 1f) },
@@ -269,7 +270,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                             Icon(Icons.Filled.LocalGasStation, null, Modifier.size(24.dp), tint = cs.primary)
                         }
                         Column(Modifier.weight(1f)) {
-                            Text("%,.0f L".format(Locale("tr"), f.liters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                            Text("%,.0f L".format(Locale.forLanguageTag("tr"), f.liters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                             Hint("Dönem: %02d/%d · Filo toplam tüketimi".format(Locale.US, f.month, f.year))
                         }
                     }

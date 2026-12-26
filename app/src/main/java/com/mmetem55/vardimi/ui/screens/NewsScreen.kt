@@ -93,7 +93,7 @@ fun NewsScreen(onOpen: (String) -> Unit) {
                         if (id != null) {
                             TextButton({
                                 val url = "https://iett.istanbul/Announcement/Detail/$id"
-                                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+                                runCatching { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }.let {}
                             }) { Text("Web'de aç") }
                         }
                         if (cur.hat.isNotBlank()) {
@@ -108,7 +108,7 @@ fun NewsScreen(onOpen: (String) -> Unit) {
                 SectionCard(modifier = Modifier.clickable { selected = a }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Monogram(a.hat)
-                        Column(Modifier.weight(1f)) { Text(a.name, style = MaterialTheme.typography.titleMedium); Hint(if (a.tip.isNotBlank()) "${a.time} · ${a.tip}" else a.time) }
+                        Column(Modifier.weight(1f)) { Text(a.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis); Hint(if (a.tip.isNotBlank()) "${a.time} · ${a.tip}" else a.time) }
                         if (a.hat.isNotBlank()) TextButton({ onOpen(a.hat) }) { Text("${a.hat} ›") }
                     }
                     Text(a.msg, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

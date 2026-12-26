@@ -1,5 +1,9 @@
 package com.mmetem55.vardimi.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Accessible
 import kotlinx.coroutines.launch
 import com.mmetem55.vardimi.ui.components.SectionTitle
 import com.mmetem55.vardimi.data.TripHistory
@@ -78,12 +82,12 @@ class PlanState {
 
 private enum class PlanFilter(val labelRes: Int, val icon: ImageVector, val alwaysShow: Boolean = false) {
     ALL(R.string.pf_all, Icons.Filled.Tune, alwaysShow = true),
-    LESS_WALK(R.string.pf_less_walk, Icons.Filled.DirectionsWalk, alwaysShow = true),
+    LESS_WALK(R.string.pf_less_walk, Icons.AutoMirrored.Filled.DirectionsWalk, alwaysShow = true),
     FEWEST_TRANSFERS(R.string.pf_fewest_transfers, Icons.Filled.SwapHoriz, alwaysShow = true),
     CHEAPEST(R.string.pf_cheapest, Icons.Filled.Savings, alwaysShow = true),
-    DIRECT(R.string.pf_direct, Icons.Filled.ArrowForward),
-    MAX_ONE_TRANSFER(R.string.pf_max_one, Icons.Filled.CompareArrows),
-    SHORT_WALK(R.string.pf_short_walk, Icons.Filled.Accessible),
+    DIRECT(R.string.pf_direct, Icons.AutoMirrored.Filled.ArrowForward),
+    MAX_ONE_TRANSFER(R.string.pf_max_one, Icons.AutoMirrored.Filled.CompareArrows),
+    SHORT_WALK(R.string.pf_short_walk, Icons.AutoMirrored.Filled.Accessible),
     RAIL_ONLY(R.string.pf_rail_only, Icons.Filled.Train),
     IETT_ONLY(R.string.pf_iett_only, Icons.Filled.DirectionsBus),
     WITH_BUS(R.string.pf_with_bus, Icons.Filled.DirectionsBus),
@@ -373,7 +377,7 @@ private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolea
                     if (n > 0) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = cs.onSurfaceVariant)
                     when (leg) {
                         is Planner.Walk -> Row(Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Icon(Icons.Filled.DirectionsWalk, null, Modifier.size(16.dp)); Text("${leg.minutes}", style = MaterialTheme.typography.labelMedium)
+                            Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(16.dp)); Text("${leg.minutes}", style = MaterialTheme.typography.labelMedium)
                         }
                         is Planner.Ride -> Row(Modifier.clip(RoundedCornerShape(50)).background(modeColor(leg.pattern.mode, cs.primary)).padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(modeIcon(leg.pattern.mode), null, Modifier.size(15.dp), tint = Color.White); Text(leg.pattern.badge, style = MaterialTheme.typography.labelLarge, color = Color.White, maxLines = 1)
@@ -391,7 +395,7 @@ private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolea
                 it.legs.forEach { leg ->
                     when (leg) {
                         is Planner.Walk -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.DirectionsWalk, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
+                            Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(22.dp), tint = cs.onSurfaceVariant)
                             Text(stringResource(R.string.plan_walk_to, fmtDist(leg.meters), leg.minutes, leg.to ?: ""), style = MaterialTheme.typography.bodyMedium)
                         }
                         is Planner.Ride -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {

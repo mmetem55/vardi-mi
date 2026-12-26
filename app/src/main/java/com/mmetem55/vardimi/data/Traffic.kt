@@ -63,7 +63,7 @@ object Traffic {
     suspend fun ensureGeometry(userRequested: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (ready) return@withContext true
         // the road geometry ships inside the app (1.5 MB), so traffic never waits for a 40 MB download
-        if (!file.exists()) runCatching { assets?.open("segments.bin")?.use { i -> FileOutputStream(file).use { o -> i.copyTo(o) } } }
+        if (!file.exists()) runCatching { assets?.open("segments.bin")?.use { i -> FileOutputStream(file).use { o -> i.copyTo(o) } } }.let {}
         if (file.exists() && runCatching { load() }.getOrDefault(false)) return@withContext true
         if (Net.isSaver && !userRequested) { status.value = S(R.string.traffic_wifi); return@withContext false }
         download()

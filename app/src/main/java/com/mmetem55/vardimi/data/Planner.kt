@@ -46,7 +46,7 @@ object Planner {
         val t0 = android.os.SystemClock.elapsedRealtime()
         val (rail, lineList) = coroutineScope {
             launch { Repo.loadAllRoutes() }
-            launch { runCatching { Transit.load(ctx) } }
+            launch { runCatching { Transit.load(ctx) }.let {} }
             async { runCatching { Extra.railStations(preferStored = true).orEmpty() to Extra.railLines(preferStored = true).orEmpty() }.getOrDefault(emptyList<Extra.RailStation>() to emptyList()) }.await()
         }
         val railLines = lineList.associateBy { it.id }

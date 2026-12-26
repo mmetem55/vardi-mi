@@ -190,14 +190,15 @@ fun ScreenHeader(title: String, subtitle: String?, modifier: Modifier = Modifier
 @Composable
 fun Tile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
-        modifier.clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.pressScale(src).clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(22.dp)).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(vertical = 13.dp, horizontal = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (accent) cs.primary else cs.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(24.dp), tint = if (accent) cs.onPrimary else cs.onPrimaryContainer)
+        Box(Modifier.size(42.dp).clip(CircleShape).background(if (accent) cs.primary else cs.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(icon, null, Modifier.size(22.dp), tint = if (accent) cs.onPrimary else cs.onPrimaryContainer)
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.labelSmall, letterSpacing = (-0.25).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

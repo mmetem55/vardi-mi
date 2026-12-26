@@ -47,7 +47,7 @@ object CrashLog {
     fun count(ctx: Context) = File(ctx.filesDir, DIR).list()?.size ?: 0
     fun clear(ctx: Context) { File(ctx.filesDir, DIR).listFiles()?.forEach { it.delete() } }
 
-    fun fmt(ms: Long): String = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("tr")).apply { timeZone = IST }.format(Date(ms))
+    fun fmt(ms: Long): String = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.forLanguageTag("tr")).apply { timeZone = IST }.format(Date(ms))
 
     /** The text that would be shared; shown to the user first. Contains only the stack trace and device/app versions. */
     fun report(ctx: Context, list: List<CrashEntry>): String = buildString {

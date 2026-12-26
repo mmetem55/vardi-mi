@@ -4,7 +4,7 @@ import java.util.Locale
 
 /** The İETT stop service often drops Turkish letters ("Beyoglu", "MECIDIYEKÖY", "Uygun Degil"). */
 object Tr {
-    val TR: Locale = Locale("tr", "TR")
+    val TR: Locale = Locale.forLanguageTag("tr-TR")
     private val NON_LETTER = Regex("[^\\p{L}]+")
     private val LETTER_WORD = Regex("\\p{L}+")
     private val lex = HashMap<String, String>()

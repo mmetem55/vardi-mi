@@ -49,7 +49,7 @@ object Repo {
     val notifyOn = MutableStateFlow(true)
     fun setNotify(v: Boolean) { notifyOn.value = v; favPrefs.edit().putBoolean("notify", v).apply(); backupChanged() }
     /** Tells Android's backup service the user data changed (it then includes fav.xml in the next backup). */
-    fun backupChanged() { runCatching { android.app.backup.BackupManager.dataChanged(appCtx.packageName) } }
+    fun backupChanged() { runCatching { android.app.backup.BackupManager.dataChanged(appCtx.packageName) }.let {} }
     /** Re-reads favourites and settings from the preference files (after Android restored them). */
     fun reloadUserData() {
         favLines.value = favPrefs.getStringSet("lines", emptySet())!!.toSet(); favStops.value = favPrefs.getStringSet("stops", emptySet())!!.toSet()
@@ -189,7 +189,7 @@ object Repo {
         Traffic.init(ctx.filesDir, ctx.assets); Extra.init(ctx.cacheDir); Shapes.init(ctx, scope)
         scope.launch { kotlinx.coroutines.delay(500); PlaceIndex.warm(appCtx) } // ready before the map is first opened
         scope.launch { Traffic.ensureGeometry(); Traffic.refreshIndex(); Traffic.speeds() }
-        scope.launch { Seed.install(ctx); runCatching { com.mmetem55.vardimi.system.Integrity.verifyDb(ctx, false) }; loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() } }
+        scope.launch { Seed.install(ctx); runCatching { com.mmetem55.vardimi.system.Integrity.verifyDb(ctx, false) }.let {}; loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() }.let {} }
         // saver turned off later (Wi-Fi connected): finish the heavy downloads then
         scope.launch { Net.saver.collect { sv -> if (!sv && hats.value.isNotEmpty()) { prefetchRoutes(); Traffic.ensureGeometry() } } }
     }
@@ -348,7 +348,7 @@ object Repo {
         val tried = java.util.concurrent.atomic.AtomicInteger()
         coroutineScope {
             codes.map { c -> launch { sem.withPermit {
-                runCatching { val r = parseRouteXml(c, Http.soap(IBB, "DurakDetay_GYY", mapOf("hat_kodu" to c))) ?: throw IllegalStateException(); routeDisk.write(fname(c), serialize(r)); routes[c] = r; register(r); n++ }
+                runCatching { val r = parseRouteXml(c, Http.soap(IBB, "DurakDetay_GYY", mapOf("hat_kodu" to c))) ?: throw IllegalStateException(); routeDisk.write(fname(c), serialize(r)); routes[c] = r; register(r); n++ }.let {}
                 report(tried.incrementAndGet(), codes.size)
                 delay(100)
             } } }
@@ -545,7 +545,7 @@ object Repo {
                 annAt = System.currentTimeMillis()
             } else if (annCache.isEmpty()) {
                 // Fallback 2 (offline): cached SOAP announcements from disk (if < 12h old).
-                runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } }
+                runCatching { disk.readAny("duyuru.json")?.takeIf { disk.age("duyuru.json") < 12L * 3600_000 }?.let { annCache = parse(it) } }.let {}
             }
         }
         annCache
@@ -586,7 +586,7 @@ object Repo {
         val paras = Regex("""<p[^>]*>(.*?)</p>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
             .findAll(scoped)
             .map { fixWebSpacing(Http.unescHtml(tagRe.replace(it.groupValues[1], " "))) }
-            .filter { p -> p.length >= 20 && skipNoise.none { n -> p.lowercase(java.util.Locale("tr")).contains(n) } }
+            .filter { p -> p.length >= 20 && skipNoise.none { n -> p.lowercase(java.util.Locale.forLanguageTag("tr")).contains(n) } }
             .distinct()
             .take(5)
             .toList()
@@ -891,7 +891,7 @@ object Repo {
     fun formatIettDate(raw: String?, withTime: Boolean = true): String {
         val ms = parseDotNetDateMs(raw) ?: return raw?.trim()?.takeUnless { it.equals("null", true) || it.startsWith("/Date") }.orEmpty()
         val pat = if (withTime) "dd.MM.yyyy HH:mm" else "dd MMMM yyyy"
-        return SimpleDateFormat(pat, Locale("tr", "TR")).apply { timeZone = IST }.format(java.util.Date(ms))
+        return SimpleDateFormat(pat, Locale.forLanguageTag("tr-TR")).apply { timeZone = IST }.format(java.util.Date(ms))
     }
 
     fun isRecentEnough(raw: String?, maxAgeMs: Long = NINETY_DAYS_MS): Boolean {

@@ -65,7 +65,7 @@ object PlaceIndex {
             }
             utf8Off[n] = bp
             if (bp == rawLen) {
-                runCatching { com.mmetem55.vardimi.Native.placesInit(lat, lon, type, utf8Off, rawNames) }
+                runCatching { com.mmetem55.vardimi.Native.placesInit(lat, lon, type, utf8Off, rawNames) }.let {}
             }
             Data(rawNames, utf8Off, lat, lon, type, area, areas, ctx.resources.getStringArray(R.array.place_types))
         }.also { Log.i("VardiPlaces", "${it.size} places in ${System.currentTimeMillis() - t} ms") }

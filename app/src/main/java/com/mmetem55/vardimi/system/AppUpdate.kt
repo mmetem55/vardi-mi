@@ -385,7 +385,7 @@ object AppUpdate {
         if (staged(app) != null) return true
         val s = fetch(app) as? State.Available ?: return true
         val d = download(app, s, false)
-        val f = d.file ?: return d.fail !is State.Failed || (d.fail as State.Failed).reason != Reason.Network
+        val f = d.file ?: return d.fail !is State.Failed || d.fail.reason != Reason.Network
         val sha = d.sha256 ?: return true
         val mac = computeHmac(sealPayload(s.version, f.name, sha, f.length()))
         prefs(app).edit()
@@ -464,7 +464,7 @@ class UpdateReceiver : BroadcastReceiver() {
         when (i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val c = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java) else i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
-                runCatching { c?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(c) }
+                runCatching { c?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(c) }.let {}
             }
             PackageInstaller.STATUS_SUCCESS -> AppUpdate.finished(ctx, ok = true, aborted = false)
             PackageInstaller.STATUS_FAILURE_ABORTED -> AppUpdate.finished(ctx, ok = false, aborted = true)

@@ -26,7 +26,7 @@ object UiPrefs {
         palette.value = p.getInt("palette", if (android.os.Build.VERSION.SDK_INT >= 31) 0 else 1)
         Net.setMode(p.getInt("saver", 0))
     }
-    private fun changed() { runCatching { BackupManager.dataChanged(ctx.packageName) } }
+    private fun changed() { runCatching { BackupManager.dataChanged(ctx.packageName) }.let {} }
     fun setMode(v: Int) { themeMode.value = v; p.edit().putInt("mode", v).apply(); changed() }
     fun setAmoled(v: Boolean) { amoled.value = v; p.edit().putBoolean("amoled", v).apply(); changed() }
     fun setPalette(v: Int) { palette.value = v; p.edit().putInt("palette", v).apply(); changed() }

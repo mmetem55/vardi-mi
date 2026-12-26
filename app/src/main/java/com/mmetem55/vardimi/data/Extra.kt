@@ -163,7 +163,7 @@ object Extra {
                 val end = runCatching { iso.parse(o.optString("BitisTarihi"))?.time }.getOrNull()
                 if (end != null && end < now) return@mapNotNull null
                 val text = o.optString("Metin").trim()
-                val words = text.lowercase(java.util.Locale("tr"))
+                val words = text.lowercase(java.util.Locale.forLanguageTag("tr"))
                 val kind = when {
                     ACCIDENT.containsMatchIn(words) -> EventKind.Accident
                     "arıza" in words -> EventKind.Breakdown

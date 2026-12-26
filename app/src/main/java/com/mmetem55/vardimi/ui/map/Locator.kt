@@ -85,9 +85,9 @@ object Locator {
         }
         val started = ArrayList<String>()
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            if (runCatching { lm.isProviderEnabled(p) }.getOrDefault(false)) runCatching { lm.requestLocationUpdates(p, 1000L, 0f, ls, Looper.getMainLooper()); started += p }
+            if (runCatching { lm.isProviderEnabled(p) }.getOrDefault(false)) runCatching { lm.requestLocationUpdates(p, 1000L, 0f, ls, Looper.getMainLooper()); started += p }.let {}
         }
-        return { runCatching { lm.removeUpdates(ls) } }
+        return { runCatching { lm.removeUpdates(ls) }.let {} }
     }
     @SuppressLint("MissingPermission")
     suspend fun fresh(ctx: Context, timeoutMs: Long = 7000): LatLng? {
@@ -98,7 +98,7 @@ object Locator {
         return withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 val cleanups = ArrayList<() -> Unit>()
-                fun done(l: Location?) { if (cont.isActive && l != null) { cleanups.forEach { runCatching { it() } }; cont.resume(LatLng(l.latitude, l.longitude)) } }
+                fun done(l: Location?) { if (cont.isActive && l != null) { cleanups.forEach { runCatching { it() }.let {}.let {} }; cont.resume(LatLng(l.latitude, l.longitude)) } }
                 for (p in providers) {
                     if (Build.VERSION.SDK_INT >= 30) {
                         val sig = CancellationSignal(); cleanups += { sig.cancel() }

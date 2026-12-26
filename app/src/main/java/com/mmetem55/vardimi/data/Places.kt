@@ -20,7 +20,7 @@ object Places {
         List(a.length()) { i -> a.getJSONObject(i).let { Place(it.getString("n"), it.getDouble("a"), it.getDouble("o"), it.optString("d"), it.optString("k")) } }
     }.getOrDefault(emptyList()).also { popular = it }
 
-    internal fun fold(s: String) = s.lowercase(java.util.Locale("tr")).map { when (it) { 'ı' -> 'i'; 'ş' -> 's'; 'ğ' -> 'g'; 'ü' -> 'u'; 'ö' -> 'o'; 'ç' -> 'c'; else -> it } }.joinToString("")
+    internal fun fold(s: String) = s.lowercase(java.util.Locale.forLanguageTag("tr")).map { when (it) { 'ı' -> 'i'; 'ş' -> 's'; 'ğ' -> 'g'; 'ü' -> 'u'; 'ö' -> 'o'; 'ç' -> 'c'; else -> it } }.joinToString("")
 
     fun local(ctx: Context, q: String): List<Place> { val f = fold(q.trim()); return popular(ctx).filter { fold(it.name).contains(f) } }
 
@@ -45,7 +45,7 @@ object Places {
 
     /** Every place of one kind, from the data on the device. */
     suspend fun all(ctx: Context, kind: String): List<Place> = withContext(Dispatchers.Default) {
-        runCatching { Transit.load(ctx) }
+        runCatching { Transit.load(ctx) }.let {}.let {}
         fun transit(mode: String) = Transit.stopsOf(mode).map { Place(Transit.label(it), it.lat, it.lon, "", kind) }
         val list = when (kind) {
             "stop" -> Repo.stops.value?.let { d -> List(d.size) { i -> Place(Tr.nice(d.names[i]), d.lat[i], d.lon[i], listOf(d.ilce[i], d.yon[i]).filter { it.isNotBlank() }.joinToString(" · "), kind) } }.orEmpty()

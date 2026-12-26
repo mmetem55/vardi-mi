@@ -72,7 +72,7 @@ class UpdateService : Service() {
     }
 
     private fun finish() {
-        watch?.cancel(); runCatching { lock?.release() }
+        watch?.cancel(); runCatching { lock?.release() }.let {}.let {}
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 

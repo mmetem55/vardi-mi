@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui
 
+import androidx.compose.ui.draw.drawWithContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -130,12 +131,18 @@ fun App() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
+            val navDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             NavigationBar(
                 containerColor = Color.Transparent,
-                modifier = Modifier.hazeBlur(
-                    input = HazeInput.Sources(hazeState),
-                    style = navBlurStyle,
-                ),
+                modifier = Modifier
+                    .hazeBlur(
+                        input = HazeInput.Sources(hazeState),
+                        style = navBlurStyle,
+                    )
+                    .drawWithContent {
+                        drawContent()
+                        drawLine(navDivider, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
+                    },
             ) {
                 listOf(
                     Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),

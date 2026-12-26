@@ -193,7 +193,7 @@ object UsageTracker {
         val now = System.currentTimeMillis()
         if (!force && now - lastBackupPing < BACKUP_THROTTLE_MS) return
         lastBackupPing = now
-        runCatching { BackupManager.dataChanged(c.packageName) }
+        runCatching { BackupManager.dataChanged(c.packageName) }.let {}
     }
 
     /**

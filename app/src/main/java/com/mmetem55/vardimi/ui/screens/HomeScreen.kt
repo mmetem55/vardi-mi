@@ -123,7 +123,7 @@ fun HomeScreen(
     }
     val tcddLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}.let {}.let {}.let {}.let {}.let {}
             com.mmetem55.vardimi.data.Transit.routes("r")
                 .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
                 .take(4)

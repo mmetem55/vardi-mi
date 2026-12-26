@@ -1,4 +1,5 @@
 package com.mmetem55.vardimi.ui.screens
+import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.ui.res.stringResource
 import com.mmetem55.vardimi.R
 
@@ -212,7 +213,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                         title = "Farklı hat",
                         value = "${summary.topLines.size}",
                         sub = "${summary.topStops.size} farklı durak",
-                        icon = Icons.Filled.AltRoute,
+                        icon = Icons.AutoMirrored.Filled.AltRoute,
                         modifier = Modifier.weight(1f),
                     )
                 }

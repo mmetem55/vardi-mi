@@ -52,6 +52,6 @@ object Backup {
 }
 
 class BackupJob : JobService() {
-    override fun onStartJob(params: JobParameters): Boolean { runCatching { Backup.now(applicationContext) }; return false }
+    override fun onStartJob(params: JobParameters): Boolean { runCatching { Backup.now(applicationContext) }.let {}; return false }
     override fun onStopJob(params: JobParameters) = false
 }

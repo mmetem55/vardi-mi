@@ -11,7 +11,7 @@ object Variants {
     private val NUMBERED = Regex("-\\d+")
 
     /** İETT writes the same mark as "(-1) ", "-1", "( I )" …: one form without brackets and spaces. */
-    fun cleanMark(raw: String): String = raw.filterNot { it == '(' || it == ')' || it.isWhitespace() }.uppercase(java.util.Locale("tr"))
+    fun cleanMark(raw: String): String = raw.filterNot { it == '(' || it == ')' || it.isWhitespace() }.uppercase(java.util.Locale.forLanguageTag("tr"))
 
     /**
      * Extra (non-main) routes of one direction, as listed in the timetable. The official mark is used as it is;

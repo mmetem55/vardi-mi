@@ -55,8 +55,8 @@ object Notifier {
 
     suspend fun check(ctx: Context) {
         Repo.init(ctx)
-        runCatching { com.mmetem55.vardimi.data.UsageTracker.checkAndNotify(ctx) }
-        runCatching { com.mmetem55.vardimi.data.SpecialDays.checkAndNotify(ctx) }
+        runCatching { com.mmetem55.vardimi.data.UsageTracker.checkAndNotify(ctx) }.let {}
+        runCatching { com.mmetem55.vardimi.data.SpecialDays.checkAndNotify(ctx) }.let {}
         if (!Repo.notifyOn.value || !allowed(ctx)) return
         val all = Repo.announcements(force = true)
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
