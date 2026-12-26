@@ -63,7 +63,7 @@ private fun DocText(text: String) {
     val cs = MaterialTheme.colorScheme
     val d = remember(text) { parseDoc(text) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(cs.secondaryContainer).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(24.dp), containerColor = cs.secondaryContainer).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(d.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = cs.onSecondaryContainer)
             d.intro.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSecondaryContainer.copy(alpha = 0.85f), lineHeight = 22.sp) }
             Text(stringResource(R.string.legal_version, Legal.VERSION), style = MaterialTheme.typography.labelMedium, color = cs.onSecondaryContainer.copy(alpha = 0.7f))
@@ -89,8 +89,9 @@ fun LegalDialog(title: Int, text: Int, onClose: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             ScreenHeader(stringResource(title), null, Modifier.padding(top = 8.dp), onClose)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) { DocText(stringResource(text)) }
-            Box(Modifier.padding(16.dp)) { SmallButton(stringResource(R.string.close), onClose, filled = true) }
+            val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) { DocText(stringResource(text)) }
+            Box(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp + navPad)) { SmallButton(stringResource(R.string.close), onClose, filled = true) }
         }
     }
 }

@@ -91,7 +91,17 @@ private const val MORE = 4
 @Composable
 fun App() {
     val accepted by Legal.accepted.collectAsState()
-    if (!accepted) { ConsentScreen { Legal.accept() }; return }
+    val glass by com.mmetem55.vardimi.data.UiPrefs.glass.collectAsState()
+    val hazeState = rememberHazeState()
+    if (!accepted) {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
+            LocalHazeState provides if (glass) hazeState else null,
+        ) {
+            ConsentScreen { Legal.accept() }
+        }
+        return
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val ms = remember { MapState() }
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -102,8 +112,6 @@ fun App() {
     var cameFrom by remember { mutableStateOf<Pair<Int, List<Page>>?>(null) }
     // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
     var borrowedMap by remember { mutableStateOf(false) }
-    val glass by com.mmetem55.vardimi.data.UiPrefs.glass.collectAsState()
-    val hazeState = rememberHazeState()
     BackHandler(stack.isNotEmpty() || tab != HOME) {
         val from = cameFrom
         when {
