@@ -186,7 +186,7 @@ object Repo {
         recents.value = favPrefs.getString("recents", "")!!.split('|').filter { it.length > 2 }
         favMisc.value = favPrefs.getStringSet("misc", emptySet())!!.toSet()
         quota.value = limiter.used()
-        Traffic.init(ctx.filesDir, ctx.assets); Extra.init(ctx.cacheDir); Shapes.init(ctx, scope)
+        Traffic.init(ctx.filesDir, ctx.assets); Extra.init(ctx.cacheDir); City.init(ctx.cacheDir); Shapes.init(ctx, scope)
         scope.launch { kotlinx.coroutines.delay(500); PlaceIndex.warm(appCtx) } // ready before the map is first opened
         scope.launch { Traffic.ensureGeometry(); Traffic.refreshIndex(); Traffic.speeds() }
         scope.launch { Seed.install(ctx); runCatching { com.mmetem55.vardimi.system.Integrity.verifyDb(ctx, false) }.let {}; loadStatic(); loadStopLines(); if (!Net.isSaver) prefetchRoutes(); runCatching { metrobusByDir() }.let {} }
@@ -955,7 +955,7 @@ object Repo {
         val now = System.currentTimeMillis()
         if (!force) lineInfoCache[hat]?.let { (at, info) -> if (now - at < 6 * 3600_000L) return@withContext info }
         runCatching {
-            val xml = Http.soap(IBB, "HatServisi_GYY", mapOf("hat_kodu" to hat), timeoutMs = 12_000, retries = 0)
+            val xml = disk.read("hat_srv_${fname(hat)}", 6 * 3600_000L) ?: Http.soap(IBB, "HatServisi_GYY", mapOf("hat_kodu" to hat), timeoutMs = 12_000, retries = 0).also { if (it.isNotBlank()) disk.write("hat_srv_${fname(hat)}", it) }
             fun tag(name: String) = Regex("<" + name + ">(.*?)</" + name + ">", RegexOption.DOT_MATCHES_ALL)
                 .find(xml)?.groupValues?.get(1)?.let { Http.unescHtml(it).trim() }.orEmpty()
             val code = tag("HAT_KODU")

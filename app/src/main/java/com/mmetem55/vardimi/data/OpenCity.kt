@@ -1,5 +1,8 @@
 package com.mmetem55.vardimi.data
 
+import android.content.Context
+import android.location.Geocoder
+import com.mmetem55.vardimi.Native
 import com.mmetem55.vardimi.ui.map.Poi
 import com.mmetem55.vardimi.ui.map.PoiSet
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +54,7 @@ object OpenCity {
 
     private val memCache = ConcurrentHashMap<String, Pair<Long, List<LayerPoint>>>()
     private fun cacheFile(ctx: android.content.Context, kind: LayerKind) =
-        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "${kind.id}_v2.json")
+        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "${kind.id}_v3.json")
 
     private fun readDisk(ctx: android.content.Context?, kind: LayerKind, maxAgeMs: Long): List<LayerPoint>? {
         ctx ?: return null
@@ -81,10 +84,11 @@ object OpenCity {
     suspend fun load(kind: LayerKind, force: Boolean = false, ctx: android.content.Context? = null): List<LayerPoint> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!force) {
-            memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext it.second }
+            memCache[kind.id]?.takeIf { now - it.first < Net.ttl(kind.ttlMs) }?.let { return@withContext enrichWithNearestStop(it.second) }
             readDisk(ctx, kind, Net.ttl(kind.ttlMs))?.let {
-                memCache[kind.id] = now to it
-                return@withContext it
+                val enriched = enrichWithNearestStop(it)
+                memCache[kind.id] = now to enriched
+                return@withContext enriched
             }
         }
         val fetched = runCatching {
@@ -94,11 +98,13 @@ object OpenCity {
         }.getOrNull()
 
         if (!fetched.isNullOrEmpty()) {
-            memCache[kind.id] = now to fetched
-            writeDisk(ctx, kind, fetched)
-            return@withContext fetched
+            val clean = enrichWithNearestStop(fetched.map { it.copy(name = cleanText(it.name).ifBlank { kind.shortTitle }, sub = cleanText(it.sub), district = cleanText(it.district)) })
+            memCache[kind.id] = now to clean
+            writeDisk(ctx, kind, clean)
+            return@withContext clean
         }
-        memCache[kind.id]?.second ?: readDisk(ctx, kind, 30L * 24 * 3600_000L) ?: emptyList()
+        val fallback = memCache[kind.id]?.second ?: readDisk(ctx, kind, 30L * 24 * 3600_000L) ?: emptyList()
+        if (fallback.isNotEmpty()) enrichWithNearestStop(fallback) else fallback
     }
 
     private fun fetchDutyPharmacies(): List<LayerPoint> {
@@ -337,6 +343,96 @@ object OpenCity {
 
     private fun validIstanbul(lat: Double, lon: Double): Boolean =
         lat in 40.75..41.65 && lon in 27.95..29.95
+
+
+    private val geoCache = ConcurrentHashMap<String, String>()
+    @Volatile private var geoLoaded = false
+
+    private fun geoCacheFile(ctx: Context) =
+        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "geo_cache.json")
+
+    private fun ensureGeoLoaded(ctx: Context) {
+        if (geoLoaded) return
+        geoLoaded = true
+        runCatching {
+            val f = geoCacheFile(ctx)
+            if (!f.isFile) return@runCatching
+            val o = JSONObject(f.readText(Charsets.UTF_8))
+            val it = o.keys()
+            while (it.hasNext()) {
+                val k = it.next()
+                val v = o.optString(k)
+                if (v.isNotBlank()) geoCache[k] = v
+            }
+        }.let {}
+    }
+
+    private fun saveGeoCache(ctx: Context) {
+        runCatching {
+            val o = JSONObject()
+            for ((k, v) in geoCache) o.put(k, v)
+            geoCacheFile(ctx).writeText(o.toString(), Charsets.UTF_8)
+        }.let {}
+    }
+
+    private fun geoKey(lat: Double, lon: Double) =
+        "%.4f,%.4f".format(Locale.US, lat, lon)
+
+    /** Removes control chars, collapses whitespace, and filters placeholder strings. */
+    private fun cleanText(raw: String): String {
+        val s = raw.replace(Regex("[\p{Cntrl}]+"), " ").replace(Regex("\s+"), " ").trim()
+        if (s.equals("null", true) || s.equals("undefined", true) || s.equals("none", true) || s == "-") return ""
+        return s
+    }
+
+    /** Instant offline enrichment using the built-in Istanbul stop database (district + nearby stop). */
+    fun enrichWithNearestStop(list: List<LayerPoint>): List<LayerPoint> {
+        val d = Repo.stops.value ?: return list
+        return list.map { p ->
+            val needDist = p.district.isBlank()
+            val needSub = p.sub.isBlank()
+            if (!needDist && !needSub) return@map p
+            val nearest = runCatching { Native.nearest(p.lat, p.lon, 1).firstOrNull() }.getOrNull() ?: return@map p
+            if (nearest < 0 || nearest >= d.size) return@map p
+            val stopDist = runCatching {
+                val x = Math.toRadians(d.lon[nearest] - p.lon) * Math.cos(Math.toRadians(p.lat))
+                val y = Math.toRadians(d.lat[nearest] - p.lat)
+                Math.sqrt(x * x + y * y) * 6371000.0
+            }.getOrDefault(Double.MAX_VALUE)
+            val ilce = if (needDist && stopDist < 3000.0) cleanText(d.ilce[nearest]).let { if (it.isNotBlank()) Tr.nice(it) else "" } else p.district
+            val sub = if (needSub && stopDist < 1500.0) {
+                val stopName = cleanText(d.names[nearest]).let { if (it.isNotBlank()) Tr.nice(it) else "" }
+                if (stopName.isNotBlank() && !stopName.equals(p.name, true)) "$stopName yakını" else p.sub
+            } else p.sub
+            if (ilce == p.district && sub == p.sub) p else p.copy(sub = sub, district = ilce)
+        }
+    }
+
+    /** Cached reverse geocoding via Android's built-in Geocoder (no API key). Returns formatted address/district or null. */
+    @Suppress("DEPRECATION")
+    suspend fun reverseGeocodeCached(ctx: Context, lat: Double, lon: Double): String? = withContext(Dispatchers.IO) {
+        ensureGeoLoaded(ctx)
+        val k = geoKey(lat, lon)
+        geoCache[k]?.let { return@withContext it }
+        if (!Geocoder.isPresent()) return@withContext null
+        val res = runCatching {
+            val g = Geocoder(ctx, Locale.forLanguageTag("tr-TR"))
+            val addrs = g.getFromLocation(lat, lon, 1)
+            val a = addrs?.firstOrNull() ?: return@runCatching null
+            val parts = listOfNotNull(
+                a.thoroughfare?.takeIf { it.isNotBlank() },
+                a.subLocality?.takeIf { it.isNotBlank() },
+                a.subAdminArea?.takeIf { it.isNotBlank() },
+            ).distinct()
+            if (parts.isNotEmpty()) parts.joinToString(" · ")
+            else a.getAddressLine(0)?.substringBefore(",")?.trim()
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+        if (res != null) {
+            geoCache[k] = res
+            saveGeoCache(ctx)
+        }
+        res
+    }
 
     fun toPoiSet(kind: LayerKind, list: List<LayerPoint>, focusId: String? = null): PoiSet =
         PoiSet(

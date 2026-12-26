@@ -83,6 +83,7 @@ fun CityLayersScreen(
 
     LaunchedEffect(selectedName) { busy = true; reload(false) }
 
+    val geoSubs = remember(selectedName) { mutableStateMapOf<String, String>() }
     val filtered = remember(items, query, pos) {
         val k = trLower(query.trim())
         items
@@ -142,6 +143,15 @@ fun CityLayersScreen(
 
         Spacer(Modifier.height(8.dp))
 
+        LaunchedEffect(filtered, selectedName) {
+            val need = filtered?.take(15)?.filter { p -> p.sub.isBlank() || p.sub.endsWith(" yakını") }.orEmpty()
+            for (p in need) {
+                if (geoSubs.containsKey(p.id)) continue
+                val addr = OpenCity.reverseGeocodeCached(ctx.applicationContext, p.lat, p.lon)
+                if (!addr.isNullOrBlank()) geoSubs[p.id] = addr
+            }
+        }
+
         when {
             (busy || loadedFor != selectedName) && filtered.isNullOrEmpty() -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -172,7 +182,8 @@ fun CityLayersScreen(
                         Hint("${filtered.size} kayıt · ${selected.sourceLabel}")
                     }
                     items(filtered, key = { it.id }) { p ->
-                        val sub = listOf(p.sub, p.district).filter { it.isNotBlank() }.distinct().joinToString(" · ")
+                        val geoSub = geoSubs[p.id]
+                        val sub = if (!geoSub.isNullOrBlank()) geoSub else listOf(p.sub, p.district).filter { it.isNotBlank() }.distinct().joinToString(" · ")
                         val accent = Color(selected.color)
                         val asPoi = Poi(
                             id = p.id,

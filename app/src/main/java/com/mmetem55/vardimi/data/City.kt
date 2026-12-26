@@ -21,6 +21,15 @@ object City {
     data class Quake(val id: String, val mag: Double, val place: String, val time: Long, val depth: Double, val lat: Double, val lon: Double)
 
     private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Any?>>()
+    private var disk: DiskCache? = null
+    fun init(cacheDir: java.io.File) { disk = DiskCache(java.io.File(cacheDir, "city")) }
+    private fun diskGet(name: String, ttlMs: Long, force: Boolean, load: () -> String): String? {
+        val d = disk
+        if (!force && d != null) d.read(name, Net.ttl(ttlMs))?.takeIf { it.length > 2 }?.let { return it }
+        val fresh = runCatching(load).getOrNull()?.takeIf { it.length > 2 }
+        if (fresh != null) { d?.write(name, fresh); return fresh }
+        return d?.readAny(name)
+    }
     /** Cache key that changes with the place (about 1 km), so a moved user never sees another district. */
     private fun key(p: String, lat: Double, lon: Double) = "$p:${Math.round(lat * 100)}:${Math.round(lon * 100)}"
     private suspend fun <T> cached(key: String, ttlMs: Long, force: Boolean, load: () -> T?): T? = withContext(Dispatchers.IO) {
@@ -32,7 +41,9 @@ object City {
     }
 
     suspend fun weather(lat: Double, lon: Double, force: Boolean = false): Weather? = cached(key("w", lat, lon), 10 * 60_000L, force) {
-        val j = JSONObject(Http.get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%%2FIstanbul&forecast_days=4".format(Locale.US, lat, lon)))
+        val wKey = key("w", lat, lon).replace(":", "_")
+        val raw = diskGet("$wKey.json", 10 * 60_000L, force) { Http.get("https://api.open-meteo.com/v1/forecast?latitude=%.3f&longitude=%.3f&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%%2FIstanbul&forecast_days=4".format(Locale.US, lat, lon)) } ?: return@cached null
+        val j = JSONObject(raw)
         val c = j.getJSONObject("current"); val d = j.getJSONObject("daily")
         val t = d.getJSONArray("time"); val wc = d.getJSONArray("weather_code"); val mx = d.getJSONArray("temperature_2m_max"); val mn = d.getJSONArray("temperature_2m_min"); val pr = d.getJSONArray("precipitation_probability_max")
         Weather(c.getDouble("temperature_2m"), c.getDouble("apparent_temperature"), c.getInt("weather_code"), c.getDouble("wind_speed_10m"), c.getInt("relative_humidity_2m"),
@@ -44,7 +55,8 @@ object City {
     /** The three stations nearest to ([lat],[lon]) with their latest reading of today. */
     suspend fun air(lat: Double, lon: Double, force: Boolean = false): List<Air>? = cached(key("aq", lat, lon), 15 * 60_000L, force) {
         val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
-        val st = JSONArray(Http.get("$base/GetAQIStations"))
+        val stRaw = diskGet("aq_stations.json", 24 * 3600_000L, force) { Http.get("$base/GetAQIStations") } ?: return@cached null
+        val st = JSONArray(stRaw)
         val list = (0 until st.length()).mapNotNull { i -> val o = st.getJSONObject(i); POINT_RX.find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) } }
         val f = SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = Repo.IST }.format(Date())
         // nearest stations first; stations without a current reading drop behind those that have one
@@ -60,7 +72,8 @@ object City {
     /** All Istanbul air quality stations with their latest available reading (for the map layer). */
     suspend fun allAirStations(force: Boolean = false): List<Air>? = cached("aq_all", 15 * 60_000L, force) {
         val base = "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler"
-        val st = JSONArray(Http.get("$base/GetAQIStations"))
+        val stRaw = diskGet("aq_stations.json", 24 * 3600_000L, force) { Http.get("$base/GetAQIStations") } ?: return@cached null
+        val st = JSONArray(stRaw)
         val list = (0 until st.length()).mapNotNull { i ->
             val o = st.getJSONObject(i)
             POINT_RX.find(o.optString("Location"))?.let { Triple(o, it.groupValues[2].toDouble(), it.groupValues[1].toDouble()) }
@@ -103,7 +116,8 @@ object City {
         val utc = TimeZone.getTimeZone("UTC"); val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = utc }
         val end = Date(); val start = Date(end.time - 7L * 24 * 3600_000)
         val url = "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter?start=${java.net.URLEncoder.encode(f.format(start), "UTF-8")}&end=${java.net.URLEncoder.encode(f.format(end), "UTF-8")}&format=json&orderby=timedesc&limit=40&minlat=39.5&maxlat=41.9&minlon=26.0&maxlon=31.0&minmag=1.5"
-        val a = JSONArray(Http.get(url, 30_000))
+        val qRaw = diskGet("quakes.json", 5 * 60_000L, force) { Http.get(url, 30_000) } ?: return@cached null
+        val a = JSONArray(qRaw)
         val p = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = utc }
         List(a.length()) { i -> val o = a.getJSONObject(i); Quake(o.optString("eventID"), o.optString("magnitude").toDoubleOrNull() ?: 0.0, o.optString("location"), p.parse(o.optString("date").take(19))?.time ?: 0L, o.optString("depth").toDoubleOrNull() ?: 0.0, o.optString("latitude").toDoubleOrNull() ?: 0.0, o.optString("longitude").toDoubleOrNull() ?: 0.0) }
     }
@@ -114,7 +128,8 @@ object City {
     const val DAMS_ATTRIBUTION = "Kaynak: dolulukorani.com API · CC BY 4.0"
     /** Istanbul's reservoirs; the source refreshes twice a day, so a 30 minute cache is plenty. */
     suspend fun dams(force: Boolean = false): Dams? = cached("dams", 30 * 60_000L, force) {
-        val o = JSONObject(Http.get("https://www.dolulukorani.com/api/v1/provinces/istanbul", 30_000))
+        val dRaw = diskGet("dams.json", 30 * 60_000L, force) { Http.get("https://www.dolulukorani.com/api/v1/provinces/istanbul", 30_000) } ?: return@cached null
+        val o = JSONObject(dRaw)
         val a = o.getJSONArray("dams")
         val list = (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optBoolean("hasData") && !it.isNull("fillRate") }
             .map { Dam(it.optString("name"), it.optDouble("fillRate"), it.optString("capacity"), it.optString("currentVolume")) }.sortedByDescending { it.fill }
@@ -125,7 +140,8 @@ object City {
     data class TrafficPoint(val time: String, val index: Int)
     /** Hourly Istanbul traffic index history (İBB TKM). */
     suspend fun trafficHistory(force: Boolean = false): List<TrafficPoint>? = cached("traffic_hist", 15 * 60_000L, force) {
-        val a = JSONArray(Http.get("https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H", 20_000))
+        val tRaw = diskGet("traffic_hist.json", 15 * 60_000L, force) { Http.get("https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H", 20_000) } ?: return@cached null
+        val a = JSONArray(tRaw)
         List(a.length()) { i ->
             val o = a.getJSONObject(i)
             val t = o.optString("TrafficIndexDate").let { if (it.length >= 16) it.substring(11, 16) else it }
