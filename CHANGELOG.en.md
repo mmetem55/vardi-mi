@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Arayüz: Hat duyurularına ayırıcı/rozet ve durak varışlarına animasyon/shimmer eklendi**
 - **Düzeltme: Eksik FOSS arayüz kütüphaneleri app/build.gradle.kts içine eklendi**
 - **Düzeltme: AGP 9 için kotlin.android eklentisi kaldırıldı**
 - **Arayüz: Konfetti Compose, Compose stability, sayaç ve timeline bileşenleri eklendi**
