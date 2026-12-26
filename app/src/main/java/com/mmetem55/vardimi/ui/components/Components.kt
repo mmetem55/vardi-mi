@@ -4,6 +4,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.*
@@ -45,10 +46,13 @@ fun Modifier.pressScale(src: androidx.compose.foundation.interaction.MutableInte
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, extraLarge: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val enter = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { enter.animateTo(1f, androidx.compose.animation.core.tween(260)) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+    }
     Card(
-        modifier = modifier.fillMaxWidth().animateContentSize().graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 14.dp.toPx() },
+        modifier = modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)).graphicsLayer { alpha = enter.value.coerceIn(0f, 1f); translationY = (1f - enter.value) * 12.dp.toPx() },
         shape = if (extraLarge) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -91,12 +95,14 @@ fun Monogram(text: String, modifier: Modifier = Modifier, large: Boolean = true)
 @Composable
 fun IconAction(icon: ImageVector, desc: String?, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = false, busy: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    val bg by androidx.compose.animation.animateColorAsState(if (active) cs.tertiaryContainer else cs.surfaceContainerHigh, androidx.compose.animation.core.tween(180), label = "iaBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (active) cs.onTertiaryContainer else cs.onSurfaceVariant, androidx.compose.animation.core.tween(180), label = "iaFg")
     Box(
-        modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(if (active) cs.tertiaryContainer else cs.surfaceContainerHigh).clickable(onClick = onClick),
+        modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(bg).border(1.dp, cs.outlineVariant.copy(alpha = if (active) 0.45f else 0.22f), RoundedCornerShape(12.dp)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-        else Icon(icon, desc, Modifier.size(20.dp), tint = if (active) cs.onTertiaryContainer else cs.onSurfaceVariant)
+        else Icon(icon, desc, Modifier.size(20.dp), tint = fg)
     }
 }
 @Composable
@@ -111,10 +117,12 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (k, label) ->
             val on = k == selected
+            val sBg by androidx.compose.animation.animateColorAsState(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.animation.core.tween(180), label = "segBg")
+            val sFg by androidx.compose.animation.animateColorAsState(if (on) cs.onPrimary else cs.onSurfaceVariant, androidx.compose.animation.core.tween(180), label = "segFg")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent).clickable { onSelect(k) }.padding(vertical = 8.dp, horizontal = 8.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(sBg).clickable { onSelect(k) }.padding(vertical = 8.dp, horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) cs.onPrimary else cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = sFg, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
     }
 }

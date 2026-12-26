@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.mmetem55.vardimi.data.UiPrefs
@@ -35,12 +37,26 @@ private val DarkColors = darkColorScheme(
 )
 
 private val Typo = Typography(
-    headlineSmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
+    displaySmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp),
+    headlineSmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 32.sp, letterSpacing = (-0.25).sp),
+    titleLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 28.sp, letterSpacing = (-0.15).sp),
+    titleMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
+    titleSmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
     bodyLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp),
-    labelLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
+    labelLarge = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp),
+    labelMedium = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
+    labelSmall = TextStyle(fontFamily = FontFamily.Default, fontWeight = FontWeight.Medium, fontSize = 11.sp, lineHeight = 14.sp),
+)
+
+private val ExpressiveShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 val LocalDark = staticCompositionLocalOf { false }
@@ -65,8 +81,8 @@ private fun schemeFrom(h: Float, k: Float, dark: Boolean, amoled: Boolean): Colo
     surface = if (amoled) Color.Black else hsl(h, .10f, .08f), onSurface = hsl(h, .08f, .90f),
     surfaceVariant = hsl(h, .10f, .22f), onSurfaceVariant = hsl(h, .12f, .78f), outline = hsl(h, .08f, .58f), outlineVariant = hsl(h, .10f, .28f),
     surfaceContainerLowest = if (amoled) Color.Black else hsl(h, .10f, .06f),
-    surfaceContainerLow = if (amoled) Color(0xFF111214) else hsl(h, .10f, .11f), surfaceContainer = if (amoled) Color(0xFF16171A) else hsl(h, .10f, .13f),
-    surfaceContainerHigh = if (amoled) Color(0xFF1E1F23) else hsl(h, .10f, .17f), surfaceContainerHighest = if (amoled) Color(0xFF27282C) else hsl(h, .10f, .21f),
+    surfaceContainerLow = if (amoled) Color(0xFF0F1013) else hsl(h, .10f, .11f), surfaceContainer = if (amoled) Color(0xFF15171B) else hsl(h, .10f, .13f),
+    surfaceContainerHigh = if (amoled) Color(0xFF1D1F24) else hsl(h, .10f, .17f), surfaceContainerHighest = if (amoled) Color(0xFF26282E) else hsl(h, .10f, .21f),
 )
 }
 
@@ -78,12 +94,12 @@ fun VardiTheme(content: @Composable () -> Unit) {
     val ctx = LocalContext.current
     val scheme = if (pal == 0 && Build.VERSION.SDK_INT >= 31) {
         val d = if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        if (dark && amoled) d.copy(background = Color.Black, surface = Color.Black, surfaceContainerLow = Color(0xFF111214)) else if (!dark) d.copy(background = Color.White, surface = Color.White) else d
+        if (dark && amoled) d.copy(background = Color.Black, surface = Color.Black, surfaceContainerLow = Color(0xFF0F1013), surfaceContainer = Color(0xFF15171B), surfaceContainerHigh = Color(0xFF1D1F24), surfaceContainerHighest = Color(0xFF26282E), outlineVariant = Color(0xFF2B2E35)) else if (!dark) d.copy(background = Color.White, surface = Color.White) else d
     } else UiPrefs.PALETTES[(if (pal == 0) 1 else pal).coerceIn(1, UiPrefs.PALETTES.size) - 1].let { (h, k) -> schemeFrom(h, k, dark, amoled) }
     val view = LocalView.current
     if (!view.isInEditMode) SideEffect {
         val w = (view.context as Activity).window
         WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
     }
-    CompositionLocalProvider(LocalDark provides dark) { MaterialTheme(colorScheme = scheme, typography = Typo, content = content) }
+    CompositionLocalProvider(LocalDark provides dark) { MaterialTheme(colorScheme = scheme, typography = Typo, shapes = ExpressiveShapes, content = content) }
 }
