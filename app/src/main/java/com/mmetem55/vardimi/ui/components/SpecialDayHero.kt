@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.mmetem55.vardimi.data.SpecialDays
 import com.mmetem55.vardimi.data.SpecialDays.Motif
 import com.mmetem55.vardimi.data.SpecialDays.SpecialDay
+import nl.dionsegijn.konfetti.compose.rememberReduceMotion
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin

@@ -45,7 +45,12 @@ import com.mmetem55.vardimi.ui.components.PillChip
 import com.mmetem55.vardimi.ui.components.SearchField
 import com.mmetem55.vardimi.ui.components.SpecialDayBackdrop
 import com.mmetem55.vardimi.ui.components.SpecialDayBanner
-import com.mmetem55.vardimi.ui.components.rememberReduceMotion
+import androidx.compose.ui.graphics.toArgb
+import nl.dionsegijn.konfetti.compose.rememberReduceMotion
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import java.util.concurrent.TimeUnit
 import com.mmetem55.vardimi.ui.components.SectionTitle
 import com.mmetem55.vardimi.ui.components.StarButton
 import com.mmetem55.vardimi.ui.components.Tile
@@ -571,6 +576,8 @@ fun HomeScreen(
             }
         }
     }
+    KonfettiView(state = heroKonfetti, modifier = Modifier.fillMaxSize())
+    }
 }
 
 
@@ -612,8 +619,6 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
                 }
             }
         }
-    }
-    KonfettiView(state = heroKonfetti, modifier = Modifier.fillMaxSize())
     }
 }
 

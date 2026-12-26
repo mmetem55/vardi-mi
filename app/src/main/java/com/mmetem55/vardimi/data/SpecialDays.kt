@@ -310,4 +310,11 @@ object SpecialDays {
         prefs.edit().putString(PREF_KEY_LAST, key).apply()
         Notifier.postThemed(ctx, day.title, body, day.accentColor.toInt())
     }
+
+    /** TEMPORARY: sends a one-off preview notification for the selected special day without affecting daily state. */
+    fun previewNotify(ctx: Context, day: SpecialDay): Boolean {
+        if (!Notifier.allowed(ctx)) return false
+        Notifier.postThemed(ctx, day.title, day.notifBody, day.accentColor.toInt())
+        return true
+    }
 }
