@@ -1,6 +1,7 @@
 package com.mmetem55.vardimi.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -120,25 +121,64 @@ fun HomeScreen(
                 .take(5)
         }.getOrDefault(emptyList())
     }
-    val transitLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
+    val tcddLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
             runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
-            com.mmetem55.vardimi.data.Transit.routes
+            com.mmetem55.vardimi.data.Transit.routes("r")
                 .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
-                .take(6)
+                .take(4)
         }
     }
-    val transitStopHits by produceState<List<Pair<String, com.mmetem55.vardimi.data.Transit.Stop>>>(emptyList(), key) {
+    val tcddStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
             runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
-            val out = ArrayList<Pair<String, com.mmetem55.vardimi.data.Transit.Stop>>()
-            for (mode in listOf("r", "f", "b")) {
-                com.mmetem55.vardimi.data.Transit.stopsOf(mode)
-                    .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
-                    .take(3)
-                    .forEach { out.add(mode to it) }
-            }
-            out
+            com.mmetem55.vardimi.data.Transit.stopsOf("r")
+                .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
+                .take(5)
+        }
+    }
+    val metrobusSet = remember { Repo.metrobusLines().toSet() }
+    val metrobusLineHits = remember(hatHits, metrobusSet) { hatHits.filter { it.code in metrobusSet } }
+    val iettLineHits = remember(hatHits, metrobusSet) { hatHits.filter { it.code !in metrobusSet } }
+    val metrobusStopHits by produceState<List<com.mmetem55.vardimi.data.Repo.MbStop>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching {
+                Repo.metrobusByDir().stops.values.flatten().distinctBy { it.code }
+                    .filter { trLower(it.name).contains(key) }
+                    .take(5)
+            }.getOrDefault(emptyList())
+        }
+    }
+    val ferryLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            com.mmetem55.vardimi.data.Transit.routes("f")
+                .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
+                .take(5)
+        }
+    }
+    val ferryStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            com.mmetem55.vardimi.data.Transit.stopsOf("f")
+                .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
+                .take(5)
+        }
+    }
+    val minibusLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            com.mmetem55.vardimi.data.Transit.routes("b")
+                .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
+                .take(5)
+        }
+    }
+    val minibusStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
+        value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            com.mmetem55.vardimi.data.Transit.stopsOf("b")
+                .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
+                .take(5)
         }
     }
 
@@ -213,7 +253,7 @@ fun HomeScreen(
             item(key = "upd") { com.mmetem55.vardimi.ui.components.UpdateBanner() }
 
         if (key.isNotEmpty()) {
-            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty() && vehicleHits.isEmpty() && railLineHits.isEmpty() && railStationHits.isEmpty() && transitLineHits.isEmpty() && transitStopHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
+            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty() && vehicleHits.isEmpty() && railLineHits.isEmpty() && railStationHits.isEmpty() && tcddLineHits.isEmpty() && tcddStopHits.isEmpty() && metrobusStopHits.isEmpty() && ferryLineHits.isEmpty() && ferryStopHits.isEmpty() && minibusLineHits.isEmpty() && minibusStopHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
             if (vehicleHits.isNotEmpty()) item(key = "vl") { SectionTitle("Canlı Araçlar", Modifier.padding(horizontal = 16.dp)) }
             items(vehicleHits, key = { "v_${it.door}_${it.plate}" }) { v ->
                 val sub = listOfNotNull(
@@ -255,7 +295,8 @@ fun HomeScreen(
                     },
                 )
             }
-            if (railLineHits.isNotEmpty() || railStationHits.isNotEmpty()) item(key = "rl_hdr") { SectionTitle("Raylı Sistem", Modifier.padding(horizontal = 16.dp)) }
+            // ---- Raylı Sistem (Hatlar ve İstasyonlar ayrı — banliyö dahil)
+            if (railLineHits.isNotEmpty() || tcddLineHits.isNotEmpty()) item(key = "rl_lines_hdr") { SectionTitle("Raylı Sistem Hatları", Modifier.padding(horizontal = 16.dp)) }
             items(railLineHits, key = { "rl_${it.id}" }) { r ->
                 CompactRow(
                     badge = null,
@@ -270,12 +311,12 @@ fun HomeScreen(
                     },
                 )
             }
-            items(railStationHits, key = { "rs_${it.id}" }) { s ->
+            items(tcddLineHits, key = { "tcr_${it.id}" }) { t ->
                 CompactRow(
                     badge = null,
-                    title = s.name,
-                    subtitle = s.line,
-                    onClick = { onRailStation(s.id) },
+                    title = t.title,
+                    subtitle = listOf(t.badge, t.subtitle).filter { it.isNotBlank() }.joinToString(" · "),
+                    onClick = { onTransitLine(t.id) },
                     modifier = Modifier.padding(horizontal = 16.dp),
                     badgeContent = {
                         Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF00695C).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
@@ -284,13 +325,61 @@ fun HomeScreen(
                     },
                 )
             }
-            if (transitLineHits.isNotEmpty() || transitStopHits.isNotEmpty()) item(key = "tr_hdr") { SectionTitle("Vapur, Marmaray ve Minibüs", Modifier.padding(horizontal = 16.dp)) }
-            items(transitLineHits, key = { "tl_${it.id}" }) { t ->
-                val (ic, col) = when (t.mode) {
-                    "f" -> Icons.Filled.DirectionsBoat to Color(0xFF0097A7)
-                    "r" -> Icons.Filled.Train to Color(0xFF00695C)
-                    else -> Icons.Filled.AirportShuttle to Color(0xFFF9A825)
-                }
+            if (railStationHits.isNotEmpty() || tcddStopHits.isNotEmpty()) item(key = "rl_stops_hdr") { SectionTitle("Raylı Sistem İstasyonları", Modifier.padding(horizontal = 16.dp)) }
+            items(railStationHits, key = { "rs_${it.id}" }) { s ->
+                CompactRow(
+                    badge = null,
+                    title = s.name,
+                    subtitle = s.line,
+                    onClick = { onRailStation(s.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF3D6FE0).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Subway, null, Modifier.size(19.dp), tint = Color(0xFF3D6FE0))
+                        }
+                    },
+                )
+            }
+            items(tcddStopHits, key = { "tcs_${it.id}" }) { st ->
+                CompactRow(
+                    badge = null,
+                    title = com.mmetem55.vardimi.data.Transit.label(st),
+                    subtitle = "İstasyon",
+                    onClick = { onTransitStop(st.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF00695C).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Train, null, Modifier.size(19.dp), tint = Color(0xFF00695C))
+                        }
+                    },
+                )
+            }
+
+            // ---- Metrobüs (Hatlar ve Duraklar ayrı)
+            if (metrobusLineHits.isNotEmpty()) item(key = "mb_lines_hdr") { SectionTitle("Metrobüs Hatları", Modifier.padding(horizontal = 16.dp)) }
+            items(metrobusLineHits, key = { "mb_${it.code}" }) { h ->
+                CompactRow(h.code, h.name, "%.1f km · ${h.tarife}".format(h.km), { Repo.addRecent("L:${h.code}"); onLine(h.code) }, Modifier.padding(horizontal = 16.dp),
+                    trailing = { StarButton(h.code in favL) { Repo.toggleFavLine(h.code) } })
+            }
+            if (metrobusStopHits.isNotEmpty()) item(key = "mb_stops_hdr") { SectionTitle("Metrobüs Durakları", Modifier.padding(horizontal = 16.dp)) }
+            items(metrobusStopHits, key = { "mbs_${it.code}" }) { ms ->
+                CompactRow(
+                    badge = null,
+                    title = ms.name,
+                    subtitle = ms.lines.joinToString(" · "),
+                    onClick = { onStop(ms.code) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFE53935).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Train, null, Modifier.size(19.dp), tint = Color(0xFFE53935))
+                        }
+                    },
+                )
+            }
+
+            // ---- Deniz Ulaşımı (Hatlar ve İskeleler ayrı)
+            if (ferryLineHits.isNotEmpty()) item(key = "fr_lines_hdr") { SectionTitle("Deniz Ulaşımı Hatları", Modifier.padding(horizontal = 16.dp)) }
+            items(ferryLineHits, key = { "fl_${it.id}" }) { t ->
                 CompactRow(
                     badge = null,
                     title = t.title,
@@ -298,37 +387,67 @@ fun HomeScreen(
                     onClick = { onTransitLine(t.id) },
                     modifier = Modifier.padding(horizontal = 16.dp),
                     badgeContent = {
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(col.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                            Icon(ic, null, Modifier.size(19.dp), tint = col)
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF0097A7).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.DirectionsBoat, null, Modifier.size(19.dp), tint = Color(0xFF0097A7))
                         }
                     },
                 )
             }
-            items(transitStopHits, key = { "ts_${it.first}_${it.second.id}" }) { (mode, st) ->
-                val (ic, col, lbl) = when (mode) {
-                    "f" -> Triple(Icons.Filled.DirectionsBoat, Color(0xFF0097A7), "İskele")
-                    "r" -> Triple(Icons.Filled.Train, Color(0xFF00695C), "İstasyon")
-                    else -> Triple(Icons.Filled.AirportShuttle, Color(0xFFF9A825), "Minibüs Durağı")
-                }
+            if (ferryStopHits.isNotEmpty()) item(key = "fr_stops_hdr") { SectionTitle("İskeleler", Modifier.padding(horizontal = 16.dp)) }
+            items(ferryStopHits, key = { "fs_${it.id}" }) { st ->
                 CompactRow(
                     badge = null,
                     title = com.mmetem55.vardimi.data.Transit.label(st),
-                    subtitle = lbl,
+                    subtitle = "İskele",
                     onClick = { onTransitStop(st.id) },
                     modifier = Modifier.padding(horizontal = 16.dp),
                     badgeContent = {
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(col.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                            Icon(ic, null, Modifier.size(19.dp), tint = col)
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFF0097A7).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.DirectionsBoat, null, Modifier.size(19.dp), tint = Color(0xFF0097A7))
                         }
                     },
                 )
             }
-            if (hatHits.isNotEmpty()) item(key = "hl") { SectionTitle(stringResource(R.string.tab_lines), Modifier.padding(horizontal = 16.dp)) }
-            items(hatHits, key = { "h" + it.code }) { h ->
+
+            // ---- Minibüs (Hatlar ve Duraklar ayrı)
+            if (minibusLineHits.isNotEmpty()) item(key = "mn_lines_hdr") { SectionTitle("Minibüs Hatları", Modifier.padding(horizontal = 16.dp)) }
+            items(minibusLineHits, key = { "ml_${it.id}" }) { t ->
+                CompactRow(
+                    badge = null,
+                    title = t.title,
+                    subtitle = listOf(t.badge, t.subtitle).filter { it.isNotBlank() }.joinToString(" · "),
+                    onClick = { onTransitLine(t.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFF9A825).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.AirportShuttle, null, Modifier.size(19.dp), tint = Color(0xFFF9A825))
+                        }
+                    },
+                )
+            }
+            if (minibusStopHits.isNotEmpty()) item(key = "mn_stops_hdr") { SectionTitle("Minibüs Durakları", Modifier.padding(horizontal = 16.dp)) }
+            items(minibusStopHits, key = { "ms_${it.id}" }) { st ->
+                CompactRow(
+                    badge = null,
+                    title = com.mmetem55.vardimi.data.Transit.label(st),
+                    subtitle = "Minibüs Durağı",
+                    onClick = { onTransitStop(st.id) },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(Color(0xFFF9A825).copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.AirportShuttle, null, Modifier.size(19.dp), tint = Color(0xFFF9A825))
+                        }
+                    },
+                )
+            }
+
+            // ---- İETT Otobüs (Hatlar ve Duraklar ayrı)
+            if (iettLineHits.isNotEmpty()) item(key = "hl") { SectionTitle("İETT Hatları", Modifier.padding(horizontal = 16.dp)) }
+            items(iettLineHits, key = { "h" + it.code }) { h ->
                 CompactRow(h.code, h.name, "%.1f km · ${h.tarife}".format(h.km), { Repo.addRecent("L:${h.code}"); onLine(h.code) }, Modifier.padding(horizontal = 16.dp),
                     trailing = { StarButton(h.code in favL) { Repo.toggleFavLine(h.code) } })
             }
-            if (stopHits.isNotEmpty()) item(key = "sl") { SectionTitle(stringResource(R.string.tab_stops), Modifier.padding(horizontal = 16.dp)) }
+            if (stopHits.isNotEmpty()) item(key = "sl") { SectionTitle("İETT Durakları", Modifier.padding(horizontal = 16.dp)) }
             items(stopHits, key = { "s" + it }) { i ->
                 val d = db!!
                 CompactRow(null, d.names[i], stopMeta(d.ilce[i], d.yon[i], d.codes[i]), { Repo.addRecent("S:${d.codes[i]}"); onStop(d.codes[i]) }, Modifier.padding(horizontal = 16.dp), stop = true,
@@ -346,16 +465,16 @@ fun HomeScreen(
         item(key = "tiles") {
             // one swipeable strip: the everyday actions first, then every transport mode and city service
             androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(86.dp), accent = true) }
-                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(86.dp)) }
-                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(96.dp), accent = true) }
+                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(96.dp)) }
             }
         }
 
@@ -372,7 +491,7 @@ fun HomeScreen(
         }
 
         if (nearby.isNotEmpty() && db != null) {
-            item(key = "nh") { SectionTitle(stringResource(R.string.nearby), Modifier.padding(horizontal = 20.dp), trailing = { TextButton(onStops) { Text(stringResource(R.string.show_all_short)) } }) }
+            item(key = "nh") { SectionTitle(stringResource(R.string.nearby), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).clickable(onClick = onStops).padding(horizontal = 11.dp, vertical = 5.dp)) }) }
             items(nearby, key = { "n" + it.idx }) { n ->
                 val d = db!!
                 CompactRow(null, d.names[n.idx], listOf(d.yon[n.idx].takeIf { it.isNotBlank() }?.let { S(R.string.toward, it) }, Repo.linesAt(d.codes[n.idx]).take(6).joinToString(" · ").ifBlank { null }).filterNotNull().joinToString("  ·  ").ifBlank { d.ilce[n.idx] }, { Repo.addRecent("S:${d.codes[n.idx]}"); onStop(d.codes[n.idx]) }, Modifier.padding(horizontal = 16.dp), stop = true,
@@ -382,7 +501,7 @@ fun HomeScreen(
 
         if (recents.isNotEmpty()) item(key = "recent") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 20.dp), trailing = { TextButton({ Repo.clearRecents() }) { Text(stringResource(R.string.clear)) } })
+                SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.clear), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).clickable { Repo.clearRecents() }.padding(horizontal = 11.dp, vertical = 5.dp)) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(recents, key = { it }) { r ->
                         val code = r.substring(2)
@@ -432,15 +551,15 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
     }
     if (loading && weather == null && air == null && quake == null && parks.isEmpty()) { CitySkeleton(); return }
     if (weather == null && air == null && quake == null && parks.isEmpty()) return
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(22.dp)).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             weather?.let { w -> val (txt, icon) = wx(w.code); CityCell(Modifier.weight(1.3f), icon, "${Math.round(w.temp)}°", stringResource(txt)) }
             air?.let { a -> val band = a.index?.let { aqiBand(it) }; CityCell(Modifier.weight(1.2f), Icons.Filled.Air, "${a.index}", band?.let { stringResource(it.first) } ?: "", band?.second) }
-            quake?.let { q -> CityCell(Modifier.weight(1f), Icons.Filled.Sensors, "%.1f".format(java.util.Locale.US, q.mag), stringResource(R.string.home_quake)) }
+            quake?.let { q -> CityCell(Modifier.weight(1f), Icons.Filled.Sensors, "%.1f".format(java.util.Locale.US, q.mag), "Deprem") }
         }
         if (parks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onPark), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_parks), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant); Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+                Text(stringResource(R.string.home_parks), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant); Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 3.dp))
             }
             parks.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
