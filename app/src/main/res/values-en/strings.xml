@@ -117,12 +117,12 @@
     <string name="notify_enable">Turn on notifications</string>
     <string name="fav_notify_hint">Turn on notifications for favourite line announcements.</string>
     <string name="set_backup">Backup</string>
-    <string name="set_backup_sub">Favourites, settings and theme are included in the Android backup.</string>
+    <string name="set_backup_sub">Favourites, settings, theme and usage summaries are saved to a JSON backup file and Android Auto Backup.</string>
     <string name="backup_now">Back up</string>
     <string name="restore">Restore</string>
     <string name="backup_done">Backup created.</string>
     <string name="restore_done">Data reloaded.</string>
-    <string name="restore_note">Restored automatically after reinstalling or on a new device.</string>
+    <string name="restore_note">After clearing app storage, tap Restore to pick your saved JSON backup file. Android cloud backup restores automatically on reinstall or a new device.</string>
     <string name="restore_fail">Could not read the backup file.</string>
     <string name="set_logs">Error log</string>
     <string name="set_logs_sub">Error reports stay on the device unless you share them.</string>
@@ -146,6 +146,8 @@
     <string name="metrobus_live">Live metrobus (34G)</string>
     <string name="last_backup">Last backup request: %1$s</string>
     <string name="backup_requested">Backup requested.</string>
+    <string name="backup_saved">Backup file saved.</string>
+    <string name="backup_fail">Could not save the backup file.</string>
     <string name="auto_backup">Weekly automatic backup</string>
     <string name="auto_backup_sub">Once a week</string>
     <string name="set_appearance">Appearance</string>
@@ -522,4 +524,5 @@
     <string name="api_diag_copied">Report copied to clipboard</string>
     <string name="theme_glass">Translucent glass effect</string>
     <string name="theme_glass_sub">Subtle frosted glass blur on menus (recommended on Android 12+)</string>
+    <string name="location_unavailable">Could not get location. Please check GPS settings.</string>
 </resources>

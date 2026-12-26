@@ -27,6 +27,7 @@ import com.mmetem55.vardimi.ui.components.stopMeta
 import com.mmetem55.vardimi.ui.map.MapState
 import com.mmetem55.vardimi.ui.map.lastLocation
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class StopRow(val idx: Int, val sub: String, val meters: Int)
@@ -39,9 +40,21 @@ fun StopsScreen(ms: MapState, onOpen: (Int) -> Unit, onBack: (() -> Unit)? = nul
     val favs by Repo.favStops.collectAsState()
     var q by rememberSaveable { mutableStateOf("") }
     var onlyFav by rememberSaveable { mutableStateOf(false) }
-    val me = remember { ms.user ?: lastLocation(ctx) }
+    val scope = rememberCoroutineScope()
+    var me by remember { mutableStateOf(ms.user ?: lastLocation(ctx)) }
+    val locPerm = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        if (com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
+            scope.launch {
+                val fresh = ms.user ?: lastLocation(ctx) ?: com.mmetem55.vardimi.ui.map.Locator.fresh(ctx)
+                if (fresh != null) { ms.user = fresh; me = fresh }
+            }
+        }
+    }
+    LaunchedEffect(ms.user) { if (ms.user != null) me = ms.user }
     var rows by remember { mutableStateOf<List<StopRow>>(emptyList()) }
-    LaunchedEffect(db, q, onlyFav, favs) {
+    LaunchedEffect(db, q, onlyFav, favs, me) {
         val d = db ?: return@LaunchedEffect
         rows = withContext(Dispatchers.Default) {
             val k = trLower(q.trim())
@@ -62,7 +75,24 @@ fun StopsScreen(ms: MapState, onOpen: (Int) -> Unit, onBack: (() -> Unit)? = nul
         ScreenHeader(stringResource(R.string.tab_stops), db?.let { "${it.size}" }, Modifier.padding(top = 12.dp), onBack)
         SearchField(q, { q = it }, stringResource(R.string.search_stops), Modifier.padding(16.dp, 8.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { FilterChip(!onlyFav && q.isBlank(), { onlyFav = false; q = "" }, { Text(stringResource(R.string.nearby)) }, leadingIcon = { Icon(Icons.Filled.NearMe, null, Modifier.size(18.dp)) }) }
+            item {
+                FilterChip(
+                    !onlyFav && q.isBlank(),
+                    {
+                        onlyFav = false; q = ""
+                        if (!com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
+                            locPerm.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                        } else if (me == null) {
+                            scope.launch {
+                                val fresh = ms.user ?: lastLocation(ctx) ?: com.mmetem55.vardimi.ui.map.Locator.fresh(ctx)
+                                if (fresh != null) { ms.user = fresh; me = fresh }
+                            }
+                        }
+                    },
+                    { Text(stringResource(R.string.nearby)) },
+                    leadingIcon = { Icon(Icons.Filled.NearMe, null, Modifier.size(18.dp)) }
+                )
+            }
             item { FilterChip(onlyFav, { onlyFav = !onlyFav }, { Text(stringResource(R.string.favorites)) }, leadingIcon = { Icon(Icons.Filled.Star, null, Modifier.size(18.dp)) }) }
         }
         if (db == null) Text(stringResource(R.string.loading_db), Modifier.padding(24.dp))

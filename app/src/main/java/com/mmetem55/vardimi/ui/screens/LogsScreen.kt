@@ -43,7 +43,7 @@ fun LogsScreen(onBack: () -> Unit) {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Hint(stringResource(R.string.logs_preview_note))
-                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface) {
                         Text(text, Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(10.dp), fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 14.sp)
                     }
                 }
@@ -80,7 +80,7 @@ private fun LogCard(e: CrashEntry, onShare: () -> Unit) {
         }
         Text(e.text.lineSequence().firstOrNull { it.isNotBlank() } ?: "", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = if (open) 1 else 2, overflow = TextOverflow.Ellipsis)
         if (open) {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest, contentColor = MaterialTheme.colorScheme.onSurface) {
                 Text(e.text.trim(), Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()).padding(10.dp), fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 14.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

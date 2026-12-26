@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 private fun rememberNear(ms: MapState, ask: Int): Pair<Double, Double>? {
     val ctx = LocalContext.current
     var near by remember { mutableStateOf((ms.user ?: Locator.last(ctx))?.let { it.latitude to it.longitude }) }
-    LaunchedEffect(ask) { if (near == null && Locator.allowed(ctx)) near = Locator.fresh(ctx)?.let { it.latitude to it.longitude } }
+    LaunchedEffect(ask, ms.user) { if (ms.user != null) near = ms.user?.let { it.latitude to it.longitude } else if (near == null && Locator.allowed(ctx)) near = (Locator.last(ctx) ?: Locator.fresh(ctx))?.let { it.latitude to it.longitude } }
     return near
 }
 

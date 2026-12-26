@@ -431,13 +431,36 @@ internal fun PlaceField(icon: androidx.compose.ui.graphics.vector.ImageVector, v
 @Composable
 internal fun PlacePicker(ms: MapState, onDismiss: () -> Unit, extra: List<Place> = emptyList(), onPick: (Place) -> Unit) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var q by remember { mutableStateOf("") }
+    fun pickCurrentLocation() {
+        scope.launch {
+            val loc = ms.user ?: lastLocation(ctx) ?: com.mmetem55.vardimi.ui.map.Locator.fresh(ctx)
+            if (loc != null) {
+                ms.user = loc
+                onPick(Place(ctx.getString(R.string.my_location), loc.latitude, loc.longitude))
+            } else {
+                android.widget.Toast.makeText(ctx, R.string.location_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    val locPermLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        if (com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) pickCurrentLocation()
+    }
     ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight(.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SearchField(q, { q = it }, stringResource(R.string.place_search))
             PlaceFinder(ms, q, { onPick(Place(it.name, it.lat, it.lon)) },
                 extra = extra.map { com.mmetem55.vardimi.data.Places.Place(it.name, it.lat, it.lon, "", "stop") },
-                onMyLocation = { (ms.user ?: lastLocation(ctx))?.let { onPick(Place(ctx.getString(R.string.my_location), it.latitude, it.longitude)) } })
+                onMyLocation = {
+                    if (!com.mmetem55.vardimi.ui.map.Locator.allowed(ctx)) {
+                        locPermLauncher.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    } else {
+                        pickCurrentLocation()
+                    }
+                })
         }
     }
 }

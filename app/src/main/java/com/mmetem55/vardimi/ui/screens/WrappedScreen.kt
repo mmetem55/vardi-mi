@@ -137,6 +137,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = cs.surfaceContainerLow,
+                    contentColor = cs.onSurface,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -184,6 +185,7 @@ fun WrappedScreen(onBack: () -> Unit) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = cs.primaryContainer,
+                contentColor = cs.onPrimaryContainer,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -419,6 +421,7 @@ private fun KpiMiniCard(title: String, value: String, sub: String, icon: ImageVe
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = cs.surfaceContainerLow,
+        contentColor = cs.onSurface,
         modifier = modifier,
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {

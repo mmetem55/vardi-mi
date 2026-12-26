@@ -55,6 +55,29 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
     }
     var autoBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.autoOn(ctx)) }
     var lastBackup by remember { mutableStateOf(com.mmetem55.vardimi.system.Backup.last(ctx)) }
+    val exportBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            val ok = com.mmetem55.vardimi.system.Backup.exportToUri(ctx, uri)
+            if (ok) {
+                lastBackup = com.mmetem55.vardimi.system.Backup.last(ctx)
+                Toast.makeText(ctx, R.string.backup_saved, Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(ctx, R.string.backup_fail, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    val importBackupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            val ok = com.mmetem55.vardimi.system.Backup.importFromUri(ctx, uri)
+            if (ok) {
+                allowed = Notifier.allowed(ctx); Notifier.schedule(ctx)
+                lastBackup = com.mmetem55.vardimi.system.Backup.last(ctx)
+                Toast.makeText(ctx, R.string.restore_done, Toast.LENGTH_LONG).show()
+            } else {
+                Toast.makeText(ctx, R.string.restore_fail, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     val crashes = remember { CrashLog.count(ctx) }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -90,10 +113,10 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
                 if (lastBackup > 0) Hint(stringResource(R.string.last_backup, CrashLog.fmt(lastBackup)))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SmallButton(stringResource(R.string.backup_now), {
-                        com.mmetem55.vardimi.system.Backup.now(ctx); lastBackup = System.currentTimeMillis(); Toast.makeText(ctx, R.string.backup_requested, Toast.LENGTH_LONG).show()
+                        exportBackupLauncher.launch(com.mmetem55.vardimi.system.Backup.suggestedFileName())
                     }, Icons.Filled.Backup, filled = true)
                     SmallButton(stringResource(R.string.restore), {
-                        com.mmetem55.vardimi.system.Backup.restore(ctx) { _ -> Toast.makeText(ctx, R.string.restore_done, Toast.LENGTH_LONG).show(); allowed = Notifier.allowed(ctx); Notifier.schedule(ctx) }
+                        importBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
                     }, Icons.Filled.Restore)
                 }
                 Hint(stringResource(R.string.restore_note))

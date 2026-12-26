@@ -141,6 +141,7 @@ private fun RailNewsStrip(list: List<Extra.RailNews>, lines: List<Extra.RailLine
                 val source = remember { MutableInteractionSource() }
                 val pressed by source.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed) .96f else 1f, label = "press")
+                CompositionLocalProvider(LocalContentColor provides cs.onSurface) {
                 Column(
                     Modifier.width(236.dp).height(164.dp).graphicsLayer { scaleX = scale; scaleY = scale }.glassCard(RoundedCornerShape(20.dp), containerColor = cs.surfaceContainerLow)
                         .clickable(source, indication = null) { open = i }.padding(14.dp),
@@ -152,6 +153,7 @@ private fun RailNewsStrip(list: List<Extra.RailNews>, lines: List<Extra.RailLine
                         Text(stringResource(R.string.all_announcements), style = MaterialTheme.typography.labelMedium, color = cs.primary)
                         Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = cs.primary)
                     }
+                }
                 }
             }
         }

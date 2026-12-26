@@ -117,12 +117,12 @@
     <string name="notify_enable">Bildirimleri aç</string>
     <string name="fav_notify_hint">Favori hat duyuruları için bildirimleri açın.</string>
     <string name="set_backup">Yedekleme</string>
-    <string name="set_backup_sub">Favoriler, ayarlar ve tema Android yedeğine dahildir.</string>
+    <string name="set_backup_sub">Favoriler, ayarlar, tema ve kullanım özetleri JSON dosyasına veya Android yedeğine kaydedilir.</string>
     <string name="backup_now">Yedekle</string>
     <string name="restore">Geri yükle</string>
     <string name="backup_done">Yedek oluşturuldu.</string>
     <string name="restore_done">Veriler yeniden yüklendi.</string>
-    <string name="restore_note">Yeniden kurulumda veya yeni cihazda otomatik geri yüklenir.</string>
+    <string name="restore_note">Depolamayı temizledikten sonra "Geri yükle" ile kaydettiğin JSON yedeğini seçebilirsin. Android bulut yedeği yalnızca yeniden kurulumda veya yeni cihazda otomatik döner.</string>
     <string name="restore_fail">Yedek dosyası okunamadı.</string>
     <string name="set_logs">Hata kayıtları</string>
     <string name="set_logs_sub">Hata raporları cihazda saklanır; siz paylaşmadıkça gönderilmez.</string>
@@ -146,6 +146,8 @@
     <string name="metrobus_live">Canlı metrobüs (34G)</string>
     <string name="last_backup">Son yedekleme isteği: %1$s</string>
     <string name="backup_requested">Yedekleme isteği gönderildi.</string>
+    <string name="backup_saved">Yedek dosyası kaydedildi.</string>
+    <string name="backup_fail">Yedek dosyası kaydedilemedi.</string>
     <string name="auto_backup">Haftalık otomatik yedekleme</string>
     <string name="auto_backup_sub">Haftada bir kez</string>
     <string name="set_appearance">Görünüm</string>
@@ -522,4 +524,5 @@
     <string name="api_diag_copied">Rapor panoya kopyalandı</string>
     <string name="theme_glass">Yarı saydam cam efekti</string>
     <string name="theme_glass_sub">Menülerde hafif buzlu cam görünümü (Android 12+ önerilir)</string>
+    <string name="location_unavailable">Konum alınamadı. GPS ayarlarını kontrol et.</string>
 </resources>
