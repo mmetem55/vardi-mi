@@ -98,8 +98,9 @@ fun App() {
     // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
     var borrowedMap by remember { mutableStateOf(false) }
     val hazeState = rememberHazeState()
-    val navBlurStyle = remember {
-        HazeMaterials.thin().then {
+    val thinStyle = HazeMaterials.thin()
+    val navBlurStyle = remember(thinStyle) {
+        thinStyle.then {
             blurRadius(20.dp)
             noiseFactor(0f)
         }
