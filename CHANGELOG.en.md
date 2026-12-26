@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Düzeltme: Kök LocalContentColor ve SectionCard contentColor ile tüm siyah yazı sorunları giderildi**
 - **Düzeltme: Cam yüzeylerde siyah yazı sorunu (contentColor) giderildi ve alt çubuk saydamlığı artırıldı**
 - **Düzeltme: Direction.kt içinde eksik Color importu giderildi**
 - **Arayüz: Kalan tüm satırlar, arama çubukları, harita hapları ve yön kartı cam sisteme alındı**
