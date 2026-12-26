@@ -45,7 +45,7 @@ object Places {
 
     /** Every place of one kind, from the data on the device. */
     suspend fun all(ctx: Context, kind: String): List<Place> = withContext(Dispatchers.Default) {
-        runCatching { Transit.load(ctx) }.let {}.let {}
+        runCatching { Transit.load(ctx) }.let {}
         fun transit(mode: String) = Transit.stopsOf(mode).map { Place(Transit.label(it), it.lat, it.lon, "", kind) }
         val list = when (kind) {
             "stop" -> Repo.stops.value?.let { d -> List(d.size) { i -> Place(Tr.nice(d.names[i]), d.lat[i], d.lon[i], listOf(d.ilce[i], d.yon[i]).filter { it.isNotBlank() }.joinToString(" · "), kind) } }.orEmpty()
@@ -72,7 +72,7 @@ object Places {
         runCatching { Extra.railStations(preferStored = true) }.getOrNull()?.filter { fold(it.name).contains(f) }?.distinctBy { it.name + it.line }?.take(15)?.forEach { add(Place(it.name, it.lat, it.lon, it.line, "rail")) }
         runCatching { Extra.parks(preferStored = true) }.getOrNull()?.filter { fold(it.name).contains(f) }?.take(10)?.forEach { add(Place(it.name, it.lat, it.lon, it.district, "park")) }
         runCatching { Extra.garages(preferStored = true) }.getOrNull()?.filter { fold(it.name).contains(f) }?.take(8)?.forEach { add(Place(it.name, it.lat, it.lon, it.code, "garage")) }
-        runCatching { Transit.load(ctx) }
+        runCatching { Transit.load(ctx) }.let {}
         for ((mode, kind) in listOf("r" to "rail", "f" to "ferry", "b" to "minibus"))
             Transit.stopsOf(mode).filter { fold(Transit.label(it)).contains(f) }.take(10).forEach { add(Place(Transit.label(it), it.lat, it.lon, "", kind)) }
         Repo.stops.value?.let { d ->

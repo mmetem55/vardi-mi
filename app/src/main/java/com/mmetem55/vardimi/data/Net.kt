@@ -21,7 +21,7 @@ object Net {
             override fun onAvailable(network: Network) = update()
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = update()
             override fun onLost(network: Network) = update()
-        }) }
+        }) }.let {}
     }
     fun setMode(m: Int) { mode.value = m; update() }
     private fun update() {

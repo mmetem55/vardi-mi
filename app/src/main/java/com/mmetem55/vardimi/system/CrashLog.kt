@@ -33,7 +33,7 @@ object CrashLog {
             val header = listOf(where, android.os.Build.VERSION.SDK_INT, android.os.Build.MANUFACTURER, android.os.Build.MODEL, pi?.versionName ?: "?").joinToString("|")
             File(dir, "${System.currentTimeMillis()}.txt").writeText("$header\n$sw")
             dir.listFiles()?.sortedBy { it.name }?.dropLast(MAX)?.forEach { it.delete() }
-        }
+        }.let {}
     }
 
     fun entries(ctx: Context): List<CrashEntry> = runCatching {

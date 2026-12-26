@@ -57,7 +57,7 @@ object Transit {
             }
             routes = rs.sortedBy { Tr.fold(it.name) }; stops = sm; index = idx; modeStops.clear(); labels.clear(); named = null
             ready.value = true
-        }
+        }.let {}
         loadLock.unlock()
     }
 

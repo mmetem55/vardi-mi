@@ -98,7 +98,7 @@ object Locator {
         return withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine { cont ->
                 val cleanups = ArrayList<() -> Unit>()
-                fun done(l: Location?) { if (cont.isActive && l != null) { cleanups.forEach { runCatching { it() }.let {}.let {} }; cont.resume(LatLng(l.latitude, l.longitude)) } }
+                fun done(l: Location?) { if (cont.isActive && l != null) { cleanups.forEach { runCatching { it() }.let {} }; cont.resume(LatLng(l.latitude, l.longitude)) } }
                 for (p in providers) {
                     if (Build.VERSION.SDK_INT >= 30) {
                         val sig = CancellationSignal(); cleanups += { sig.cancel() }
@@ -108,7 +108,7 @@ object Locator {
                         @Suppress("DEPRECATION") lm.requestSingleUpdate(p, ls, Looper.getMainLooper())
                     }
                 }
-                cont.invokeOnCancellation { cleanups.forEach { runCatching { it() } } }
+                cont.invokeOnCancellation { cleanups.forEach { runCatching { it() }.let {} } }
             }
         }
     }

@@ -72,7 +72,7 @@ class UpdateService : Service() {
     }
 
     private fun finish() {
-        watch?.cancel(); runCatching { lock?.release() }.let {}.let {}
+        watch?.cancel(); runCatching { lock?.release() }.let {}
         stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
     }
 
@@ -86,7 +86,7 @@ class UpdateService : Service() {
         finish()
     }
 
-    override fun onDestroy() { scope.cancel(); runCatching { lock?.release() }; super.onDestroy() }
+    override fun onDestroy() { scope.cancel(); runCatching { lock?.release() }.let {}; super.onDestroy() }
 
     companion object {
         private const val CH = "update"; private const val ID = 4714

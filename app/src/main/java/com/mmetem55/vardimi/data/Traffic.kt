@@ -40,7 +40,7 @@ object Traffic {
             DataOutputStream(BufferedOutputStream(FileOutputStream(snap))).use { o ->
                 o.writeInt(sp.size); sp.forEach { o.writeFloat(it) }; o.write(cg); o.write(mj)
             }
-        }
+        }.let {}
     }
     private fun loadSnapshot() {
         runCatching {
@@ -50,7 +50,7 @@ object Traffic {
                 val sp = FloatArray(n) { d.readFloat() }; val cg = ByteArray(n); d.readFully(cg); val mb = ByteArray(n); d.readFully(mb)
                 speeds = sp; cong = cg; major = mb; speedAt = snap.lastModified()
             }
-        }
+        }.let {}
     }
     private var memoKey = ""; private var memoJson = ""
 

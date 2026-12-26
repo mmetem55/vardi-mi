@@ -123,7 +123,7 @@ fun HomeScreen(
     }
     val tcddLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}.let {}.let {}.let {}.let {}.let {}
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.routes("r")
                 .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
                 .take(4)
@@ -131,7 +131,7 @@ fun HomeScreen(
     }
     val tcddStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.stopsOf("r")
                 .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
                 .take(5)
@@ -151,7 +151,7 @@ fun HomeScreen(
     }
     val ferryLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.routes("f")
                 .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
                 .take(5)
@@ -159,7 +159,7 @@ fun HomeScreen(
     }
     val ferryStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.stopsOf("f")
                 .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
                 .take(5)
@@ -167,7 +167,7 @@ fun HomeScreen(
     }
     val minibusLineHits by produceState<List<com.mmetem55.vardimi.data.Transit.Route>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.routes("b")
                 .filter { trLower(it.name).contains(key) || trLower(it.title).contains(key) || trLower(it.no).contains(key) }
                 .take(5)
@@ -175,7 +175,7 @@ fun HomeScreen(
     }
     val minibusStopHits by produceState<List<com.mmetem55.vardimi.data.Transit.Stop>>(emptyList(), key) {
         value = if (key.length < 2) emptyList() else withContext(Dispatchers.Default) {
-            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }
+            runCatching { com.mmetem55.vardimi.data.Transit.load(ctx) }.let {}
             com.mmetem55.vardimi.data.Transit.stopsOf("b")
                 .filter { trLower(com.mmetem55.vardimi.data.Transit.label(it)).contains(key) }
                 .take(5)

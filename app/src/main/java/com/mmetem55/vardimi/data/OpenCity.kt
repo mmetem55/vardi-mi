@@ -73,7 +73,7 @@ object OpenCity {
                 arr.put(JSONObject().put("id", p.id).put("n", p.name).put("s", p.sub).put("d", p.district).put("la", p.lat).put("lo", p.lon))
             }
             cacheFile(ctx, kind).writeText(arr.toString(), Charsets.UTF_8)
-        }
+        }.let {}
     }
 
 
