@@ -77,7 +77,7 @@ fun LineScreen(
         route = Repo.route(code); if (dir.isEmpty()) dir = route?.dirs?.keys?.let { k -> if ("G" in k) "G" else k.firstOrNull() } ?: ""
         plan = Repo.timetable(code)
         val statusAnn = Repo.lineStatus(code).map { msg -> Announcement(code, code, "Canlı", msg) }
-        val infoAnn = Repo.lineServiceInfo(code)?.takeIf { it.status.isNotBlank() }?.let { listOf(Announcement(code, it.name.ifBlank { code }, "Durum", it.status, "Hat Durumu")) }.orEmpty()
+        val infoAnn = Repo.lineServiceInfo(code)?.takeIf { it.status.trim() == "0" }?.let { listOf(Announcement(code, it.name.ifBlank { code }, "Durum", "Bu hat şu an hizmet dışı görünüyor.", "Hat Durumu")) }.orEmpty()
         ann = infoAnn + statusAnn + Repo.announcements().filter { it.hat == code }
         if (live == null || live!!.ageMs > Repo.LINE_TTL) refresh(Repo.LINE_TTL) // opening costs at most one call, and none if data is fresh
     }

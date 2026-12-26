@@ -86,6 +86,19 @@ fun HomeScreen(
         }
     }
 
+    val vehicleHits by produceState<List<com.mmetem55.vardimi.data.Vehicle>>(emptyList(), key) {
+        val norm = key.replace(" ", "").replace("-", "")
+        value = if (norm.length < 3 || !norm.any { it.isDigit() }) emptyList() else {
+            kotlinx.coroutines.delay(180)
+            val vs = runCatching { Repo.fleet(maxAgeMs = 15 * 60_000L).vehicles }.getOrDefault(emptyList())
+            vs.filter { v ->
+                val d = trLower(v.door).replace(" ", "").replace("-", "")
+                val p = trLower(v.plate.orEmpty()).replace(" ", "").replace("-", "")
+                d.contains(norm) || p.contains(norm)
+            }.take(5)
+        }
+    }
+
     val me = remember { ms.user ?: lastLocation(ctx) }
     // lines and bus stops have their own sections above; this one is everything else in the city
     val placeHits by produceState<List<com.mmetem55.vardimi.data.Places.Place>>(emptyList(), key) {
@@ -158,6 +171,30 @@ fun HomeScreen(
 
         if (key.isNotEmpty()) {
             if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
+            if (vehicleHits.isNotEmpty()) item(key = "vl") { SectionTitle("Canlı Araçlar (Kapı / Plaka)", Modifier.padding(horizontal = 16.dp)) }
+            items(vehicleHits, key = { "v_${it.door}_${it.plate}" }) { v ->
+                val sub = listOfNotNull(
+                    v.plate?.takeIf { it.isNotBlank() },
+                    v.hat?.takeIf { it.isNotBlank() }?.let { "Hat $it" },
+                    v.time.takeIf { it.isNotBlank() }
+                ).joinToString(" · ")
+                CompactRow(
+                    badge = null,
+                    title = v.door,
+                    subtitle = sub,
+                    onClick = {
+                        val h = v.hat?.takeIf { it.isNotBlank() }
+                        if (h != null) onLine(h)
+                        else onPlace(com.mmetem55.vardimi.data.Places.Place(v.door, v.lat, v.lon, sub, "vehicle"))
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    badgeContent = {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.DirectionsBus, null, Modifier.size(19.dp), tint = cs.primary)
+                        }
+                    },
+                )
+            }
             if (hatHits.isNotEmpty()) item(key = "hl") { SectionTitle(stringResource(R.string.tab_lines), Modifier.padding(horizontal = 16.dp)) }
             items(hatHits, key = { "h" + it.code }) { h ->
                 CompactRow(h.code, h.name, "%.1f km · ${h.tarife}".format(h.km), { Repo.addRecent("L:${h.code}"); onLine(h.code) }, Modifier.padding(horizontal = 16.dp),
