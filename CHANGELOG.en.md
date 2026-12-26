@@ -2,6 +2,18 @@
 
 English summary of CHANGELOG.md. The Turkish file is authoritative.
 
+## 0.3.2
+
+- **fix: add missing FontWeight import in SettingsScreen**
+- **feat: fix İETT dates/null rows, polish city layers and add pre-release updates**
+- **refactor: merge extra İETT services into Repo and clean UI cards**
+- **feat: add İETT V.1.5 SOAP services and announcement TIP field**
+- **ci: auto-update CHANGELOG.en.md on release**
+- **Docs: CHANGELOG.md/CHANGELOG.en.md 0.3.0–0.3.1 düzenlendi ve release.yml not üretimi düzeltildi**
+- **Fix: Duyuru boşluk/detay penceresi ve güncelleme izin dönüşü takılması düzeltildi**
+- **Feat: Duyuru fallback'ine Detail sayfa metni, duyuru numarası ve otomatik canlı geçiş eklendi**
+- **Fix: Duyurular SOAP birincil yapıldı, web yedeği ve HTML entity çözümü düzeltildi**
+
 ## 0.3.1
 
 - **refactor: merge extra İETT services into Repo and clean UI cards**
