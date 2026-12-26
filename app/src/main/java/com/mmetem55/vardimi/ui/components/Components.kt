@@ -168,8 +168,10 @@ fun stopMeta(ilce: String, yon: String, code: Int?): String =
 @Composable
 fun CompactRow(badge: String?, title: String, subtitle: String?, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false, stop: Boolean = false, badgeContent: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
+        modifier.fillMaxWidth().then(
+                if (selected) Modifier.clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.secondaryContainer)
+                else Modifier.glassCard(RoundedCornerShape(18.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            )
             .clickable(onClick = onClick).padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -185,12 +187,17 @@ fun CompactRow(badge: String?, title: String, subtitle: String?, onClick: () -> 
 /** Pill-shaped filled search field (no outline). */
 @Composable
 fun SearchField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    val glassOn = LocalHazeState.current != null
     TextField(
-        value, onChange, modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+        value, onChange, modifier.fillMaxWidth().then(
+            if (glassOn) Modifier.glassPill(CircleShape, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            else Modifier
+        ), singleLine = true, shape = CircleShape,
         placeholder = { Text(hint) }, leadingIcon = { Icon(Icons.Filled.Search, null) },
         trailingIcon = { if (value.isNotEmpty()) IconButton({ onChange("") }) { Icon(Icons.Filled.Close, null) } },
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            focusedContainerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+            unfocusedContainerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
         ),
     )
@@ -229,7 +236,7 @@ fun Tile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifi
 @Composable
 fun PillChip(text: String, onClick: () -> Unit, badge: String? = null) {
     Row(
-        Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(start = if (badge != null) 4.dp else 14.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+        Modifier.glassPill(CircleShape, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh).clickable(onClick = onClick).padding(start = if (badge != null) 4.dp else 14.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (badge != null) Monogram(badge, large = false)
@@ -246,7 +253,7 @@ fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selec
     val cs = MaterialTheme.colorScheme
     val badge by androidx.compose.animation.animateColorAsState(if (selected) cs.primary else cs.primaryContainer, label = "badge")
     val tint = if (selected) cs.onPrimary else cs.onPrimaryContainer
-    Surface(modifier, shape = RoundedCornerShape(18.dp), color = cs.surface, shadowElevation = 4.dp) {
+    Surface(modifier.glassPill(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerHigh), shape = RoundedCornerShape(18.dp), color = Color.Transparent, shadowElevation = 0.dp) {
         Row(
             Modifier.clickable(onClick = onClick).heightIn(min = 50.dp).animateContentSize().padding(start = if (icon != null) 7.dp else 12.dp, end = if (onClose != null || label.isEmpty()) 7.dp else 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -300,7 +307,7 @@ fun SmallButton(text: String, onClick: () -> Unit, icon: ImageVector? = null, fi
 @Composable
 fun StatBox(label: String, value: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
     val cs = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(if (highlight) cs.primaryContainer else cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 7.dp)) {
+    Column(modifier.then(if (highlight) Modifier.clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer) else Modifier.glassPill(RoundedCornerShape(12.dp), containerColor = cs.surfaceContainerHigh)).padding(horizontal = 10.dp, vertical = 7.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = if (highlight) cs.onPrimaryContainer.copy(alpha = .8f) else cs.onSurfaceVariant, maxLines = 1)
         Text(value, style = MaterialTheme.typography.titleSmall, color = if (highlight) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
     }

@@ -173,7 +173,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                     topLines.take(10).forEachIndexed { idx, row ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                                Box(Modifier.size(26.dp).glassPill(RoundedCornerShape(8.dp), containerColor = cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                                     Text("${idx + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
                                 }
                                 Text(row.hat, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

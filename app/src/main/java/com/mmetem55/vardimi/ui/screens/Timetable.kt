@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.foundation.clickable
 import com.mmetem55.vardimi.ui.components.StatBox
 import androidx.compose.foundation.background
@@ -78,7 +79,7 @@ fun TimetableCard(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             rows.forEach { (h, list) ->
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.width(36.dp).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHigh).padding(vertical = 5.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(36.dp).glassPill(RoundedCornerShape(10.dp), containerColor = cs.surfaceContainerHigh).padding(vertical = 5.dp), contentAlignment = Alignment.Center) {
                         Text("%02d".format(h % 24), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     }
                     FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

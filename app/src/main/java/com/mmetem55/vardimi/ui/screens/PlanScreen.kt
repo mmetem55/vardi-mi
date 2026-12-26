@@ -377,7 +377,7 @@ private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolea
                 it.legs.forEachIndexed { n, leg ->
                     if (n > 0) Icon(Icons.Filled.ChevronRight, null, Modifier.size(16.dp), tint = cs.onSurfaceVariant)
                     when (leg) {
-                        is Planner.Walk -> Row(Modifier.clip(RoundedCornerShape(50)).background(cs.surfaceContainerHigh).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        is Planner.Walk -> Row(Modifier.glassPill(RoundedCornerShape(50), containerColor = cs.surfaceContainerHigh).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Icon(Icons.AutoMirrored.Filled.DirectionsWalk, null, Modifier.size(16.dp)); Text("${leg.minutes}", style = MaterialTheme.typography.labelMedium)
                         }
                         is Planner.Ride -> Row(Modifier.clip(RoundedCornerShape(50)).background(modeColor(leg.pattern.mode, cs.primary)).padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

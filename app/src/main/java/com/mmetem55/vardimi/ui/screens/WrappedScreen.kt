@@ -1,4 +1,5 @@
 package com.mmetem55.vardimi.ui.screens
+import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.ui.res.stringResource
 import com.mmetem55.vardimi.R
@@ -153,8 +154,7 @@ fun WrappedScreen(onBack: () -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(50))
-                    .background(cs.surfaceContainerLow)
+                    .glassPill(RoundedCornerShape(50), containerColor = cs.surfaceContainerLow)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {

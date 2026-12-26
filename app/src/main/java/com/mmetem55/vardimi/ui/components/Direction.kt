@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.ui.components
 
+import com.mmetem55.vardimi.ui.components.glassPill
+import com.mmetem55.vardimi.ui.components.glassCard
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.runtime.remember
@@ -55,7 +57,7 @@ fun DirectionSwitch(options: List<DirOption>, selected: String, onSelect: (Strin
     var turns by remember { mutableStateOf(0) }
     val angle by animateFloatAsState(turns * 180f, label = "swap")
     val change = { if (options.size > 2) menu = true else { turns++; onSelect(options[(at + 1) % options.size].key) } }
-    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = if (solid) cs.surface else cs.surfaceContainerLow, shadowElevation = if (solid) 4.dp else 0.dp) {
+    Surface(modifier.fillMaxWidth().then(if (solid) Modifier.glassPill(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerHigh) else Modifier.glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow)), shape = RoundedCornerShape(18.dp), color = Color.Transparent, shadowElevation = 0.dp) {
         Box {
             Row(
                 Modifier.then(if (options.size > 1) Modifier.clickable(onClickLabel = stringResource(R.string.change_direction), onClick = change) else Modifier).then(if (solid) Modifier.heightIn(min = 50.dp) else Modifier).padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp).heightIn(min = 40.dp),

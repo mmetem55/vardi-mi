@@ -186,7 +186,7 @@ fun LineScreen(
                 }
             }
             item {
-                Card(shape = MaterialTheme.shapes.extraLarge, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Card(modifier = Modifier.glassCard(MaterialTheme.shapes.extraLarge, containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.Transparent)) {
                     Box {
                         MiniMap(shownRoute, dir, vehicles, Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.extraLarge), variant) { onShowMap(dir, null, variant) }
                         Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {

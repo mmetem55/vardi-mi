@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -119,7 +120,7 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                 Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Hint(stopMeta(d.ilce[i], d.yon[i], code))
                     opposite?.let { oc -> d.indexOf(oc).takeIf { it >= 0 }?.let { oi ->
-                        Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { onOpenStop(oc) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(Modifier.glassPill(androidx.compose.foundation.shape.RoundedCornerShape(12.dp), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh).clickable { onOpenStop(oc) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Filled.SwapHoriz, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                             Text(stringResource(R.string.opposite_stop) + ": " + d.yon[oi].ifBlank { oc.toString() }, style = MaterialTheme.typography.labelMedium)
                         }
