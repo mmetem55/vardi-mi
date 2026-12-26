@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Arayüz ve Rust: dead_code uyarısı silindi, cam efekti anahtarı ve 6 yeni renk eklendi**
 - **Düzeltme: Hat çizelge renkleri haritayla eşitlendi ve durak harita odak simgesi eklendi**
 - **Arayüz: Deniz/minibüs hat renkleri, durak ve bozuk satıh simgeleri ile İSPARK metinleri yenilendi**
 - **Arayüz: Rota çizgisinden ayrışan mavi/zeytin yuvarlak otobüs simgesi ve bütünleşik yön oku**
