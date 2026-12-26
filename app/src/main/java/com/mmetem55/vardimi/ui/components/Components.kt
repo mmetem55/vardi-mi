@@ -77,6 +77,7 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, extraLarge
         border = cardBorder,
         colors = CardDefaults.cardColors(
             containerColor = if (glassOn) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

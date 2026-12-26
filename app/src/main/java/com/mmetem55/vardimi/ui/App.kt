@@ -130,6 +130,7 @@ fun App() {
     val sysNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarReserve = (if (glass) 96.dp else 80.dp) + sysNavBottom
     CompositionLocalProvider(
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         LocalHazeState provides if (glass) hazeState else null,
         LocalNavBarHeight provides navBarReserve,
     ) {
