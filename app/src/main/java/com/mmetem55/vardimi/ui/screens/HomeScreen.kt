@@ -185,7 +185,24 @@ fun HomeScreen(
                     onClick = {
                         val h = v.hat?.takeIf { it.isNotBlank() }
                         if (h != null) onLine(h)
-                        else onPlace(com.mmetem55.vardimi.data.Places.Place(v.door, v.lat, v.lon, sub, "vehicle"))
+                        else {
+                            val dirTxt = listOfNotNull(
+                                v.plate?.takeIf { it.isNotBlank() },
+                                v.yon?.takeIf { it.isNotBlank() }?.let { if (it == "G") "Gidiş" else if (it == "D") "Dönüş" else it },
+                                v.dest?.takeIf { it.isNotBlank() }?.let { "→ $it" },
+                                v.time.takeIf { it.isNotBlank() }
+                            ).joinToString(" · ").ifBlank { null }
+                            val p = com.mmetem55.vardimi.ui.map.Poi(
+                                id = "veh_${v.door}",
+                                lat = v.lat,
+                                lon = v.lon,
+                                title = v.door,
+                                sub = dirTxt,
+                                color = 0xFF1565C0.toInt(),
+                                kind = "vehicle",
+                            )
+                            onPoi(com.mmetem55.vardimi.ui.map.PoiSet(v.door, listOf(p), focus = p.id))
+                        }
                     },
                     modifier = Modifier.padding(horizontal = 16.dp),
                     badgeContent = {
@@ -286,7 +303,8 @@ fun HomeScreen(
 
 /** Compact city card: weather, nearest air-quality reading, latest earthquake, and the two nearest car parks with free spaces. */
 @Composable
-private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
+private fun CitySummary(me: LatLng?, onCity: () -> Unit,
+    onPoi: (com.mmetem55.vardimi.ui.map.PoiSet) -> Unit = {}, onPark: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val lat = me?.latitude ?: 41.0136; val lon = me?.longitude ?: 28.955
     var weather by remember { mutableStateOf<City.Weather?>(null) }

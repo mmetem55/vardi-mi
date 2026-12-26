@@ -675,6 +675,31 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                             Text(p.title, style = MaterialTheme.typography.titleMedium)
                             p.sub?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = cs.onSurfaceVariant) }
                         }
+                        if (p.kind == "vehicle") {
+                            var vehRefreshing by remember(p.id) { mutableStateOf(false) }
+                            IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), {
+                                if (!vehRefreshing) scope.launch {
+                                    vehRefreshing = true
+                                    val fresh = runCatching { Repo.fleet(maxAgeMs = 0L).vehicles.firstOrNull { it.door.equals(p.title, ignoreCase = true) } }.getOrNull()
+                                    if (fresh != null) {
+                                        val h = fresh.hat?.takeIf { it.isNotBlank() }
+                                        if (h != null) {
+                                            ms.showLine(h, fresh.yon, fresh.door, fresh)
+                                        } else {
+                                            val dirTxt = listOfNotNull(
+                                                fresh.plate?.takeIf { it.isNotBlank() },
+                                                fresh.yon?.takeIf { it.isNotBlank() }?.let { if (it == "G") "Gidiş" else if (it == "D") "Dönüş" else it },
+                                                fresh.dest?.takeIf { it.isNotBlank() }?.let { "→ $it" },
+                                                fresh.time.takeIf { it.isNotBlank() }
+                                            ).joinToString(" · ").ifBlank { null }
+                                            val np = Poi(p.id, fresh.lat, fresh.lon, fresh.door, dirTxt, p.color, kind = "vehicle")
+                                            ms.showPoi(PoiSet(fresh.door, listOf(np), focus = np.id))
+                                        }
+                                    }
+                                    vehRefreshing = false
+                                }
+                            }, busy = vehRefreshing)
+                        }
                         IconAction(Icons.Filled.Close, null, { ms.poiSelected = null })
                     }
                     p.action?.let { a -> SmallButton(stringResource(R.string.details), { onPoiAction(a) }, Icons.Filled.Info, filled = true) }

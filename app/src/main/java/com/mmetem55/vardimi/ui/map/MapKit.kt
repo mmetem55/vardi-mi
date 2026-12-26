@@ -152,6 +152,7 @@ object MapKit {
             "wifi" -> drawIconVec(cv, Icons.Filled.Wifi, g, s)
             "ev" -> drawIconVec(cv, Icons.Filled.EvStation, g, s)
             "taxi" -> drawIconVec(cv, Icons.Filled.LocalTaxi, g, s)
+            "vehicle" -> drawIconVec(cv, Icons.Filled.DirectionsBus, g, s)
             "pharmacy" -> drawIconVec(cv, Icons.Filled.LocalPharmacy, g, s)
             "air" -> drawIconVec(cv, Icons.Filled.Air, g, s)
             "quake" -> drawIconVec(cv, Icons.Filled.Sensors, g, s)
