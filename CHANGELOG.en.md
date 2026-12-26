@@ -4,6 +4,9 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **fix: use scoped async inside runBlocking in City.allAirStations**
+- **fix: use DiskCache read/write and runBlocking in City.allAirStations**
+- **feat: add disk caching, map vector icons, all AQI stations and filter empty accidents**
 - **fix: add missing FontWeight import in SettingsScreen**
 - **feat: fix İETT dates/null rows, polish city layers and add pre-release updates**
 - **refactor: merge extra İETT services into Repo and clean UI cards**
