@@ -172,7 +172,23 @@ fun App() {
                 when (top) {
                     is Page.Line -> LineScreen(top.code, top.stop, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onOpenStop = { stack.add(Page.Stop(it)) },
                         onShowMap = { dir, door, v -> ms.showLine(top.code, dir, door, v); toMap() }, onSwitch = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); stack.add(Page.Line(it, top.stop)) })
-                    is Page.Stop -> StopScreen(top.code, top.only, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onOpenLine = { stack.add(Page.Line(it, top.code)) }, onOpenStop = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); stack.add(Page.Stop(it, top.only)) }, onShowMap = { db, i -> ms.reset(); ms.center = org.maplibre.android.geometry.LatLng(db.lat[i], db.lon[i]); toMap() })
+                    is Page.Stop -> StopScreen(top.code, top.only, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onOpenLine = { stack.add(Page.Line(it, top.code)) }, onOpenStop = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex); stack.add(Page.Stop(it, top.only)) }, onShowMap = { db, i ->
+                        val stopName = com.mmetem55.vardimi.data.Tr.nice(db.names[i])
+                        val stopSub = listOf(db.ilce[i], db.yon[i]).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }
+                        val stopColor = if (top.only != null) 0xFFE53935.toInt() else 0xFF2563EB.toInt()
+                        val p = com.mmetem55.vardimi.ui.map.Poi(
+                            "s${db.codes[i]}",
+                            db.lat[i],
+                            db.lon[i],
+                            stopName,
+                            stopSub,
+                            stopColor,
+                            "stop:${db.codes[i]}",
+                            kind = "stop",
+                        )
+                        ms.showPoi(PoiSet(stopName, listOf(p), focus = p.id))
+                        toMap()
+                    })
                     Page.Lines -> LinesScreen(onOpen = { stack.add(Page.Line(it)) }, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) })
                     Page.Stops -> StopsScreen(ms, onOpen = { stack.add(Page.Stop(it)) }, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) })
                     Page.Plan -> PlanScreen(ms, plan, onBack = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }, onOpenLine = { c, s -> stack.add(Page.Line(c, s)) }, onOpenTransit = { stack.add(Page.TransitLine(it)) }, onOpenRail = { stack.add(Page.RailLine(it)) }, onPoi = ::poi)

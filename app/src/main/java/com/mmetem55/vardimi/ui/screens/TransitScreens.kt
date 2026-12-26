@@ -254,11 +254,8 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
                 val labelText = s?.let { Transit.label(it) } ?: dir.stops[i]
                 val etaText = sel?.let { Transit.fmt(it + dir.off.getOrElse(i) { 0 }) } ?: "+${dir.off.getOrElse(i) { 0 }} ${stringResource(R.string.min_short)}"
                 val isFerry = route.mode == "f"
-                val lineColor = when {
-                    rail -> railLineColor(route.name, Color(Transit.RAIL_COLOR))
-                    isFerry -> Color(0xFF00838F)
-                    else -> Color(0xFFB26A00)
-                }
+                val lineColor = if (rail) railLineColor(route.name, Color(Transit.RAIL_COLOR))
+                    else Color(transitModeColor(route.mode, route.id + route.title))
                 val firstLabel = when {
                     rail -> "İlk istasyon"
                     isFerry -> "İlk iskele"
