@@ -9,13 +9,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
+import com.mmetem55.vardimi.ui.components.LocalHazeState
+import com.mmetem55.vardimi.ui.components.glassSurface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.mmetem55.vardimi.R
@@ -100,13 +103,6 @@ fun App() {
     var borrowedMap by remember { mutableStateOf(false) }
     val glass by com.mmetem55.vardimi.data.UiPrefs.glass.collectAsState()
     val hazeState = rememberHazeState()
-    val thinStyle = HazeMaterials.thin()
-    val navBlurStyle = remember(thinStyle) {
-        thinStyle.then {
-            blurRadius(20.dp)
-            noiseFactor(0f)
-        }
-    }
     BackHandler(stack.isNotEmpty() || tab != HOME) {
         val from = cameFrom
         when {
@@ -129,34 +125,14 @@ fun App() {
     LaunchedEffect(pending) { pending?.let { stack.add(Page.Line(it)); com.mmetem55.vardimi.system.Nav.openLine.value = null } }
     val pendingWrapped by com.mmetem55.vardimi.system.Nav.openWrapped.collectAsState()
     LaunchedEffect(pendingWrapped) { if (pendingWrapped) { stack.add(Page.Wrapped); com.mmetem55.vardimi.system.Nav.openWrapped.value = false } }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            val navDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            NavigationBar(
-                containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier
-                    .then(
-                        if (glass) Modifier.hazeBlur(
-                            input = HazeInput.Sources(hazeState),
-                            style = navBlurStyle,
-                        ) else Modifier
-                    )
-                    .drawWithContent {
-                        drawContent()
-                        drawLine(navDivider, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1.dp.toPx())
-                    },
+    val navShape = RoundedCornerShape(28.dp)
+    CompositionLocalProvider(LocalHazeState provides if (glass) hazeState else null) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(if (glass) Modifier.hazeSource(hazeState) else Modifier)
             ) {
-                listOf(
-                    Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),
-                    Triple(R.string.favorites, Icons.Filled.Star, FAV), Triple(R.string.tab_news, Icons.Filled.Campaign, NEWS), Triple(R.string.tab_more, Icons.Filled.Apps, MORE),
-                ).forEach { (label, icon, i) ->
-                    NavigationBarItem(selected = tab == i && stack.isEmpty(), onClick = { if (i == MAP && borrowedMap && !(tab == MAP && stack.isEmpty())) { ms.reset(); borrowedMap = false }; tab = i; stack.clear(); cameFrom = null }, icon = { Icon(icon, null) }, label = { Text(stringResource(label)) })
-                }
-            }
-        },
-    ) { pad ->
-        Box(Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(hazeState) else Modifier).padding(bottom = pad.calculateBottomPadding())) {
             // the map stays composed (keeps position and tiles) and the other screens sit on top of it
             MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) }, onRoute = ::routeTo,
                 onPoiAction = { a -> when {
@@ -221,6 +197,63 @@ fun App() {
                         MORE -> MoreScreen({ ms.reset(); ms.fleet = true; ms.fetchTick++; toMap() }, { stack.add(Page.TransitHome("b")) }, { stack.add(Page.TransitHome("f")) }, { stack.add(Page.City) }, { stack.add(Page.CityLayers) }, { stack.add(Page.Rail) }, { stack.add(Page.Park) }, { stack.add(Page.Metrobus) }, { stack.add(Page.Garage) }, { stack.add(Page.Wrapped) }, { stack.add(Page.Settings) })
                     }
                 }
+                }
+            }
+            }
+            val navModifier = if (glass) {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .fillMaxWidth()
+                    .shadow(14.dp, navShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
+                    .glassSurface(navShape, containerColor = MaterialTheme.colorScheme.surfaceContainer, blurDp = 26.dp)
+            } else {
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .drawWithContent {
+                        drawContent()
+                        drawLine(
+                            Color.Gray.copy(alpha = 0.25f),
+                            androidx.compose.ui.geometry.Offset(0f, 0f),
+                            androidx.compose.ui.geometry.Offset(size.width, 0f),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+            }
+            NavigationBar(
+                containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+                tonalElevation = 0.dp,
+                windowInsets = if (glass) WindowInsets(0, 0, 0, 0) else NavigationBarDefaults.windowInsets,
+                modifier = navModifier,
+            ) {
+                listOf(
+                    Triple(R.string.tab_home, Icons.Filled.Home, HOME),
+                    Triple(R.string.tab_map, Icons.Filled.Map, MAP),
+                    Triple(R.string.favorites, Icons.Filled.Star, FAV),
+                    Triple(R.string.tab_news, Icons.Filled.Campaign, NEWS),
+                    Triple(R.string.tab_more, Icons.Filled.Apps, MORE),
+                ).forEach { (label, icon, i) ->
+                    NavigationBarItem(
+                        selected = tab == i && stack.isEmpty(),
+                        onClick = {
+                            if (i == MAP && borrowedMap && !(tab == MAP && stack.isEmpty())) {
+                                ms.reset()
+                                borrowedMap = false
+                            }
+                            tab = i
+                            stack.clear()
+                            cameFrom = null
+                        },
+                        icon = { Icon(icon, null) },
+                        label = { Text(stringResource(label), maxLines = 1) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = if (glass) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.secondaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                        ),
+                    )
                 }
             }
         }
