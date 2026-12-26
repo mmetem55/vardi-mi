@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -420,7 +421,7 @@ private fun ItineraryCard(it: Planner.Itinerary, best: Boolean, expanded: Boolea
 @Composable
 internal fun PlaceField(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String?, hint: String, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(cs.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().glassPill(RoundedCornerShape(16.dp), containerColor = cs.surfaceContainerHigh).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, null, Modifier.size(20.dp), tint = cs.primary)
         Text(value ?: hint, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (value == null) cs.onSurfaceVariant else cs.onSurface)
     }

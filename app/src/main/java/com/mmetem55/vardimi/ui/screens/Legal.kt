@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassCard
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -68,7 +69,7 @@ private fun DocText(text: String) {
             Text(stringResource(R.string.legal_version, Legal.VERSION), style = MaterialTheme.typography.labelMedium, color = cs.onSecondaryContainer.copy(alpha = 0.7f))
         }
         d.sections.forEachIndexed { i, (h, body) ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(20.dp), containerColor = cs.surfaceContainerLow).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(28.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) {
                         Text("${i + 1}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer)
@@ -135,7 +136,7 @@ fun ConsentScreen(onAccept: () -> Unit) {
 @Composable
 private fun DocRow(title: Int, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Icons.Filled.Description, null, tint = cs.primary)
         Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.read), style = MaterialTheme.typography.labelLarge, color = cs.primary)

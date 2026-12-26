@@ -863,7 +863,7 @@ private fun StopCalloutBubble(
     ) {
         Surface(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-            color = cs.surfaceContainerHigh,
+            color = if (com.mmetem55.vardimi.ui.components.LocalHazeState.current != null) cs.surfaceContainerHigh.copy(alpha = 0.84f) else cs.surfaceContainerHigh,
             shadowElevation = 6.dp,
             tonalElevation = 4.dp,
             border = androidx.compose.foundation.BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.45f)),

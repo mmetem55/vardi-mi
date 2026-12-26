@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
+import com.mmetem55.vardimi.ui.components.glassCard
 import com.mmetem55.vardimi.data.Departure
 import com.mmetem55.vardimi.ui.components.DirectionSwitch
 import com.mmetem55.vardimi.ui.components.DirOption
@@ -123,7 +125,7 @@ private fun TransitPlanner(ms: MapState, mode: String, onBack: () -> Unit, switc
                     val p = plans[i]; val d = p.route.dirs[p.dirIdx]
                     val walkMin = (p.walk / 80)
                     val times = Transit.nextAt(d, p.from, day, now + walkMin)
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(p.route.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).clickable { onLine(p.route.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Monogram(p.route.badge, large = false)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(title(p.route.title), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -235,7 +237,7 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 byHour.forEach { (h, list) ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Box(Modifier.width(36.dp).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHigh).padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text("%02d".format(h % 24), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
+                                        Box(Modifier.width(36.dp).glassPill(RoundedCornerShape(10.dp), containerColor = cs.surfaceContainerHigh).padding(vertical = 5.dp), contentAlignment = Alignment.Center) { Text("%02d".format(h % 24), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }
                                         FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             list.forEach { t -> TimeChip(t, t == next, t == sel, today && t < now, minutesOnly = true) { sel = if (t == sel) null else t } }
                                         }
@@ -353,7 +355,7 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
         LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 20.dp + com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rows.size, key = { "r$it" }) { i ->
                 val (rd, up, firstAny) = rows[i]; val (r, d) = rd
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(r.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).clickable { onLine(r.id) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Monogram(r.badge, large = false)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(if (r.mode == "r") r.title else title(r.name), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

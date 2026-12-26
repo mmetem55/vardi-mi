@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
+import com.mmetem55.vardimi.ui.components.glassCard
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.graphicsLayer
@@ -140,7 +142,7 @@ private fun RailNewsStrip(list: List<Extra.RailNews>, lines: List<Extra.RailLine
                 val pressed by source.collectIsPressedAsState()
                 val scale by animateFloatAsState(if (pressed) .96f else 1f, label = "press")
                 Column(
-                    Modifier.width(236.dp).height(164.dp).graphicsLayer { scaleX = scale; scaleY = scale }.clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow)
+                    Modifier.width(236.dp).height(164.dp).graphicsLayer { scaleX = scale; scaleY = scale }.glassCard(RoundedCornerShape(20.dp), containerColor = cs.surfaceContainerLow)
                         .clickable(source, indication = null) { open = i }.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -357,7 +359,7 @@ fun RailStationScreen(stationId: Int, onBack: () -> Unit, onPoi: (PoiSet) -> Uni
                     }
                     androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         mins.drop(1).forEach { (s, d) ->
-                            Column(Modifier.clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.glassPill(RoundedCornerShape(12.dp), containerColor = cs.surfaceContainerHigh).padding(horizontal = 12.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(s, style = MaterialTheme.typography.titleSmall); Hint("$d ${stringResource(R.string.min_short)}")
                             }
                         }

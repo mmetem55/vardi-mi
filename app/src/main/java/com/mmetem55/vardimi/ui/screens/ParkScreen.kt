@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassCard
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,7 +64,7 @@ fun ParkScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) {
         }) { p ->
         val ratio = if (p.capacity > 0) (p.empty.toFloat() / p.capacity).coerceIn(0f, 1f) else 0f
         val color = when { !p.open -> cs.outline; ratio < .08f -> cs.error; ratio < .25f -> Color(0xFFE59A00); else -> Color(0xFF2E9E5B) }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onPoi(parkSet(p.id)) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).clickable { onPoi(parkSet(p.id)) }.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(cs.tertiaryContainer), contentAlignment = Alignment.Center) { Icon(Icons.Filled.LocalParking, null, Modifier.size(20.dp), tint = cs.onTertiaryContainer) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(p.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

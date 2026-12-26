@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
+import com.mmetem55.vardimi.ui.components.glassCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -231,10 +233,10 @@ fun LineScreen(
             item { TimetableCard(plan, dir, dayType, { dayType = it }, variant, variants, Repo.timetableSavedAt(code)) }
             item {
                 val cs = MaterialTheme.colorScheme
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.stops_title) + " (${stops.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHigh).clickable { Repo.setBottomUp(!bottomUp) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.glassPill(RoundedCornerShape(12.dp), containerColor = cs.surfaceContainerHigh).clickable { Repo.setBottomUp(!bottomUp) }.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.SwapVert, null, Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(if (bottomUp) R.string.order_bottom_up else R.string.order_top_down), style = MaterialTheme.typography.labelMedium)
                         }
                     }

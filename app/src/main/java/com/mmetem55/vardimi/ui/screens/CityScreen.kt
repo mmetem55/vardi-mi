@@ -1,5 +1,6 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -112,7 +113,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         w.days.drop(1).forEach { d ->
                             val (_, ic) = wx(d.code)
-                            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Column(Modifier.weight(1f).glassPill(RoundedCornerShape(14.dp), containerColor = cs.surfaceContainerHigh).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(runCatching { SimpleDateFormat("EEE", Locale.getDefault()).format(SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!) }.getOrDefault(d.date.takeLast(5)), style = MaterialTheme.typography.labelMedium)
                                 Icon(ic, null, Modifier.size(22.dp), tint = cs.primary)
                                 Text("${Math.round(d.max)}° / ${Math.round(d.min)}°", style = MaterialTheme.typography.labelMedium)

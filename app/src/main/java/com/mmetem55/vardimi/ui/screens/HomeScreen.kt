@@ -1,5 +1,7 @@
 package com.mmetem55.vardimi.ui.screens
 
+import com.mmetem55.vardimi.ui.components.glassPill
+import com.mmetem55.vardimi.ui.components.glassCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -517,7 +519,7 @@ fun HomeScreen(
             item(key = "nwh") { SectionTitle(stringResource(R.string.tab_news), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(50)).clickable(onClick = onNews).padding(horizontal = 11.dp, vertical = 5.dp)) }) }
             items(list, key = { "nw${it.hat}${it.time}${it.msg.hashCode()}" }) { a ->
                 Row(
-                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(a.hat) }.padding(12.dp),
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().glassCard(RoundedCornerShape(18.dp), containerColor = cs.surfaceContainerLow).clickable { onLine(a.hat) }.padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Monogram(a.hat, large = false)
@@ -552,7 +554,7 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
     }
     if (loading && weather == null && air == null && quake == null && parks.isEmpty()) { CitySkeleton(); return }
     if (weather == null && air == null && quake == null && parks.isEmpty()) return
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(22.dp)).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glassCard(RoundedCornerShape(22.dp), containerColor = cs.surfaceContainerLow).clickable(onClick = onCity).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             weather?.let { w -> val (txt, icon) = wx(w.code); CityCell(Modifier.weight(1.3f), icon, "${Math.round(w.temp)}°", stringResource(txt)) }
             air?.let { a -> val band = a.index?.let { aqiBand(it) }; CityCell(Modifier.weight(1.2f), Icons.Filled.Air, "${a.index}", band?.let { stringResource(it.first) } ?: "", band?.second) }
@@ -576,7 +578,7 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
 @Composable
 private fun CityCell(modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, tint: androidx.compose.ui.graphics.Color? = null) {
     val cs = MaterialTheme.colorScheme
-    Row(modifier.clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(modifier.glassPill(RoundedCornerShape(14.dp), containerColor = cs.surfaceContainerHigh).padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, Modifier.size(22.dp), tint = tint ?: cs.primary)
         Column { Text(value, style = MaterialTheme.typography.titleMedium); Text(label, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
@@ -587,7 +589,7 @@ private fun CityCell(modifier: Modifier, icon: androidx.compose.ui.graphics.vect
 private fun CitySkeleton() {
     val cs = MaterialTheme.colorScheme
     val a by androidx.compose.animation.core.rememberInfiniteTransition(label = "sk").animateFloat(.35f, .85f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(800), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().glassCard(RoundedCornerShape(22.dp), containerColor = cs.surfaceContainerLow).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(1.3f, 1.2f, 1f).forEach { w -> Box(Modifier.weight(w).height(46.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh.copy(alpha = a))) }
         }

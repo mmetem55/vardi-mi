@@ -138,7 +138,7 @@ fun StarButton(on: Boolean, onToggle: () -> Unit) {
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val cs = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerHigh).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(modifier.fillMaxWidth().glassPill(RoundedCornerShape(14.dp), containerColor = cs.surfaceContainerHigh).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEach { (k, label) ->
             val on = k == selected
             val sBg by androidx.compose.animation.animateColorAsState(if (on) cs.primary else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.animation.core.tween(180), label = "segBg")
@@ -215,7 +215,7 @@ fun Tile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifi
     val cs = MaterialTheme.colorScheme
     val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Column(
-        modifier.pressScale(src).clip(RoundedCornerShape(22.dp)).background(cs.surfaceContainerLow).border(1.dp, cs.outlineVariant.copy(alpha = 0.25f), RoundedCornerShape(22.dp)).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(vertical = 13.dp, horizontal = 3.dp),
+        modifier.pressScale(src).glassCard(RoundedCornerShape(22.dp), containerColor = cs.surfaceContainerLow).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick).padding(vertical = 13.dp, horizontal = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(if (accent) cs.primary else cs.primaryContainer), contentAlignment = Alignment.Center) {
