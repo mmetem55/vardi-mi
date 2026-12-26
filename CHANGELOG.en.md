@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Arayüz: UI/UX Pro Max ve M3 Expressive tema/bileşen iyileştirmeleri**
 - **Metin: Arama ipucu ve Daha fazla menü açıklamaları güncellendi**
 - **Arayüz: Otobüs başlıkları, varsayılan kutucuk boyutu ve kapsül butonlar**
 - **Arayüz: Arama sonuçlarını ulaşım türlerine göre ayır ve ana sayfayı iyileştir**
