@@ -350,9 +350,9 @@ fun PlanScreen(ms: MapState, state: PlanState, onBack: () -> Unit, onOpenLine: (
                     ItineraryCard(it, i == 0, open == i, { open = if (open == i) -1 else i }, onOpenLine, onOpenTransit, onOpenRail) {
                         val start = from!!; val end = to!!; val legs = it.legs
                         val pts = ArrayList<Poi>()
-                        pts += Poi("o", start.lat, start.lon, start.name, null, 0xFF2E7D32.toInt())
+                        pts += Poi("o", start.lat, start.lon, start.name, null, 0xFF16A34A.toInt(), kind = "origin")
                         legs.forEachIndexed { n, leg -> if (leg is Planner.Ride) { pts += Poi("b$n", leg.path.first().first, leg.path.first().second, leg.from, leg.pattern.badge, com.mmetem55.vardimi.data.RouteGeometry.color(leg.pattern.mode), kind = stopKind(leg.pattern.mode)); pts += Poi("a$n", leg.path.last().first, leg.path.last().second, leg.to, leg.pattern.badge, com.mmetem55.vardimi.data.RouteGeometry.color(leg.pattern.mode), kind = stopKind(leg.pattern.mode)) } }
-                        pts += Poi("d", end.lat, end.lon, end.name, null, 0xFFC62828.toInt())
+                        pts += Poi("d", end.lat, end.lon, end.name, null, 0xFFDC2626.toInt(), kind = "dest")
                         scope.launch {
                             // rides follow the line's geometry and walks follow streets; worked out off the main thread
                             val parts = withContext(Dispatchers.Default) { com.mmetem55.vardimi.data.RouteGeometry.of(ctx, start.lat to start.lon, end.lat to end.lon, legs) }

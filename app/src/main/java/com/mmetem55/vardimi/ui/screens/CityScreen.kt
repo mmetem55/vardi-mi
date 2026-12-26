@@ -211,7 +211,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                                 if (hasGeo) {
                                     IconButton(
                                         onClick = {
-                                            val p = Poi("acc_$i", a.lat, a.lon, a.type, a.time.ifBlank { null }, 0xFFE53935.toInt(), "accident")
+                                            val p = Poi("acc_$i", a.lat, a.lon, a.type, a.time.ifBlank { null }, 0xFFE53935.toInt(), kind = "accident")
                                             onPoi(PoiSet("Otobüs Kazası", listOf(p), focus = p.id))
                                         },
                                         modifier = Modifier.size(34.dp),
@@ -249,7 +249,7 @@ fun CityScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit = {}) {
                                     IconButton(
                                         onClick = {
                                             val sub = listOfNotNull(r.door.takeIf { it.isNotBlank() }, r.time.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null }
-                                            val p = Poi("rough_${r.id}", r.lat, r.lon, r.message, sub, 0xFFF08A00.toInt(), "rough_road")
+                                            val p = Poi("rough_${r.id}", r.lat, r.lon, r.message, sub, 0xFFF08A00.toInt(), kind = "rough_road")
                                             onPoi(PoiSet("Bozuk Yol Bildirimi", listOf(p), focus = p.id))
                                         },
                                         modifier = Modifier.size(34.dp),

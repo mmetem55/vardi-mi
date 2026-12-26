@@ -122,11 +122,14 @@ object MapKit {
 
     /** Compact round marker: ring in the theme surface colour, fill in the place colour, a simple glyph for the kind of place. */
     private fun poiBitmap(ctx: Context, kind: String, fill: Int, ring: Int, dp: Float): Bitmap {
-        val s = (32 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(bmp)
+        val compact = kind in setOf("stop", "ferry", "minibus", "rail")
+        val sizeDp = if (compact) 28f else 32f
+        val s = (sizeDp * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val cv = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG); val c = s / 2f
-        p.color = 0x33000000; cv.drawCircle(c, c + 0.8f * dp, s / 2f - 1f * dp, p) // soft shadow
-        p.color = ring; cv.drawCircle(c, c, s / 2f - 1.5f * dp, p)
-        p.color = fill; cv.drawCircle(c, c, s / 2f - 4f * dp, p)
+        p.color = 0x4D000000; cv.drawCircle(c, c + 0.8f * dp, c - 0.9f * dp, p) // crisp depth shadow
+        p.color = if (ring == 0xFFFFFFFF.toInt() || !compact) ring else 0xFFFFFFFF.toInt()
+        cv.drawCircle(c, c, c - 1.3f * dp, p)
+        p.color = fill; cv.drawCircle(c, c, c - 3.3f * dp, p)
         val g = readableOn(fill); p.color = g; p.style = Paint.Style.FILL
         when (kind) {
             "park" -> drawIconVec(cv, Icons.Filled.LocalParking, g, s)
@@ -134,7 +137,9 @@ object MapKit {
             "rail" -> drawIconVec(cv, Icons.Filled.Train, g, s)
             "minibus" -> drawIconVec(cv, Icons.Filled.AirportShuttle, g, s)
             "ferry" -> drawIconVec(cv, Icons.Filled.DirectionsBoat, g, s)
-            "stop" -> drawIconVec(cv, Icons.Filled.DirectionsBus, g, s)
+            "stop" -> drawIconVec(cv, Icons.Filled.DirectionsBus, g, s, ratio = 0.56f)
+            "origin" -> drawIconVec(cv, Icons.Filled.MyLocation, g, s, ratio = 0.56f)
+            "dest" -> drawIconVec(cv, Icons.Filled.Flag, g, s, ratio = 0.56f)
             "istanbulkart" -> drawIconVec(cv, Icons.Filled.CreditCard, g, s)
             "wifi" -> drawIconVec(cv, Icons.Filled.Wifi, g, s)
             "ev" -> drawIconVec(cv, Icons.Filled.EvStation, g, s)

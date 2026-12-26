@@ -79,23 +79,89 @@ fun ParkScreen(ms: MapState, onBack: () -> Unit, onPoi: (PoiSet) -> Unit) {
     }
 }
 
+/** Turkish-friendly capitalization for raw İSPARK address strings (fixes spaces around '/' and lowercase words). */
+private fun formatParkAddress(raw: String): String {
+    val tr = java.util.Locale.forLanguageTag("tr-TR")
+    return raw.trim()
+        .replace(Regex("""\s*/\s*"""), " / ")
+        .replace(Regex("""\s+"""), " ")
+        .split(" ")
+        .joinToString(" ") { w ->
+            if (w == "/" || w.isEmpty()) w
+            else {
+                val lower = w.lowercase(tr)
+                lower.replaceFirstChar { it.titlecase(tr) }
+            }
+        }
+}
+
+private fun formatTlInt(value: Int): String =
+    java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("tr-TR")).format(value)
+
 /** Price list of a car park, fetched only when asked for. */
 @Composable
 private fun ParkPrices(id: Int) {
+    val cs = MaterialTheme.colorScheme
     var open by rememberSaveable(id) { mutableStateOf(false) }
     var detail by remember(id) { mutableStateOf<Extra.ParkDetail?>(null) }
     var loaded by remember(id) { mutableStateOf(false) }
     LaunchedEffect(id, open) { if (open && detail == null) { detail = Extra.parkDetail(id); loaded = true } }
-    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(stringResource(R.string.park_price_show) + if (open) " ▴" else " ▾", Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp, horizontal = 2.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable { open = !open }.padding(vertical = 4.dp, horizontal = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(R.string.park_price_show), style = MaterialTheme.typography.labelLarge, color = cs.primary)
+            Icon(
+                if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = cs.primary,
+            )
+        }
         if (open) {
             val d = detail
             if (d == null) Hint(if (loaded) stringResource(R.string.park_no_tariff) else "…") else {
                 if (d.tariff.isEmpty()) Hint(stringResource(R.string.park_no_tariff))
-                d.tariff.forEach { Text(it.replace(" : ", ": ") + " TL", style = MaterialTheme.typography.bodySmall) }
-                if (d.monthly > 0) Hint(stringResource(R.string.park_monthly, d.monthly))
-                if (d.address.isNotBlank()) Hint(com.mmetem55.vardimi.data.Tr.title(d.address))
-                if (d.updated.isNotBlank()) Hint(stringResource(R.string.park_updated, d.updated))
+                d.tariff.forEach { rawLine ->
+                    val cleaned = rawLine.trim().replace(Regex("""\s*:\s*"""), ": ")
+                    Text(
+                        if (cleaned.endsWith("TL", ignoreCase = true)) cleaned else "$cleaned TL",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurface,
+                    )
+                }
+                if (d.monthly > 0) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                        Icon(Icons.Filled.CalendarMonth, null, Modifier.size(14.dp), tint = cs.onSurfaceVariant)
+                        Text(
+                            "Aylık abonelik: ${formatTlInt(d.monthly)} TL",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (d.address.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 2.dp)) {
+                        Icon(Icons.Filled.LocationOn, null, Modifier.size(14.dp).padding(top = 1.dp), tint = cs.onSurfaceVariant)
+                        Text(
+                            formatParkAddress(d.address),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (d.updated.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Filled.Schedule, null, Modifier.size(13.dp), tint = cs.onSurfaceVariant.copy(alpha = 0.75f))
+                        Text(
+                            stringResource(R.string.park_updated, d.updated),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant.copy(alpha = 0.75f),
+                        )
+                    }
+                }
             }
         }
     }

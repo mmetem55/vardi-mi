@@ -169,7 +169,7 @@ fun TransitLineScreen(ms: MapState, routeId: String, onBack: () -> Unit, onStop:
             if (route != null && dir != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), {
                 val pts = dir.stops.mapNotNull { Transit.stops[it] }
                 val line = dir.poly.takeIf { it.isNotBlank() }?.let { Transit.decode(it) } ?: pts.map { it.lat to it.lon }
-                val color = if (rail) railLineColor(route.name, Color(Transit.RAIL_COLOR)).toArgb() else primary
+                val color = if (rail) railLineColor(route.name, Color(Transit.RAIL_COLOR)).toArgb() else transitModeColor(route.mode, route.id + route.title)
                 onPoi(PoiSet(if (rail) route.name else title(route.title), pts.map { Poi("m${it.id}", it.lat, it.lon, Transit.label(it), if (rail) route.name else null, color, if (rail) "tstop:${it.id}" else null, if (rail) "rail" else if (route.mode == "f") "ferry" else "minibus") }, line = line, lineColor = color))
             })
             }
@@ -349,7 +349,7 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
         ScreenHeader(stop?.let { Transit.label(it) } ?: "", if (railStop) "Marmaray · TCDD" else stringResource(R.string.mb_note), Modifier.padding(top = 8.dp), onBack, trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val f by Repo.favMisc.collectAsState(); IconAction(if ("MS:$stopId" in f) androidx.compose.material.icons.Icons.Filled.Star else androidx.compose.material.icons.Icons.Filled.StarBorder, null, { Repo.toggleFav("MS:$stopId") }, active = "MS:$stopId" in f)
-            if (stop != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), { onPoi(PoiSet(Transit.label(stop), listOf(Poi("m${stop.id}", stop.lat, stop.lon, Transit.label(stop), null, if (railStop) Transit.RAIL_COLOR else primary, null, if (railStop) "rail" else if (rows.any { it.first.first.mode == "f" }) "ferry" else "minibus")), focus = "m${stop.id}")) })
+            if (stop != null) IconAction(Icons.Filled.Map, stringResource(R.string.show_on_map), { onPoi(PoiSet(Transit.label(stop), listOf(Poi("m${stop.id}", stop.lat, stop.lon, Transit.label(stop), null, if (railStop) Transit.RAIL_COLOR else rows.firstOrNull()?.first?.first?.let { transitModeColor(it.mode, it.id + it.title) } ?: primary, null, if (railStop) "rail" else if (rows.any { it.first.first.mode == "f" }) "ferry" else "minibus")), focus = "m${stop.id}")) })
             }
         })
         if (stop == null) { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(28.dp)) }; return@Column }
@@ -368,4 +368,34 @@ fun TransitStopScreen(stopId: String, onBack: () -> Unit, onLine: (String) -> Un
             }
         }
     }
+}
+
+private val FERRY_PALETTE = listOf(
+    0xFF00897B.toInt(), // deep teal
+    0xFF0284C7.toInt(), // ocean blue
+    0xFF0369A1.toInt(), // marine sky
+    0xFF0097A7.toInt(), // turquoise
+    0xFF1D4ED8.toInt(), // Aegean blue
+    0xFF0F766E.toInt(), // sea emerald
+    0xFF3949AB.toInt(), // harbour indigo
+    0xFF0E7490.toInt(), // cyan slate
+)
+
+private val MINIBUS_PALETTE = listOf(
+    0xFF7C3AED.toInt(), // violet
+    0xFFBE123C.toInt(), // crimson
+    0xFF059669.toInt(), // emerald
+    0xFF4338CA.toInt(), // indigo
+    0xFF0F766E.toInt(), // deep teal
+    0xFFA21CAF.toInt(), // fuchsia plum
+    0xFF0284C7.toInt(), // azure
+    0xFF15803D.toInt(), // forest green
+    0xFF9D174D.toInt(), // berry
+    0xFF0E7490.toInt(), // petrol
+)
+
+private fun transitModeColor(mode: String, key: String): Int {
+    val pal = if (mode == "f") FERRY_PALETTE else MINIBUS_PALETTE
+    val idx = (key.hashCode() and 0x7FFFFFFF) % pal.size
+    return pal[idx]
 }
