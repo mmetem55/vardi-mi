@@ -184,7 +184,7 @@ fun LineScreen(
                 }
             }
             item {
-                Card(shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                Card(shape = MaterialTheme.shapes.extraLarge, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
                     Box {
                         MiniMap(shownRoute, dir, vehicles, Modifier.fillMaxWidth().height(200.dp).clip(MaterialTheme.shapes.extraLarge), variant) { onShowMap(dir, null, variant) }
                         Row(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -198,7 +198,35 @@ fun LineScreen(
                 }
             }
             if (ann.isNotEmpty()) item {
-                SectionCard(stringResource(R.string.announcements_title)) { ann.forEach { Text(it.msg, style = MaterialTheme.typography.bodyMedium); Hint(it.time) } }
+                val cs = MaterialTheme.colorScheme
+                SectionCard(stringResource(R.string.announcements_title)) {
+                    ann.forEachIndexed { idx, a ->
+                        if (idx > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(vertical = 8.dp),
+                                color = cs.outlineVariant.copy(alpha = 0.28f),
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(a.msg, style = MaterialTheme.typography.bodyMedium, color = cs.onSurface)
+                            val isLive = a.time.equals("Canlı", ignoreCase = true)
+                            if (a.time.isNotBlank()) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        a.time,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isLive) cs.onPrimaryContainer else cs.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(if (isLive) cs.primaryContainer else cs.surfaceContainerHigh)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                                    )
+                                    if (a.tip.isNotBlank()) Hint(a.tip)
+                                }
+                            }
+                        }
+                    }
+                }
             }
             item { TimetableCard(plan, dir, dayType, { dayType = it }, variant, variants, Repo.timetableSavedAt(code)) }
             item {

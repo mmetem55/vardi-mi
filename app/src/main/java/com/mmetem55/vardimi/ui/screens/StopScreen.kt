@@ -144,7 +144,11 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                         IconAction(Icons.Filled.Refresh, stringResource(R.string.refresh), { if (!loading) scope.launch { fetch(filter?.let { listOf(it) } ?: results.keys.toList(), Repo.REFRESH_MIN) } }, busy = loading)
                     }
                     if (lines.isEmpty() && progress.second > 0 && progress.first >= progress.second) Hint(stringResource(R.string.no_lines_here))
-                    else if (lines.isEmpty()) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(10.dp)); Hint("${progress.first}/${progress.second}") }
+                    else if (lines.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        com.mmetem55.vardimi.ui.components.ShimmerBox(Modifier.fillMaxWidth().height(42.dp))
+                        com.mmetem55.vardimi.ui.components.ShimmerBox(Modifier.fillMaxWidth(0.75f).height(42.dp))
+                        Hint("${progress.first}/${progress.second}")
+                    }
                     else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(lines, key = { it }) { l ->
@@ -155,7 +159,18 @@ fun StopScreen(code: Int, only: Set<String>?, onBack: () -> Unit, onOpenLine: (S
                             }
                         }
                         val all = (filter?.let { listOf(it) } ?: results.keys.toList()).flatMap { l -> results[l].orEmpty().map { e -> l to e } }.sortedBy { it.second.minutes }
-                        all.take(10).forEach { (l, e) -> EtaRow(l, e, showBadge = true, onClick = { onOpenLine(l) }) }
+                        androidx.compose.animation.AnimatedContent(
+                            targetState = filter to all.take(10),
+                            transitionSpec = {
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+                                    .let { fin -> androidx.compose.animation.ContentTransform(fin, androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) }
+                            },
+                            label = "etaList",
+                        ) { (_, shown) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                shown.forEach { (l, e) -> EtaRow(l, e, showBadge = true, onClick = { onOpenLine(l) }) }
+                            }
+                        }
                         val done = (filter?.let { listOf(it) } ?: results.keys.toList()).let { it.isNotEmpty() && it.all { l -> ages.containsKey(l) } }
                         if (all.isEmpty() && done && !loading && planned.isEmpty() && departing.isEmpty()) Hint(stringResource(R.string.no_eta))
                         if (throttled) Hint(stringResource(R.string.throttled))
