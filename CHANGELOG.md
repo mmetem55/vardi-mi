@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Düzeltme: Yüzen cam alt çubuk yüksekliği (LocalNavBarHeight) tüm ekranlara ve haritaya eklendi**
 - **Arayüz: Haze 2.2.0 yüzen buzlu cam alt menü ve ortak glassSurface bileşeni eklendi**
 - **Arayüz ve Rust: dead_code uyarısı silindi, cam efekti anahtarı ve 6 yeni renk eklendi**
 - **Düzeltme: Hat çizelge renkleri haritayla eşitlendi ve durak harita odak simgesi eklendi**
