@@ -380,7 +380,7 @@ object OpenCity {
 
     /** Removes control chars, collapses whitespace, and filters placeholder strings. */
     private fun cleanText(raw: String): String {
-        val s = raw.replace(Regex("[\p{Cntrl}]+"), " ").replace(Regex("\s+"), " ").trim()
+        val s = raw.replace(Regex("[\\p{Cntrl}]+"), " ").replace(Regex("\\s+"), " ").trim()
         if (s.equals("null", true) || s.equals("undefined", true) || s.equals("none", true) || s == "-") return ""
         return s
     }
