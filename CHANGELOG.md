@@ -2,6 +2,9 @@
 
 ## 0.3.2
 
+- **Düzeltme: Eksik FOSS arayüz kütüphaneleri app/build.gradle.kts içine eklendi**
+- **Düzeltme: AGP 9 için kotlin.android eklentisi kaldırıldı**
+- **Arayüz: Konfetti Compose, Compose stability, sayaç ve timeline bileşenleri eklendi**
 - **Temizlik: Kalan runCatching ve R8 metadata uyarıları giderildi**
 - **Temizlik ve Arayüz: Tüm derleme uyarıları çözüldü ve UI cilalandı**
 - **Düzeltme: HazeMaterials.thin() remember dışına alındı**
