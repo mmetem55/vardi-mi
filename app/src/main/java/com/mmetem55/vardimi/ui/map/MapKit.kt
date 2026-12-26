@@ -9,8 +9,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.Route
 import com.mmetem55.vardimi.data.Shapes
 import com.mmetem55.vardimi.data.Vehicle
@@ -168,14 +170,29 @@ object MapKit {
         cv.restore()
     }
 
-    private fun busBitmap(bg: Int, fg: Int, ring: Int, dp: Float): Bitmap {
-        val s = (32 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
+    /** Modern high-contrast circular transit marker with the detailed bus silhouette (ic_bus_mono). */
+    private fun busBitmap(ctx: Context, bg: Int, fg: Int, ring: Int, dp: Float, selected: Boolean = false): Bitmap {
+        val s = (34 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
         val mid = s / 2f
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.color = 0x44000000; c.drawCircle(mid, mid + 0.9f * dp, mid - 0.8f * dp, p) // subtle depth shadow
-        p.color = ring; c.drawCircle(mid, mid, mid - 1.2f * dp, p)
-        p.color = bg; c.drawCircle(mid, mid, mid - 3.2f * dp, p)
-        drawIconVec(c, Icons.Filled.DirectionsBus, fg, s, ratio = 0.54f)
+        if (selected) {
+            p.color = (bg and 0x00FFFFFF) or 0x44000000 // soft selection glow
+            c.drawCircle(mid, mid, mid, p)
+        } else {
+            p.color = 0x55000000 // soft depth shadow
+            c.drawCircle(mid, mid + 0.9f * dp, mid - 1.2f * dp, p)
+        }
+        val ringR = if (selected) mid - 1.8f * dp else mid - 1.6f * dp
+        p.color = ring; c.drawCircle(mid, mid, ringR, p)
+        val fillR = ringR - (if (selected) 2.2f else 2.0f) * dp
+        p.color = bg; c.drawCircle(mid, mid, fillR, p)
+        ContextCompat.getDrawable(ctx, R.drawable.ic_bus_mono)?.mutate()?.let { d ->
+            d.setTint(fg)
+            val g = (s * 1.24f).toInt()
+            val o = (s - g) / 2
+            d.setBounds(o, o, o + g, o + g)
+            d.draw(c)
+        }
         return bmp
     }
 
@@ -193,34 +210,29 @@ object MapKit {
         c.drawPath(Path().apply { moveTo(h, h); arcTo(RectF(0f, 0f, s.toFloat(), s.toFloat()), -125f, 70f); close() }, p); return bmp
     }
 
-    /** Sleek rounded heading chevron hugging the outside of moving vehicle badges. */
-    private fun wedgeBitmap(color: Int, ring: Int, dp: Float): Bitmap {
+    /** Tight rounded direction pointer emerging cleanly from the circular vehicle badge (drawn below veh-bus). */
+    private fun wedgeBitmap(fill: Int, outline: Int, dp: Float): Bitmap {
         val s = (56 * dp).toInt(); val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888); val c = Canvas(bmp)
         val cx = s / 2f
-        val tipY = 4.0f * dp
-        val wingY = 11.5f * dp
-        val wingX = 6.2f * dp
-        val chevron = Path().apply {
-            moveTo(cx - wingX, wingY)
-            lineTo(cx, tipY)
-            lineTo(cx + wingX, wingY)
-        }
-        val halo = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = ring
-            style = Paint.Style.STROKE
-            strokeWidth = 5.2f * dp
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
+        val path = Path().apply {
+            moveTo(cx, 3.8f * dp)
+            lineTo(cx + 6.4f * dp, 14.5f * dp)
+            lineTo(cx - 6.4f * dp, 14.5f * dp)
+            close()
         }
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
+            color = outline
             style = Paint.Style.STROKE
-            strokeWidth = 2.6f * dp
-            strokeCap = Paint.Cap.ROUND
+            strokeWidth = 3.0f * dp
             strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
         }
-        c.drawPath(chevron, halo)
-        c.drawPath(chevron, stroke)
+        val body = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fill
+            style = Paint.Style.FILL
+        }
+        c.drawPath(path, stroke)
+        c.drawPath(path, body)
         return bmp
     }
 
@@ -238,9 +250,12 @@ object MapKit {
     /** Sources + layers used by both the big map and the line-screen mini map. */
     fun install(ctx: Context, st: Style, c: Colors, density: Float, mini: Boolean) {
         if (c.dark) improveDark(st)
-        st.addImage("vm-bus", busBitmap(c.primary, c.onPrimary, c.surface, density))
-        st.addImage("vm-bus-sel", busBitmap(c.tertiary, c.onTertiary, c.surface, density))
-        st.addImage("vm-wedge", wedgeBitmap(c.primary, c.surface, density))
+        val busBlue = if (c.dark) 0xFF2563EB.toInt() else 0xFF1D4ED8.toInt()
+        val ringWhite = 0xFFFFFFFF.toInt()
+        val wedgeOutline = if (c.dark) 0xCC0F172A.toInt() else 0x55000000
+        st.addImage("vm-bus", busBitmap(ctx, busBlue, 0xFFFFFFFF.toInt(), ringWhite, density, selected = false))
+        st.addImage("vm-bus-sel", busBitmap(ctx, c.tertiary, c.onTertiary, ringWhite, density, selected = true))
+        st.addImage("vm-wedge", wedgeBitmap(ringWhite, wedgeOutline, density))
         st.addImage("vm-arrow", arrowBitmap(c.onPrimary, density))
         st.addImage("vm-user-cone", coneBitmap(density))
         val empty = fc("")
