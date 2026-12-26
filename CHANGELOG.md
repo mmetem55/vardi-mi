@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Temizlik: Kalan runCatching ve R8 metadata uyarıları giderildi**
 - **Temizlik ve Arayüz: Tüm derleme uyarıları çözüldü ve UI cilalandı**
 - **Düzeltme: HazeMaterials.thin() remember dışına alındı**
 - **Gradle: AGP 9.3.0 için wrapper 9.5.0 sürümüne yükseltildi**
