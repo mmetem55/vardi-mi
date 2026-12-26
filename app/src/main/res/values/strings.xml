@@ -525,4 +525,27 @@
     <string name="theme_glass">Yarı saydam cam efekti</string>
     <string name="theme_glass_sub">Menülerde hafif buzlu cam görünümü (Android 12+ önerilir)</string>
     <string name="location_unavailable">Konum alınamadı. GPS ayarlarını kontrol et.</string>
+    <string name="menu_layers">Şehir katmanları</string>
+    <string name="menu_layers_sub">Kart dolum, Wi-Fi, şarj, taksi ve eczane</string>
+    <string name="menu_wrapped">Aylık ve Yıllık özetlerin</string>
+    <string name="menu_wrapped_sub">Yerel hat ve durak istatistiklerin</string>
+    <string name="wrapped_title">Özetlerin</string>
+    <string name="wrapped_subtitle">Yalnızca cihazda tutulur ve yedeklenir</string>
+    <string name="wrapped_disabled_hint">Yerel kullanım sayacı Ayarlar\'da kapalı. Yeni kayıt eklenmiyor; geçmiş özetlerin görüntülenebilir.</string>
+    <string name="wrapped_monthly">Aylık</string>
+    <string name="wrapped_yearly">Yıllık</string>
+    <string name="wrapped_total_sub">toplam hat ve durak açılışı</string>
+    <string name="wrapped_empty_title">Bu dönem henüz boş</string>
+    <string name="wrapped_empty_body">Otobüs, metrobüs, raylı sistem, minibüs, vapur hatlarını ve durakları açtıkça istatistiklerin burada birikir. Tüm veriler yalnızca cihazında saklanır.</string>
+    <string name="wrapped_top_mode">En sık tür</string>
+    <string name="wrapped_opens">%1$d açılış</string>
+    <string name="wrapped_peak_hour">En yoğun saat</string>
+    <string name="wrapped_times">%1$d kez</string>
+    <string name="wrapped_peak_day">En yoğun gün</string>
+    <string name="wrapped_distinct_lines">Farklı hat</string>
+    <string name="wrapped_distinct_stops">%1$d farklı durak</string>
+    <string name="wrapped_mode_dist">Ulaşım türü dağılımı</string>
+    <string name="wrapped_top_lines">En çok kullandığın hatlar</string>
+    <string name="wrapped_top_stops">En çok baktığın duraklar</string>
+    <string name="wrapped_hourly">Saatlik yoğunluk</string>
 </resources>

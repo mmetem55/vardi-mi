@@ -186,7 +186,7 @@ fun CityLayersScreen(
                         CompactRow(
                             badge = null,
                             title = p.name,
-                            subtitle = sub,
+                            subtitle = sub.ifBlank { null },
                             onClick = { onPoi(OpenCity.toPoiSet(selected, filtered, focusId = p.id)) },
                             badgeContent = {
                                 Box(

@@ -525,4 +525,27 @@
     <string name="theme_glass">Translucent glass effect</string>
     <string name="theme_glass_sub">Subtle frosted glass blur on menus (recommended on Android 12+)</string>
     <string name="location_unavailable">Could not get location. Please check GPS settings.</string>
+    <string name="menu_layers">City layers</string>
+    <string name="menu_layers_sub">Card top-up, Wi-Fi, charging, taxi and pharmacy</string>
+    <string name="menu_wrapped">Monthly and Yearly summaries</string>
+    <string name="menu_wrapped_sub">Your local line and stop statistics</string>
+    <string name="wrapped_title">Your summaries</string>
+    <string name="wrapped_subtitle">Stored locally on this device and backed up</string>
+    <string name="wrapped_disabled_hint">The local usage counter is turned off in Settings. No new entries are recorded; past summaries remain visible.</string>
+    <string name="wrapped_monthly">Monthly</string>
+    <string name="wrapped_yearly">Yearly</string>
+    <string name="wrapped_total_sub">total line and stop opens</string>
+    <string name="wrapped_empty_title">Nothing here yet</string>
+    <string name="wrapped_empty_body">As you open bus, metrobus, rail, minibus, and ferry lines or stops, your statistics build up here. All data stays on your device.</string>
+    <string name="wrapped_top_mode">Top mode</string>
+    <string name="wrapped_opens">%1$d opens</string>
+    <string name="wrapped_peak_hour">Peak hour</string>
+    <string name="wrapped_times">%1$d times</string>
+    <string name="wrapped_peak_day">Busiest day</string>
+    <string name="wrapped_distinct_lines">Unique lines</string>
+    <string name="wrapped_distinct_stops">%1$d unique stops</string>
+    <string name="wrapped_mode_dist">Transit mode breakdown</string>
+    <string name="wrapped_top_lines">Most used lines</string>
+    <string name="wrapped_top_stops">Most viewed stops</string>
+    <string name="wrapped_hourly">Hourly activity</string>
 </resources>

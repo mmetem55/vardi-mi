@@ -8,6 +8,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -50,7 +51,7 @@ object OpenCity {
 
     private val memCache = ConcurrentHashMap<String, Pair<Long, List<LayerPoint>>>()
     private fun cacheFile(ctx: android.content.Context, kind: LayerKind) =
-        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "${kind.id}.json")
+        java.io.File(java.io.File(ctx.cacheDir, "open_city").apply { mkdirs() }, "${kind.id}_v2.json")
 
     private fun readDisk(ctx: android.content.Context?, kind: LayerKind, maxAgeMs: Long): List<LayerPoint>? {
         ctx ?: return null
@@ -120,7 +121,7 @@ object OpenCity {
             val address = o.optString("address", "").trim()
             val phone = o.optString("phone", "").trim()
             val sub = listOf(address, phone).filter { it.isNotBlank() && !it.equals("null", true) }.joinToString(" · ")
-            val id = "${name}_${district}_$i".lowercase().replace(Regex("[^a-z0-9_]+"), "_")
+            val id = "${name}_${district}_$i".lowercase(Locale.ROOT).replace(Regex("[^a-z0-9_]+"), "_")
             out.add(LayerPoint("pharmacy_$id", name, sub, district, lat, lon))
         }
         pharmacyStatus.value = if (out.isEmpty()) "official_empty" else "ok"
@@ -147,7 +148,7 @@ object OpenCity {
             for (r in 0 until resources.length()) {
                 val res = resources.getJSONObject(r)
                 val url = res.optString("url")
-                val fmt = res.optString("format").lowercase()
+                val fmt = res.optString("format").lowercase(Locale.ROOT)
                 if (url.startsWith("https://") && (fmt.contains("geojson") || fmt == "json")) {
                     val pts = runCatching { parseGeoJsonOrJson(kind, url) }.getOrNull()
                     if (!pts.isNullOrEmpty()) return pts
@@ -249,7 +250,7 @@ object OpenCity {
         val it = o.keys()
         while (it.hasNext()) {
             val k = it.next()
-            val low = k.lowercase()
+            val low = k.lowercase(Locale.ROOT)
             if (low == "_id" || low == "id" || low.contains("lat") || low.contains("lon") || low.contains("coord") || low.contains("geom") || low.contains("enlem") || low.contains("boylam")) continue
             if (hints.any { low.contains(it) }) {
                 val v = o.optString(k).trim()
@@ -260,21 +261,31 @@ object OpenCity {
     }
 
     private fun smartSub(o: JSONObject, name: String, district: String): String {
-        val exact = pickString(o, SUB_KEYS)
-        if (exact.isNotBlank() && !exact.equals(name, true)) return exact
         val parts = ArrayList<String>(3)
-        val subHints = arrayOf("adres", "address", "mahalle", "neighbourhood", "neighborhood", "cadde", "sokak", "street", "semt", "bolge", "tip", "type", "kategori", "category", "aciklama", "detay", "telefon", "phone", "municipality", "belediye")
+        fun addPart(raw: String) {
+            val v = raw.trim()
+            if (v.length < 2 || v.length > 140) return
+            if (v.equals("null", true) || v.equals("none", true) || v == "-" || v.startsWith("POINT", true)) return
+            if (v.equals(name, true) || v.equals(district, true)) return
+            if (parts.any { it.equals(v, true) || it.contains(v, true) }) return
+            parts.add(v)
+        }
+        val exact = pickString(o, SUB_KEYS)
+        if (exact.isNotBlank()) addPart(exact)
+        val subHints = arrayOf(
+            "adres", "address", "mahalle", "mah_", "neighbourhood", "neighborhood",
+            "cadde", "sokak", "street", "bulvar", "mevki", "semt", "bolge", "region",
+            "lokasyon_tip", "location_type", "sub_type", "durak_tip", "yer_tip",
+            "tip", "type", "kategori", "category", "aciklama", "desc", "detay", "detail",
+            "telefon", "phone", "tel", "municipality", "belediye", "kapasite", "capacity",
+        )
         val it = o.keys()
-        while (it.hasNext()) {
+        while (it.hasNext() && parts.size < 2) {
             val k = it.next()
-            val low = k.lowercase()
-            if (low == "_id" || low == "id" || low.contains("lat") || low.contains("lon") || low.contains("coord") || low.contains("geom") || low.contains("enlem") || low.contains("boylam")) continue
+            val low = foldKey(k)
+            if (low == "_id" || low == "id" || low.contains("lat") || low.contains("lon") || low.contains("coord") || low.contains("geom") || low.contains("enlem") || low.contains("boylam") || low.contains("tarih") || low.contains("date")) continue
             if (subHints.any { low.contains(it) }) {
-                val v = o.optString(k).trim()
-                if (v.length in 2..90 && !v.equals("null", true) && !v.equals(name, true) && !v.equals(district, true) && !v.startsWith("POINT", true) && parts.none { it.equals(v, true) }) {
-                    parts.add(v)
-                    if (parts.size >= 2) break
-                }
+                addPart(o.optString(k))
             }
         }
         if (parts.isEmpty() && district.isNotBlank()) return district
@@ -284,11 +295,11 @@ object OpenCity {
     private fun smartDistrict(o: JSONObject): String {
         val exact = pickString(o, DISTRICT_KEYS)
         if (exact.isNotBlank()) return exact
-        val hints = arrayOf("ilce", "district", "county", "municipality", "belediye")
+        val hints = arrayOf("ilce", "district", "county", "town", "municipality", "belediye")
         val it = o.keys()
         while (it.hasNext()) {
             val k = it.next()
-            val low = k.lowercase()
+            val low = foldKey(k)
             if (hints.any { low.contains(it) }) {
                 val v = o.optString(k).trim()
                 if (v.length in 2..40 && !v.equals("null", true)) return v
@@ -297,18 +308,28 @@ object OpenCity {
         return ""
     }
 
+    /** Normalizes Turkish/ASCII JSON key names so "İLÇE"/"ILCE"/"ilce" and "LOKASYON_TİPİ" all match. */
+    private fun foldKey(k: String): String = k.trim()
+        .replace('İ', 'i').replace('I', 'i').replace('ı', 'i')
+        .replace('Ş', 's').replace('ş', 's')
+        .replace('Ğ', 'g').replace('ğ', 'g')
+        .replace('Ü', 'u').replace('ü', 'u')
+        .replace('Ö', 'o').replace('ö', 'o')
+        .replace('Ç', 'c').replace('ç', 'c')
+        .lowercase(Locale.ROOT)
+
     private fun pickString(o: JSONObject, keys: Array<String>): String {
         for (k in keys) {
             val v = o.optString(k).trim()
-            if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return v
+            if (v.isNotEmpty() && !v.equals("null", ignoreCase = true) && !v.equals("none", ignoreCase = true)) return v
         }
+        val foldedKeys = keys.map { foldKey(it) }.toSet()
         val it = o.keys()
         while (it.hasNext()) {
             val rk = it.next()
-            val low = rk.lowercase()
-            if (keys.any { low == it.lowercase() }) {
+            if (foldKey(rk) in foldedKeys) {
                 val v = o.optString(rk).trim()
-                if (v.isNotEmpty() && !v.equals("null", ignoreCase = true)) return v
+                if (v.isNotEmpty() && !v.equals("null", ignoreCase = true) && !v.equals("none", ignoreCase = true)) return v
             }
         }
         return ""
@@ -340,12 +361,16 @@ object OpenCity {
         "ECZANE_ADI", "ISTASYON_ADI", "BASLIK", "title", "BAYI_ADI", "KURUM", "OPERATOR", "BOLGE",
     )
     private val DISTRICT_KEYS = arrayOf(
-        "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "county", "BELEDIYE",
+        "district", "ilce", "ILCE", "ILCE_ADI", "ILCEADI", "DISTRICT", "DISTRICT_NAME",
+        "county", "COUNTY", "COUNTY_NAME", "TOWN", "TOWN_NAME", "BELEDIYE", "MUNICIPALITY",
     )
     private val SUB_KEYS = arrayOf(
-        "address", "adres", "ADRES", "ACIK_ADRES", "ACIKADRES", "ADDRESS",
-        "MAHALLE", "MAHALLE_ADI", "CADDE", "SOKAK", "SEMT", "BOLGE",
-        "ACIKLAMA", "DETAY", "LOKASYON_TIPI", "TELEFON", "phone", "TUR", "KATEGORI",
+        "address", "adres", "ADRES", "ACIK_ADRES", "ACIKADRES", "ADRES_DETAY", "ADDRESS",
+        "LOCATION_ADDRESS", "FULL_ADDRESS", "KOORDINAT_ADRES",
+        "MAHALLE", "MAHALLE_ADI", "NEIGHBOURHOOD", "NEIGHBORHOOD", "NEIGHBOURHOOD_NAME",
+        "CADDE", "SOKAK", "CADDE_SOKAK", "BULVAR", "MEVKI", "SEMT", "BOLGE",
+        "LOCATION_TYPE", "LOCATION_SUB_TYPE", "LOKASYON_TIPI", "LOKASYON_ALT_TIPI",
+        "DURAK_TIPI", "YER_TIPI", "ACIKLAMA", "DETAY", "TELEFON", "TEL", "phone", "TUR", "KATEGORI",
     )
     private val DATE_KEYS = arrayOf(
         "TARIH", "GUNCELLEME_TARIHI", "KAYIT_TARIHI", "OLUSTURMA_TARIHI", "date", "updated_at", "tarih",

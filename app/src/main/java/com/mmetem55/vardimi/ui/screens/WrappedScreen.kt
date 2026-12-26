@@ -1,5 +1,4 @@
 package com.mmetem55.vardimi.ui.screens
-import com.mmetem55.vardimi.ui.components.glassPill
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.ui.res.stringResource
 import com.mmetem55.vardimi.R
@@ -113,13 +112,13 @@ fun WrappedScreen(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(
-            title = "Özetlerin",
-            subtitle = "Yalnızca cihazda tutulur ve yedeklenir",
+            title = stringResource(R.string.wrapped_title),
+            subtitle = stringResource(R.string.wrapped_subtitle),
             onBack = onBack,
             trailing = {
                 if (summary.total > 0 || years.size > 1 || months.size > 1) {
                     IconButton(onClick = { showClear = true }) {
-                        Icon(Icons.Filled.DeleteOutline, contentDescription = "Temizle", tint = cs.onSurfaceVariant)
+                        Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.clear), tint = cs.onSurfaceVariant)
                     }
                 }
             },
@@ -146,7 +145,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Icon(Icons.Filled.Info, null, tint = cs.primary, modifier = Modifier.size(18.dp))
-                        Hint("Yerel kullanım sayacı Ayarlar'da kapalı. Yeni kayıt eklenmiyor; geçmiş özetlerin görüntülenebilir.")
+                        Hint(stringResource(R.string.wrapped_disabled_hint))
                     }
                 }
             }
@@ -155,12 +154,13 @@ fun WrappedScreen(onBack: () -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .glassPill(RoundedCornerShape(50), containerColor = cs.surfaceContainerLow)
+                    .clip(RoundedCornerShape(50))
+                    .background(cs.surfaceContainerLow)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                SegmentPill("Aylık", !yearly, Modifier.weight(1f)) { yearly = false }
-                SegmentPill("Yıllık", yearly, Modifier.weight(1f)) { yearly = true }
+                SegmentPill(stringResource(R.string.wrapped_monthly), !yearly, Modifier.weight(1f)) { yearly = false }
+                SegmentPill(stringResource(R.string.wrapped_yearly), yearly, Modifier.weight(1f)) { yearly = true }
             }
 
             // Scrollable past periods strip
@@ -205,7 +205,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                         color = cs.onPrimaryContainer,
                     )
                     Text(
-                        "toplam hat ve durak açılışı",
+                        stringResource(R.string.wrapped_total_sub),
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onPrimaryContainer.copy(alpha = 0.8f),
                     )
@@ -213,39 +213,39 @@ fun WrappedScreen(onBack: () -> Unit) {
             }
 
             if (summary.total == 0) {
-                SectionCard("Bu dönem henüz boş") {
-                    Hint("Otobüs, metrobüs, raylı sistem, minibüs, vapur hatlarını ve durakları açtıkça istatistiklerin burada birikir. Tüm veriler yalnızca cihazında saklanır.")
+                SectionCard(stringResource(R.string.wrapped_empty_title)) {
+                    Hint(stringResource(R.string.wrapped_empty_body))
                 }
             } else {
                 // Compact 2x2 KPI grid
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiMiniCard(
-                        title = "En sık tür",
+                        title = stringResource(R.string.wrapped_top_mode),
                         value = topModeEntry?.let { modeMeta(it.key, cs.primary).label } ?: "-",
-                        sub = topModeEntry?.let { "${it.value} açılış" } ?: "",
+                        sub = topModeEntry?.let { stringResource(R.string.wrapped_opens, it.value) } ?: "",
                         icon = topModeEntry?.let { modeMeta(it.key, cs.primary).icon } ?: Icons.Filled.Commute,
                         modifier = Modifier.weight(1f),
                     )
                     KpiMiniCard(
-                        title = "En yoğun saat",
+                        title = stringResource(R.string.wrapped_peak_hour),
                         value = if (peakHourCount > 0) "%02d:00".format(peakHour) else "-",
-                        sub = if (peakHourCount > 0) "$peakHourCount kez" else "",
+                        sub = if (peakHourCount > 0) stringResource(R.string.wrapped_times, peakHourCount) else "",
                         icon = Icons.Filled.Schedule,
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KpiMiniCard(
-                        title = "En yoğun gün",
+                        title = stringResource(R.string.wrapped_peak_day),
                         value = if (peakDayCount > 0) DAY_LABELS[peakDay] else "-",
                         sub = if (peakDayCount > 0) "$peakDayCount kez" else "",
                         icon = Icons.Filled.CalendarToday,
                         modifier = Modifier.weight(1f),
                     )
                     KpiMiniCard(
-                        title = "Farklı hat",
+                        title = stringResource(R.string.wrapped_distinct_lines),
                         value = "${summary.topLines.size}",
-                        sub = "${summary.topStops.size} farklı durak",
+                        sub = stringResource(R.string.wrapped_distinct_stops, summary.topStops.size),
                         icon = Icons.AutoMirrored.Filled.AltRoute,
                         modifier = Modifier.weight(1f),
                     )
@@ -255,7 +255,7 @@ fun WrappedScreen(onBack: () -> Unit) {
                 if (summary.modes.isNotEmpty()) {
                     val sortedModes = summary.modes.entries.sortedByDescending { it.value }
                     val maxMode = sortedModes.first().value.coerceAtLeast(1)
-                    SectionCard("Ulaşım türü dağılımı") {
+                    SectionCard(stringResource(R.string.wrapped_mode_dist)) {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             sortedModes.forEach { (k, count) ->
                                 val meta = modeMeta(k, cs.primary)
@@ -290,7 +290,7 @@ fun WrappedScreen(onBack: () -> Unit) {
 
                 // Top lines
                 if (summary.topLines.isNotEmpty()) {
-                    SectionCard("En çok kullandığın hatlar") {
+                    SectionCard(stringResource(R.string.wrapped_top_lines)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             summary.topLines.take(10).forEachIndexed { idx, item ->
                                 val modeKey = item.key.substringBefore(':')
@@ -303,7 +303,7 @@ fun WrappedScreen(onBack: () -> Unit) {
 
                 // Top stops
                 if (summary.topStops.isNotEmpty()) {
-                    SectionCard("En çok baktığın duraklar") {
+                    SectionCard(stringResource(R.string.wrapped_top_stops)) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             summary.topStops.take(10).forEachIndexed { idx, item ->
                                 RankedRow(rank = idx + 1, label = item.label, badge = item.key, color = Color(0xFF607D8B), count = item.count)
@@ -314,7 +314,7 @@ fun WrappedScreen(onBack: () -> Unit) {
 
                 // Hourly distribution mini chart
                 val maxH = (summary.hours.maxOrNull() ?: 0).coerceAtLeast(1)
-                SectionCard("Saatlik yoğunluk") {
+                SectionCard(stringResource(R.string.wrapped_hourly)) {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             Modifier
@@ -470,7 +470,7 @@ private fun RankedRow(rank: Int, label: String, badge: String, color: Color, cou
             Text(badge, style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1)
         }
         Text(
-            "$count kez",
+            stringResource(R.string.wrapped_times, count),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,
             color = cs.onSurfaceVariant,
