@@ -307,14 +307,16 @@ object SpecialDays {
         val note = freeTransitNote(free)
         val body = if (note != null) "${day.notifBody} $note" else day.notifBody
 
+        val freeBadge = freeTransitBadge(free)
         prefs.edit().putString(PREF_KEY_LAST, key).apply()
-        Notifier.postThemed(ctx, day.title, body, day.accentColor.toInt())
+        Notifier.postSpecialDay(ctx, day, body, freeBadge)
     }
 
     /** TEMPORARY: sends a one-off preview notification for the selected special day without affecting daily state. */
     fun previewNotify(ctx: Context, day: SpecialDay): Boolean {
         if (!Notifier.allowed(ctx)) return false
-        Notifier.postThemed(ctx, day.title, day.notifBody, day.accentColor.toInt())
+        val sampleBadge = if (day.isCommemoration) null else "Ücretsiz ulaşım duyuruları kontrol edilir"
+        Notifier.postSpecialDay(ctx, day, day.notifBody, sampleBadge)
         return true
     }
 }

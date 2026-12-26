@@ -30,6 +30,7 @@ object Nav {
 /** New İETT announcements for favourite lines become a notification. */
 object Notifier {
     private const val CHANNEL = "line_news"
+    private const val CHANNEL_SPECIAL = "special_days"
     private const val JOB_ID = 4711
     private const val GROUP = "line_news_group"
 
@@ -38,6 +39,13 @@ object Notifier {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null)
             nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_DEFAULT).apply { description = ctx.getString(R.string.notif_channel_desc) })
+        if (nm.getNotificationChannel(CHANNEL_SPECIAL) == null)
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_SPECIAL, "Özel günler ve bayramlar", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Resmi tatil, anma ve ücretsiz ulaşım duyuruları"
+                    enableLights(true)
+                }
+            )
     }
 
     /** True when the system lets us post (runtime permission on Android 13+, and notifications not blocked). */
@@ -99,6 +107,61 @@ object Notifier {
             .setContentIntent(pi)
             .build()
         nm.notify(4719, n)
+    }
+
+    fun postSpecialDay(
+        ctx: Context,
+        day: com.mmetem55.vardimi.data.SpecialDays.SpecialDay,
+        body: String,
+        freeBadge: String? = null,
+    ) {
+        if (!allowed(ctx)) return
+        ensureChannel(ctx)
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        val intent = Intent(ctx, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pi = PendingIntent.getActivity(
+            ctx,
+            4721,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val badge = SpecialDayArt.renderBadgeBitmap(ctx, day)
+        val banner = SpecialDayArt.renderBannerBitmap(ctx, day, freeBadge)
+
+        val builder = NotificationCompat.Builder(ctx, CHANNEL_SPECIAL)
+            .setSmallIcon(SpecialDayArt.iconRes(day.motif))
+            .setColor(day.accentColor.toInt())
+            .setSubText(day.dateBadge)
+            .setContentTitle(day.title)
+            .setContentText(body)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+
+        if (badge != null) builder.setLargeIcon(badge)
+
+        if (banner != null) {
+            val style = NotificationCompat.BigPictureStyle()
+                .bigPicture(banner)
+                .bigLargeIcon(null as android.graphics.Bitmap?)
+                .setBigContentTitle(day.title)
+                .setSummaryText(freeBadge ?: body)
+            if (Build.VERSION.SDK_INT >= 31) {
+                style.showBigPictureWhenCollapsed(false)
+            }
+            builder.setStyle(style)
+        } else {
+            builder.setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(body)
+                    .setSummaryText(freeBadge ?: day.dateBadge)
+            )
+        }
+
+        nm.notify(4721, builder.build())
     }
 
     fun postThemed(ctx: Context, title: String, body: String, accentColor: Int) {
