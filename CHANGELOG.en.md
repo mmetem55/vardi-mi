@@ -4,6 +4,8 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Düzeltme: Direction.kt içinde eksik Color importu giderildi**
+- **Arayüz: Kalan tüm satırlar, arama çubukları, harita hapları ve yön kartı cam sisteme alındı**
 - **Arayüz: Yarı saydam cam efekti tüm ekranlara ve bileşenlere yayıldı**
 - **Arayüz: Haze 2.2.0 cam sistemi kartlar, menü satırları ve harita butonlarına yayıldı**
 - **Düzeltme: Yüzen cam alt çubuk yüksekliği (LocalNavBarHeight) tüm ekranlara ve haritaya eklendi**
