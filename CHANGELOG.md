@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **fix: hide raw line status code 1 and add live door/plate search**
 - **fix: use scoped async inside runBlocking in City.allAirStations**
 - **fix: use DiskCache read/write and runBlocking in City.allAirStations**
 - **feat: add disk caching, map vector icons, all AQI stations and filter empty accidents**
