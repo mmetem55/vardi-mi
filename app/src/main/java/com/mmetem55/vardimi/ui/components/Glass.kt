@@ -11,6 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeInput
@@ -25,24 +26,26 @@ val LocalHazeState = compositionLocalOf<HazeState?> { null }
 val LocalNavBarHeight = compositionLocalOf { 0.dp }
 
 /**
- * Applies a crisp M3-tinted frosted glass surface using Haze 2.2.0 when [LocalHazeState] is active,
- * falling back to a clean opaque surface with a subtle hairline border when glass is disabled.
+ * Full live frosted glass surface powered by Haze 2.2.0 (HazeInput.Sources + HazeMaterials.thin()).
+ * Falls back to a clean opaque Material 3 surface with a hairline border when glass is disabled.
  */
 @Composable
 fun Modifier.glassSurface(
     shape: Shape,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
-    blurDp: Dp = 24.dp,
+    blurDp: Dp = 28.dp,
+    tintAlpha: Float = 0.50f,
     borderWidth: Dp = 1.dp,
 ): Modifier {
     val cs = MaterialTheme.colorScheme
     val hazeState = LocalHazeState.current
     val base = if (hazeState != null) {
         val thin = HazeMaterials.thin()
-        val style = remember(thin, blurDp) {
+        val style = remember(thin, blurDp, containerColor) {
             thin.then {
                 blurRadius(blurDp)
-                noiseFactor(0.02f)
+                noiseFactor(0.03f)
+                backgroundColor(containerColor)
             }
         }
         this
@@ -51,7 +54,14 @@ fun Modifier.glassSurface(
                 input = HazeInput.Sources(hazeState),
                 style = style,
             )
-            .background(containerColor.copy(alpha = 0.62f))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        containerColor.copy(alpha = (tintAlpha + 0.08f).coerceAtMost(0.95f)),
+                        containerColor.copy(alpha = tintAlpha),
+                    )
+                )
+            )
     } else {
         this
             .clip(shape)
@@ -60,12 +70,90 @@ fun Modifier.glassSurface(
     val rim = if (hazeState != null) {
         Brush.verticalGradient(
             listOf(
-                cs.primary.copy(alpha = 0.24f),
-                cs.onSurface.copy(alpha = 0.10f),
+                cs.primary.copy(alpha = 0.34f),
+                cs.onSurface.copy(alpha = 0.14f),
+                cs.onSurface.copy(alpha = 0.06f),
             )
         )
     } else {
-        androidx.compose.ui.graphics.SolidColor(cs.outlineVariant.copy(alpha = 0.35f))
+        SolidColor(cs.outlineVariant.copy(alpha = 0.35f))
     }
     return base.border(borderWidth, rim, shape)
+}
+
+/**
+ * Lightweight translucent glass styling for list cards and menu rows.
+ * Avoids recursive blur inside hazeSource while keeping a cohesive frosted look when glass is ON
+ * and a stark flat opaque look when glass is OFF.
+ */
+@Composable
+fun Modifier.glassCard(
+    shape: Shape,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    borderWidth: Dp = 1.dp,
+): Modifier {
+    val cs = MaterialTheme.colorScheme
+    val glassOn = LocalHazeState.current != null
+    val fill = if (glassOn) {
+        Brush.verticalGradient(
+            listOf(
+                cs.surfaceContainerHigh.copy(alpha = 0.78f),
+                containerColor.copy(alpha = 0.68f),
+            )
+        )
+    } else {
+        SolidColor(containerColor)
+    }
+    val rim = if (glassOn) {
+        Brush.verticalGradient(
+            listOf(
+                cs.primary.copy(alpha = 0.22f),
+                cs.onSurface.copy(alpha = 0.08f),
+            )
+        )
+    } else {
+        SolidColor(cs.outlineVariant.copy(alpha = 0.22f))
+    }
+    return this
+        .clip(shape)
+        .background(fill)
+        .border(borderWidth, rim, shape)
+}
+
+/**
+ * Crisp translucent glass pill for floating map controls, badges, and callouts.
+ * High-contrast 60 FPS over MapLibre GL tiles without recursive blur cost.
+ */
+@Composable
+fun Modifier.glassPill(
+    shape: Shape,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    borderWidth: Dp = 1.dp,
+): Modifier {
+    val cs = MaterialTheme.colorScheme
+    val glassOn = LocalHazeState.current != null
+    val fill = if (glassOn) {
+        Brush.verticalGradient(
+            listOf(
+                containerColor.copy(alpha = 0.84f),
+                containerColor.copy(alpha = 0.70f),
+            )
+        )
+    } else {
+        SolidColor(containerColor)
+    }
+    val rim = if (glassOn) {
+        Brush.verticalGradient(
+            listOf(
+                cs.primary.copy(alpha = 0.30f),
+                cs.onSurface.copy(alpha = 0.14f),
+            )
+        )
+    } else {
+        SolidColor(cs.outlineVariant.copy(alpha = 0.30f))
+    }
+    return this
+        .clip(shape)
+        .background(fill)
+        .border(borderWidth, rim, shape)
 }

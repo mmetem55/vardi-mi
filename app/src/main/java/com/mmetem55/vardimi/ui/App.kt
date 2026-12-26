@@ -213,7 +213,7 @@ fun App() {
                     .padding(horizontal = 12.dp, vertical = 10.dp)
                     .fillMaxWidth()
                     .shadow(14.dp, navShape, ambientColor = Color.Black.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = 0.35f))
-                    .glassSurface(navShape, containerColor = MaterialTheme.colorScheme.surfaceContainer, blurDp = 26.dp)
+                    .glassSurface(navShape, containerColor = MaterialTheme.colorScheme.surfaceContainer, blurDp = 30.dp, tintAlpha = 0.50f)
             } else {
                 Modifier
                     .align(Alignment.BottomCenter)

@@ -20,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.ui.components.Hint
+import com.mmetem55.vardimi.ui.components.glassCard
 import com.mmetem55.vardimi.ui.components.ScreenHeader
 
 @Composable
@@ -57,7 +58,7 @@ private fun Group(title: Int, content: @Composable ColumnScope.() -> Unit) {
 private fun MenuRow(icon: ImageVector, title: Int, sub: Int, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().glassCard(RoundedCornerShape(20.dp), containerColor = cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, tint = cs.onPrimaryContainer) }
@@ -70,7 +71,7 @@ private fun MenuRow(icon: ImageVector, title: Int, sub: Int, onClick: () -> Unit
 private fun MenuRowText(icon: ImageVector, title: String, sub: String, onClick: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp),
+        Modifier.fillMaxWidth().glassCard(RoundedCornerShape(20.dp), containerColor = cs.surfaceContainerLow).clickable(onClick = onClick).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(cs.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, tint = cs.onPrimaryContainer) }

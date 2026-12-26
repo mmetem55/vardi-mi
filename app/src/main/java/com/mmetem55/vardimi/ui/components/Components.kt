@@ -56,11 +56,28 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, extraLarge
     androidx.compose.runtime.LaunchedEffect(Unit) {
         enter.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
     }
+    val glassOn = LocalHazeState.current != null
+    val cardShape = if (extraLarge) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large
+    val cardBorder = if (glassOn) {
+        androidx.compose.foundation.BorderStroke(
+            1.dp,
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                listOf(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                )
+            ),
+        )
+    } else {
+        androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f))
+    }
     Card(
         modifier = modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(dampingRatio = 0.85f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow)).graphicsLayer { alpha = enter.value.coerceIn(0f, 1f); translationY = (1f - enter.value) * 12.dp.toPx() },
-        shape = if (extraLarge) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = cardShape,
+        border = cardBorder,
+        colors = CardDefaults.cardColors(
+            containerColor = if (glassOn) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.72f) else MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null) Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -251,8 +268,12 @@ fun MapChip(label: String, onClick: () -> Unit, icon: ImageVector? = null, selec
 fun MapButton(icon: ImageVector, desc: String?, onClick: () -> Unit, accent: Boolean = false, busy: Boolean = false) {
     val cs = MaterialTheme.colorScheme
     val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val btnShape = RoundedCornerShape(15.dp)
     Box(
-        Modifier.pressScale(src).size(44.dp).shadow(4.dp, RoundedCornerShape(15.dp)).clip(RoundedCornerShape(15.dp)).background(if (accent) cs.primary else cs.surface).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick),
+        Modifier.pressScale(src).size(44.dp).shadow(if (accent) 6.dp else 4.dp, btnShape).then(
+            if (accent) Modifier.clip(btnShape).background(cs.primary)
+            else Modifier.glassPill(btnShape, containerColor = cs.surfaceContainerHigh)
+        ).clickable(interactionSource = src, indication = androidx.compose.foundation.LocalIndication.current, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = if (accent) cs.onPrimary else cs.primary)
