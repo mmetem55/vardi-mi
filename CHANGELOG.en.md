@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Geçici özel gün teması önizleme kartı eklendi**
 - **OpenCity.kt cleanText regex kaçış karakteri düzeltildi**
 - **Konumdan adres hesaplama ve City/Repo disk önbellekleme eklendi**
 - **İBB Wi-Fi ve taksi adres ayrıştırması ile Wrapped İngilizce çevirileri eklendi**
