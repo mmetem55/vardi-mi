@@ -20,8 +20,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mmetem55.vardimi.R
+import com.mmetem55.vardimi.data.BusAccident
 import com.mmetem55.vardimi.data.City
-import com.mmetem55.vardimi.data.IettV15
+import com.mmetem55.vardimi.data.FuelTotal
+import com.mmetem55.vardimi.data.Repo
+import com.mmetem55.vardimi.data.RoughRoad
+import com.mmetem55.vardimi.data.TopLineUsage
 import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.ScreenHeader
@@ -50,7 +54,7 @@ internal fun aqiBand(i: Int): Pair<Int, Color> = when {
     i <= 200 -> R.string.aq_unhealthy to Color(0xFFE53935); i <= 300 -> R.string.aq_very to Color(0xFF8E3FA8); else -> R.string.aq_hazard to Color(0xFF7E0023)
 }
 
-/** City data: weather, air quality, earthquakes. */
+/** City data: weather, air quality, earthquakes, reservoirs and İETT summaries. */
 @Composable
 fun CityScreen(ms: MapState, onBack: () -> Unit) {
     val cs = MaterialTheme.colorScheme; val scope = rememberCoroutineScope()
@@ -60,18 +64,27 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
     var air by remember { mutableStateOf<List<City.Air>?>(null) }
     var quakes by remember { mutableStateOf<List<City.Quake>?>(null) }
     var dams by remember { mutableStateOf<City.Dams?>(null) }
-    var topLines by remember { mutableStateOf<List<IettV15.TopLineUsage>>(emptyList()) }
-    var busAcc by remember { mutableStateOf<List<IettV15.BusAccident>>(emptyList()) }
-    var roughRoads by remember { mutableStateOf<List<IettV15.RoughRoad>>(emptyList()) }
-    var fuel by remember { mutableStateOf<IettV15.FuelTotal?>(null) }
+    var topLines by remember { mutableStateOf<List<TopLineUsage>>(emptyList()) }
+    var busAcc by remember { mutableStateOf<List<BusAccident>>(emptyList()) }
+    var roughRoads by remember { mutableStateOf<List<RoughRoad>>(emptyList()) }
+    var fuel by remember { mutableStateOf<FuelTotal?>(null) }
     var busy by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     suspend fun load(force: Boolean) {
         busy = true
         coroutineScope {
-            val w = async { City.weather(lat, lon, force) }; val a = async { City.air(lat, lon, force) }; val q = async { City.quakes(force) }; val d = async { City.dams(force) }
+            val w = async { City.weather(lat, lon, force) }
+            val a = async { City.air(lat, lon, force) }
+            val q = async { City.quakes(force) }
+            val d = async { City.dams(force) }
+            val t = async { Repo.topLines(force = force) }
+            val ac = async { Repo.accidents(force = force) }
+            val rr = async { Repo.roughRoads(force = force) }
+            val fl = async { Repo.fuelTotal(force = force) }
             weather = w.await(); air = a.await(); quakes = q.await(); dams = d.await()
+            topLines = t.await(); busAcc = ac.await(); roughRoads = rr.await(); fuel = fl.await()
         }
-        failed = weather == null && air == null && quakes == null && dams == null; busy = false
+        failed = weather == null && air == null && quakes == null && dams == null && topLines.isEmpty() && busAcc.isEmpty() && roughRoads.isEmpty() && fuel == null
+        busy = false
     }
     LaunchedEffect(lat.toFloat(), lon.toFloat()) { load(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -155,42 +168,98 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                     Hint(City.DAMS_ATTRIBUTION)
                 }
             }
-            // ---- İETT V.1.5: En yoğun hatlar (ibb360.asmx)
+            // ---- İETT en yoğun hatlar
             if (topLines.isNotEmpty()) {
-                SectionCard("İETT En Yoğun Hatlar (Dün)") {
-                    topLines.take(10).forEachIndexed { idx, row ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${idx + 1}. ${row.hat}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text("%,d".format(Locale("tr"), row.trips) + " yolculuk", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                val maxTrips = topLines.first().trips.coerceAtLeast(1).toFloat()
+                SectionCard("İETT En Yoğun Hatlar") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.TrendingUp, null, Modifier.size(22.dp), tint = cs.primary)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("Dünün en çok tercih edilen hatları", style = MaterialTheme.typography.titleSmall)
+                            topLines.firstOrNull()?.date?.takeIf { it.isNotBlank() }?.let { Hint(it.take(10)) }
                         }
                     }
-                    Hint("Kaynak: İBB/İETT ibb360.asmx (V.1.5)")
+                    topLines.take(10).forEachIndexed { idx, row ->
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(cs.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+                                    Text("${idx + 1}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = cs.onSurfaceVariant)
+                                }
+                                Text(row.hat, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("%,d".format(Locale("tr"), row.trips) + " yolculuk", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                            }
+                            LinearProgressIndicator(
+                                progress = { (row.trips / maxTrips).coerceIn(0f, 1f) },
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                                color = if (idx < 3) cs.primary else cs.outline
+                            )
+                        }
+                    }
+                    Hint("Kaynak: İBB / İETT")
                 }
             }
-            // ---- İETT V.1.5: Otobüs kazaları & bozuk yol bildirimleri
+            // ---- İETT saha bildirimleri (kaza ve bozuk satıh)
             if (busAcc.isNotEmpty() || roughRoads.isNotEmpty()) {
                 SectionCard("İETT Saha Bildirimleri") {
                     if (busAcc.isNotEmpty()) {
-                        Text("Bugünkü kazalar: ${busAcc.size}", style = MaterialTheme.typography.titleSmall)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFE53935).copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Warning, null, Modifier.size(22.dp), tint = Color(0xFFE53935))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("Bugünkü kaza bildirimleri", style = MaterialTheme.typography.titleSmall)
+                                Hint("${busAcc.size} kayıt")
+                            }
+                        }
                         busAcc.take(4).forEach { a ->
-                            Hint("• ${a.type} · ${a.time.take(16)}")
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(Icons.Filled.DirectionsBus, null, Modifier.size(18.dp), tint = Color(0xFFE53935))
+                                Column(Modifier.weight(1f)) {
+                                    Text(a.type, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Hint(a.time.take(16))
+                                }
+                            }
                         }
                     }
                     if (roughRoads.isNotEmpty()) {
-                        if (busAcc.isNotEmpty()) Spacer(Modifier.height(6.dp))
-                        Text("Bozuk yol bildirimleri: ${roughRoads.size}", style = MaterialTheme.typography.titleSmall)
+                        if (busAcc.isNotEmpty()) Spacer(Modifier.height(4.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFF08A00).copy(alpha = .16f)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Construction, null, Modifier.size(22.dp), tint = Color(0xFFF08A00))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text("Bozuk yol bildirimleri", style = MaterialTheme.typography.titleSmall)
+                                Hint("${roughRoads.size} sürücü bildirimi")
+                            }
+                        }
                         roughRoads.take(4).forEach { r ->
-                            Hint("• ${r.message.take(90)}")
+                            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Icon(Icons.Filled.ReportProblem, null, Modifier.size(18.dp).padding(top = 2.dp), tint = Color(0xFFF08A00))
+                                Column(Modifier.weight(1f)) {
+                                    Text(r.message, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Hint(listOfNotNull(r.door.takeIf { it.isNotBlank() }, r.time.take(16).takeIf { it.isNotBlank() }).joinToString(" · "))
+                                }
+                            }
                         }
                     }
-                    Hint("Kaynak: İBB/İETT SeferGerceklesme.asmx (V.1.5)")
+                    Hint("Kaynak: İBB / İETT")
                 }
             }
-            // ---- İETT V.1.5: Aylık akaryakıt tüketimi
+            // ---- İETT aylık akaryakıt tüketimi
             fuel?.let { f ->
-                SectionCard("İETT Aylık Akaryakıt (${f.month}/${f.year})") {
-                    Text("%,.0f L".format(Locale("tr"), f.liters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                    Hint("Kaynak: İBB/İETT AracOzellik.asmx (V.1.5)")
+                SectionCard("İETT Aylık Akaryakıt") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Box(Modifier.size(44.dp).clip(CircleShape).background(cs.primary.copy(alpha = .14f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.LocalGasStation, null, Modifier.size(24.dp), tint = cs.primary)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text("%,.0f L".format(Locale("tr"), f.liters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                            Hint("Dönem: %02d/%d · Filo toplam tüketimi".format(Locale.US, f.month, f.year))
+                        }
+                    }
+                    Hint("Kaynak: İBB / İETT")
                 }
             }
             Hint(stringResource(R.string.city_sources))

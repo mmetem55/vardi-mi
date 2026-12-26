@@ -36,3 +36,10 @@ data class Eta(val vehicle: Vehicle, val minutes: Int, val scheduleMin: Int, val
 
 /** Where a vehicle is on a route direction: stop index when [atStop], else between [stop] and stop+1. */
 data class RoutePos(val stop: Int, val atStop: Boolean)
+
+data class BusAccident(val time: String, val lat: Double, val lon: Double, val type: String)
+data class RoughRoad(val id: Int, val door: String, val message: String, val time: String, val lat: Double, val lon: Double)
+data class LineServiceInfo(val code: String, val name: String, val fullName: String, val status: String)
+data class TopLineUsage(val date: String, val hat: String, val trips: Int)
+data class ArchiveTrip(val id: String, val day: String, val hat: String, val routeCode: String, val door: String, val start: String, val end: String, val status: String)
+data class FuelTotal(val year: Int, val month: Int, val liters: Double)

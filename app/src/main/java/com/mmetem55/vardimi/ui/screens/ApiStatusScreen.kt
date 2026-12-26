@@ -145,37 +145,37 @@ private val ENDPOINTS = listOf(
         body = """<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><DurakDetay_GYY xmlns="http://tempuri.org/"><hat_kodu>15F</hat_kodu></DurakDetay_GYY></soap:Body></soap:Envelope>"""
     ),
 
-    // İETT V.1.5 (Ek Servisler)
+    // İETT (Ek Servisler)
     EndpointSpec(
-        "v15_bozuk", "İETT V.1.5 (Ek)", "Bozuk Yol (GetBozukSatih)",
+        "iett_ek_bozuk", "İETT (Ek)", "Bozuk Yol (GetBozukSatih)",
         "https://api.ibb.gov.tr/iett/FiloDurum/SeferGerceklesme.asmx",
         kind = ProbeKind.SOAP,
         soapAction = "http://tempuri.org/GetBozukSatih_json",
         body = """<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetBozukSatih_json xmlns="http://tempuri.org/"/></soap:Body></soap:Envelope>"""
     ),
     EndpointSpec(
-        "v15_kaza", "İETT V.1.5 (Ek)", "Otobüs Kazaları (GetKazaLokasyon)",
+        "iett_ek_kaza", "İETT (Ek)", "Otobüs Kazaları (GetKazaLokasyon)",
         "https://api.ibb.gov.tr/iett/FiloDurum/SeferGerceklesme.asmx",
         kind = ProbeKind.SOAP,
         soapAction = "http://tempuri.org/GetKazaLokasyon_json",
         body = """<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetKazaLokasyon_json xmlns="http://tempuri.org/"><Tarih>2026-12-26</Tarih></GetKazaLokasyon_json></soap:Body></soap:Envelope>"""
     ),
     EndpointSpec(
-        "v15_hatservis", "İETT V.1.5 (Ek)", "Hat Durumu XML (HatServisi_GYY)",
+        "iett_ek_hatservis", "İETT (Ek)", "Hat Durumu XML (HatServisi_GYY)",
         "https://api.ibb.gov.tr/iett/ibb/ibb.asmx",
         kind = ProbeKind.SOAP,
         soapAction = "http://tempuri.org/HatServisi_GYY",
         body = """<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><HatServisi_GYY xmlns="http://tempuri.org/"><hat_kodu>15F</hat_kodu></HatServisi_GYY></soap:Body></soap:Envelope>"""
     ),
     EndpointSpec(
-        "v15_yolculuk", "İETT V.1.5 (Ek)", "En Yoğun 50 Hat (ibb360)",
+        "iett_ek_yolculuk", "İETT (Ek)", "En Yoğun 50 Hat (ibb360)",
         "https://api.ibb.gov.tr/iett/ibb/ibb360.asmx",
         kind = ProbeKind.SOAP,
         soapAction = "http://tempuri.org/GetIettYolculukHat_json",
         body = """<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><GetIettYolculukHat_json xmlns="http://tempuri.org/"><Tarih>2026-12-25</Tarih></GetIettYolculukHat_json></soap:Body></soap:Envelope>"""
     ),
     EndpointSpec(
-        "v15_yakit", "İETT V.1.5 (Ek)", "Akaryakıt Toplam (AracOzellik)",
+        "iett_ek_yakit", "İETT (Ek)", "Akaryakıt Toplam (AracOzellik)",
         "https://api.ibb.gov.tr/iett/AracAnaVeri/AracOzellik.asmx",
         kind = ProbeKind.SOAP,
         soapAction = "http://tempuri.org/GetAkarYakitToplamLitre_json",

@@ -5,6 +5,8 @@ import com.mmetem55.vardimi.Native
 import com.mmetem55.vardimi.system.S
 import com.mmetem55.vardimi.ui.components.dist
 import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.util.Calendar
 import java.util.TimeZone
 import java.util.concurrent.ConcurrentHashMap
@@ -22,6 +24,8 @@ object Repo {
     private const val PLAN = "$BASE/UlasimAnaVeri/PlanlananSeferSaati.asmx"
     private const val FILO = "$BASE/FiloDurum/SeferGerceklesme.asmx"
     private const val DUY = "$BASE/UlasimDinamikVeri/Duyurular.asmx"
+    private const val IBB360 = "$BASE/ibb/ibb360.asmx"
+    private const val ARAC = "$BASE/AracAnaVeri/AracOzellik.asmx"
     private const val WEEK = 7L * 24 * 3600 * 1000
     val IST: TimeZone = TimeZone.getTimeZone("Europe/Istanbul")
 
@@ -842,5 +846,131 @@ object Repo {
         val la = route.lat[dir] ?: return null; val lo = route.lon[dir] ?: return null
         val hint = v.nearestStop?.let { c -> route.dirs[dir]?.indexOfFirst { it.code == c } } ?: -1
         return Native.locateOnRoute(la, lo, v.lat, v.lon, hint).takeIf { it >= 0 }
+    }
+
+    // ---------- additional İETT services (accidents, rough roads, line status, usage, archive, fuel) ----------
+    private var accCache: Pair<Long, List<BusAccident>>? = null
+    private var roughCache: Pair<Long, List<RoughRoad>>? = null
+    private var topCache: Pair<Long, List<TopLineUsage>>? = null
+    private var fuelCache: Pair<Long, FuelTotal>? = null
+    private val lineInfoCache = ConcurrentHashMap<String, Pair<Long, LineServiceInfo>>()
+
+    private fun fmtDate(daysOffset: Int, pattern: String): String = Calendar.getInstance(IST).apply {
+        add(Calendar.DAY_OF_MONTH, daysOffset)
+    }.let { SimpleDateFormat(pattern, Locale.US).apply { timeZone = IST }.format(it.time) }
+
+    /** GetKazaLokasyon_json (Tarih: yyyy-MM-dd). Defaults to today (IST). */
+    suspend fun accidents(dateYmd: String = fmtDate(0, "yyyy-MM-dd"), force: Boolean = false): List<BusAccident> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force) accCache?.let { (at, list) -> if (now - at < 15 * 60_000L) return@withContext list }
+        runCatching {
+            val raw = Http.soap(FILO, "GetKazaLokasyon_json", mapOf("Tarih" to dateYmd), timeoutMs = 15_000, retries = 0)
+            val arr = JSONArray(raw)
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                BusAccident(
+                    time = o.optString("DTOLAYBASLANGICZAMANI").trim(),
+                    lat = o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0),
+                    lon = o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0),
+                    type = o.optString("Tur").trim().ifBlank { "Kaza" }
+                )
+            }.also { accCache = now to it }
+        }.getOrElse { accCache?.second ?: emptyList() }
+    }
+
+    /** GetBozukSatih_json: driver-reported rough road messages. */
+    suspend fun roughRoads(force: Boolean = false): List<RoughRoad> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force) roughCache?.let { (at, list) -> if (now - at < 30 * 60_000L) return@withContext list }
+        runCatching {
+            val raw = Http.soap(FILO, "GetBozukSatih_json", emptyMap(), timeoutMs = 15_000, retries = 0)
+            val arr = JSONArray(raw)
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                RoughRoad(
+                    id = o.optInt("NMESAJID"),
+                    door = o.optString("SKAPINUMARA").ifBlank { o.optString("SKAPINUMARASI") }.trim(),
+                    message = o.optString("SMESAJMETNI").trim(),
+                    time = o.optString("DTKAYITZAMANI").trim(),
+                    lat = o.optString("NENLEM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NENLEM", 0.0),
+                    lon = o.optString("NBOYLAM").replace(',', '.').toDoubleOrNull() ?: o.optDouble("NBOYLAM", 0.0),
+                )
+            }.filter { it.message.isNotBlank() }.also { roughCache = now to it }
+        }.getOrElse { roughCache?.second ?: emptyList() }
+    }
+
+    /** HatServisi_GYY (XML): active/inactive service status for a line. */
+    suspend fun lineServiceInfo(hat: String, force: Boolean = false): LineServiceInfo? = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force) lineInfoCache[hat]?.let { (at, info) -> if (now - at < 6 * 3600_000L) return@withContext info }
+        runCatching {
+            val xml = Http.soap(IBB, "HatServisi_GYY", mapOf("hat_kodu" to hat), timeoutMs = 12_000, retries = 0)
+            fun tag(name: String) = Regex("<" + name + ">(.*?)</" + name + ">", RegexOption.DOT_MATCHES_ALL)
+                .find(xml)?.groupValues?.get(1)?.let { Http.unescHtml(it).trim() }.orEmpty()
+            val code = tag("HAT_KODU")
+            if (code.isBlank()) return@withContext null
+            LineServiceInfo(code, tag("HAT_ADI"), tag("TAM_HAT_ADI"), tag("HAT_DURUMU"))
+                .also { lineInfoCache[hat] = now to it }
+        }.getOrElse { lineInfoCache[hat]?.second }
+    }
+
+    /** GetIettYolculukHat_json (Tarih: yyyy-MM-dd): top 50 busiest lines for a date. */
+    suspend fun topLines(dateYmd: String = fmtDate(-1, "yyyy-MM-dd"), force: Boolean = false): List<TopLineUsage> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force) topCache?.let { (at, list) -> if (now - at < 6 * 3600_000L) return@withContext list }
+        runCatching {
+            val raw = Http.soap(IBB360, "GetIettYolculukHat_json", mapOf("Tarih" to dateYmd), timeoutMs = 20_000, retries = 0)
+            val arr = JSONArray(raw)
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                TopLineUsage(
+                    date = o.optString("Gun").trim(),
+                    hat = o.optString("Hat").trim(),
+                    trips = o.optInt("Yolculuk", o.optString("Yolculuk").toIntOrNull() ?: 0)
+                )
+            }.filter { it.hat.isNotBlank() && it.trips > 0 }
+                .sortedByDescending { it.trips }
+                .also { topCache = now to it }
+        }.getOrElse { topCache?.second ?: emptyList() }
+    }
+
+    /** GetIettArsivGorev_json (Tarih: yyyyMMdd without dashes): historical duty archive. */
+    suspend fun archiveTrips(dateCompact: String = fmtDate(-1, "yyyyMMdd")): List<ArchiveTrip> = withContext(Dispatchers.IO) {
+        runCatching {
+            val raw = Http.soap(IBB360, "GetIettArsivGorev_json", mapOf("Tarih" to dateCompact), timeoutMs = 25_000, retries = 0)
+            val arr = JSONArray(raw)
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                ArchiveTrip(
+                    id = o.optString("NARSIVGOREVID"),
+                    day = o.optString("NKAYITGUNU"),
+                    hat = o.optString("SHATKODU"),
+                    routeCode = o.optString("SGUZERGAHKODU"),
+                    door = o.optString("SKAPINUMARA"),
+                    start = o.optString("DTBASLAMAZAMANI"),
+                    end = o.optString("DTBITISZAMANI"),
+                    status = o.optString("SGOREVDURUM")
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** GetAkarYakitToplamLitre_json (Yil, Ay — 2019+): monthly total fleet fuel in liters. */
+    suspend fun fuelTotal(year: Int? = null, month: Int? = null, force: Boolean = false): FuelTotal? = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        if (!force && year == null && month == null) fuelCache?.let { (at, f) -> if (now - at < 24 * 3600_000L) return@withContext f }
+        val cal = Calendar.getInstance(IST).apply { add(Calendar.MONTH, -1) }
+        val y = (year ?: cal.get(Calendar.YEAR)).coerceAtLeast(2019)
+        val m = (month ?: (cal.get(Calendar.MONTH) + 1)).coerceIn(1, 12)
+        runCatching {
+            val raw = Http.soap(ARAC, "GetAkarYakitToplamLitre_json", mapOf("Yil" to y.toString(), "Ay" to m.toString()), timeoutMs = 15_000, retries = 0)
+            val arr = JSONArray(raw)
+            if (arr.length() == 0) return@withContext null
+            val o = arr.getJSONObject(0)
+            val liters = o.optString("ToplamAkarYakit").replace(',', '.').toDoubleOrNull()
+                ?: o.optDouble("ToplamAkarYakit", 0.0)
+            FuelTotal(o.optInt("Yil", y), o.optInt("Ay", m), liters)
+                .also { if (year == null && month == null) fuelCache = now to it }
+        }.getOrElse { fuelCache?.second }
     }
 }
