@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- **refactor: merge extra İETT services into Repo and clean UI cards**
 - **feat: add İETT V.1.5 SOAP services and announcement TIP field**
 - **ci: auto-update CHANGELOG.en.md on release**
 - **Docs: CHANGELOG.md/CHANGELOG.en.md 0.3.0–0.3.1 düzenlendi ve release.yml not üretimi düzeltildi**
