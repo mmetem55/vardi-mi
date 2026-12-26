@@ -6,6 +6,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -68,7 +69,7 @@ object City {
         kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
             val sem = kotlinx.coroutines.sync.Semaphore(6)
             list.map { (o, la, lo) ->
-                kotlinx.coroutines.async {
+                async {
                     sem.withPermit {
                         val rows = runCatching {
                             JSONArray(Http.get("$base/GetAQIByStationId?StationId=${o.getString("Id")}&StartDate=$f%2000:00:00&EndDate=$f%2023:59:59", 10_000))
