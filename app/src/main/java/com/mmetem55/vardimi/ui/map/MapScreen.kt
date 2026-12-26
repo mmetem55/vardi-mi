@@ -684,7 +684,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                                     if (fresh != null) {
                                         val h = fresh.hat?.takeIf { it.isNotBlank() }
                                         if (h != null) {
-                                            ms.showLine(h, fresh.yon, fresh.door, fresh)
+                                            ms.showLine(h, fresh.yon, fresh.door, fresh.guzergah)
                                         } else {
                                             val dirTxt = listOfNotNull(
                                                 fresh.plate?.takeIf { it.isNotBlank() },

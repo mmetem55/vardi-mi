@@ -61,6 +61,7 @@ fun HomeScreen(
     onStops: () -> Unit, onTraffic: () -> Unit, onNews: () -> Unit, onMetrobus: () -> Unit = {}, onRail: () -> Unit = {}, onMinibus: () -> Unit = {},
     onFerry: () -> Unit = {}, onPark: () -> Unit = {}, onCity: () -> Unit = {},
     onPlace: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {}, onRoute: (com.mmetem55.vardimi.data.Places.Place) -> Unit = {},
+    onPoi: (com.mmetem55.vardimi.ui.map.PoiSet) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -303,8 +304,7 @@ fun HomeScreen(
 
 /** Compact city card: weather, nearest air-quality reading, latest earthquake, and the two nearest car parks with free spaces. */
 @Composable
-private fun CitySummary(me: LatLng?, onCity: () -> Unit,
-    onPoi: (com.mmetem55.vardimi.ui.map.PoiSet) -> Unit = {}, onPark: () -> Unit) {
+private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val lat = me?.latitude ?: 41.0136; val lon = me?.longitude ?: 28.955
     var weather by remember { mutableStateOf<City.Weather?>(null) }
