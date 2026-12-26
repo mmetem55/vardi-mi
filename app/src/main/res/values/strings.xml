@@ -117,7 +117,7 @@
     <string name="notify_enable">Bildirimleri aç</string>
     <string name="fav_notify_hint">Favori hat duyuruları için bildirimleri açın.</string>
     <string name="set_backup">Yedekleme</string>
-    <string name="set_backup_sub">Favoriler, ayarlar, tema, kullanım özetleri ve onay durumu Android Otomatik Yedekleme ile şifreli olarak Google Drive'a (uygulama başına 25 MB) kaydedilir.</string>
+    <string name="set_backup_sub">Favoriler, ayarlar, tema, kullanım özetleri ve onay durumu Android Otomatik Yedekleme ile şifreli olarak Google Drive\'a (uygulama başına 25 MB) kaydedilir.</string>
     <string name="backup_now">Yedekle</string>
     <string name="restore">Geri yükle</string>
     <string name="backup_done">Yedek oluşturuldu.</string>
