@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Düzeltme: Harita simge adları OpenFreeMap çakışmasına karşı vm- önekiyle ayrıldı**
 - **Harita simgelerini ve araç yön işaretçilerini Material vektör ikonlarla yenile**
 - **Arayüz: Hat duyurularına ayırıcı/rozet ve durak varışlarına animasyon/shimmer eklendi**
 - **Düzeltme: Eksik FOSS arayüz kütüphaneleri app/build.gradle.kts içine eklendi**
