@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Arayüz: Deniz/minibüs hat renkleri, durak ve bozuk satıh simgeleri ile İSPARK metinleri yenilendi**
 - **Arayüz: Rota çizgisinden ayrışan mavi/zeytin yuvarlak otobüs simgesi ve bütünleşik yön oku**
 - **Düzeltme: Harita simge adları OpenFreeMap çakışmasına karşı vm- önekiyle ayrıldı**
 - **Harita simgelerini ve araç yön işaretçilerini Material vektör ikonlarla yenile**
