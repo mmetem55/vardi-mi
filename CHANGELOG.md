@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Harita simgelerini ve araç yön işaretçilerini Material vektör ikonlarla yenile**
 - **Arayüz: Hat duyurularına ayırıcı/rozet ve durak varışlarına animasyon/shimmer eklendi**
 - **Düzeltme: Eksik FOSS arayüz kütüphaneleri app/build.gradle.kts içine eklendi**
 - **Düzeltme: AGP 9 için kotlin.android eklentisi kaldırıldı**
