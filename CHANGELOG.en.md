@@ -4,6 +4,8 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **strings.xml set_backup_sub kesme işareti kaçışı düzeltildi**
+- **Tam otomatik resmi Android Auto Backup sistemine geçildi**
 - **SAF JSON yedekleme, konum izni akışları ve içerik rengi düzeltmeleri**
 - **Yasal metin alt boşluğu ve ilk açılış cam efekti düzeltildi**
 - **Düzeltme: Alt çubuk saydam cam gölge/arka plan sorunu ve kalan 8 ekranda alt boşluk giderildi**
