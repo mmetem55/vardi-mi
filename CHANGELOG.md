@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Arayüz: Otobüs başlıkları, varsayılan kutucuk boyutu ve kapsül butonlar**
 - **Arayüz: Arama sonuçlarını ulaşım türlerine göre ayır ve ana sayfayı iyileştir**
 - **Özellik: Ana ekran aramasına tüm ulaşım hatları ve durakları eklendi**
 - **ui: polish home tiles/badges, clean live vehicle header and restore route button**
