@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Yasal metin alt boşluğu ve ilk açılış cam efekti düzeltildi**
 - **Düzeltme: Alt çubuk saydam cam gölge/arka plan sorunu ve kalan 8 ekranda alt boşluk giderildi**
 - **Düzeltme: Kök LocalContentColor ve SectionCard contentColor ile tüm siyah yazı sorunları giderildi**
 - **Düzeltme: Cam yüzeylerde siyah yazı sorunu (contentColor) giderildi ve alt çubuk saydamlığı artırıldı**
