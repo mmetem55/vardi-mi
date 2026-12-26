@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Özellik: Ana ekran aramasına tüm ulaşım hatları ve durakları eklendi**
 - **ui: polish home tiles/badges, clean live vehicle header and restore route button**
 - **fix: move onPoi to HomeScreen and pass guzergah to showLine**
 - **feat: show bus icon, direction and refresh button for searched live vehicles**
