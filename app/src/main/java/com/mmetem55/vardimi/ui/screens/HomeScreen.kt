@@ -442,12 +442,12 @@ fun HomeScreen(
             }
 
             // ---- İETT Otobüs (Hatlar ve Duraklar ayrı)
-            if (iettLineHits.isNotEmpty()) item(key = "hl") { SectionTitle("İETT Hatları", Modifier.padding(horizontal = 16.dp)) }
+            if (iettLineHits.isNotEmpty()) item(key = "hl") { SectionTitle("Otobüs Hatları", Modifier.padding(horizontal = 16.dp)) }
             items(iettLineHits, key = { "h" + it.code }) { h ->
                 CompactRow(h.code, h.name, "%.1f km · ${h.tarife}".format(h.km), { Repo.addRecent("L:${h.code}"); onLine(h.code) }, Modifier.padding(horizontal = 16.dp),
                     trailing = { StarButton(h.code in favL) { Repo.toggleFavLine(h.code) } })
             }
-            if (stopHits.isNotEmpty()) item(key = "sl") { SectionTitle("İETT Durakları", Modifier.padding(horizontal = 16.dp)) }
+            if (stopHits.isNotEmpty()) item(key = "sl") { SectionTitle("Otobüs Durakları", Modifier.padding(horizontal = 16.dp)) }
             items(stopHits, key = { "s" + it }) { i ->
                 val d = db!!
                 CompactRow(null, d.names[i], stopMeta(d.ilce[i], d.yon[i], d.codes[i]), { Repo.addRecent("S:${d.codes[i]}"); onStop(d.codes[i]) }, Modifier.padding(horizontal = 16.dp), stop = true,
@@ -465,16 +465,16 @@ fun HomeScreen(
         item(key = "tiles") {
             // one swipeable strip: the everyday actions first, then every transport mode and city service
             androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(96.dp), accent = true) }
-                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(96.dp)) }
-                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(96.dp)) }
+                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(78.dp), accent = true) }
+                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(78.dp)) }
             }
         }
 
@@ -491,7 +491,7 @@ fun HomeScreen(
         }
 
         if (nearby.isNotEmpty() && db != null) {
-            item(key = "nh") { SectionTitle(stringResource(R.string.nearby), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).clickable(onClick = onStops).padding(horizontal = 11.dp, vertical = 5.dp)) }) }
+            item(key = "nh") { SectionTitle(stringResource(R.string.nearby), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(50)).clickable(onClick = onStops).padding(horizontal = 11.dp, vertical = 5.dp)) }) }
             items(nearby, key = { "n" + it.idx }) { n ->
                 val d = db!!
                 CompactRow(null, d.names[n.idx], listOf(d.yon[n.idx].takeIf { it.isNotBlank() }?.let { S(R.string.toward, it) }, Repo.linesAt(d.codes[n.idx]).take(6).joinToString(" · ").ifBlank { null }).filterNotNull().joinToString("  ·  ").ifBlank { d.ilce[n.idx] }, { Repo.addRecent("S:${d.codes[n.idx]}"); onStop(d.codes[n.idx]) }, Modifier.padding(horizontal = 16.dp), stop = true,
@@ -501,7 +501,7 @@ fun HomeScreen(
 
         if (recents.isNotEmpty()) item(key = "recent") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.clear), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).clickable { Repo.clearRecents() }.padding(horizontal = 11.dp, vertical = 5.dp)) })
+                SectionTitle(stringResource(R.string.recent), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.clear), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(50)).clickable { Repo.clearRecents() }.padding(horizontal = 11.dp, vertical = 5.dp)) })
                 LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(recents, key = { it }) { r ->
                         val code = r.substring(2)
@@ -513,7 +513,7 @@ fun HomeScreen(
         }
 
         news?.take(3)?.takeIf { it.isNotEmpty() }?.let { list ->
-            item(key = "nwh") { SectionTitle(stringResource(R.string.tab_news), Modifier.padding(horizontal = 20.dp), trailing = { TextButton(onNews) { Text(stringResource(R.string.show_all_short)) } }) }
+            item(key = "nwh") { SectionTitle(stringResource(R.string.tab_news), Modifier.padding(horizontal = 20.dp), trailing = { Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(50)).clickable(onClick = onNews).padding(horizontal = 11.dp, vertical = 5.dp)) }) }
             items(list, key = { "nw${it.hat}${it.time}${it.msg.hashCode()}" }) { a ->
                 Row(
                     Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLow).clickable { onLine(a.hat) }.padding(12.dp),
@@ -559,7 +559,7 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
         }
         if (parks.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth().clickable(onClick = onPark), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_parks), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant); Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 3.dp))
+                Text(stringResource(R.string.home_parks), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = cs.onSurfaceVariant); Text(stringResource(R.string.show_all_short), style = MaterialTheme.typography.labelMedium, color = cs.primary, modifier = Modifier.clip(RoundedCornerShape(50)).background(cs.primary.copy(alpha = 0.14f)).border(1.dp, cs.primary.copy(alpha = 0.25f), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp))
             }
             parks.forEach { p ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
