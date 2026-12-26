@@ -171,8 +171,8 @@ fun HomeScreen(
             item(key = "upd") { com.mmetem55.vardimi.ui.components.UpdateBanner() }
 
         if (key.isNotEmpty()) {
-            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
-            if (vehicleHits.isNotEmpty()) item(key = "vl") { SectionTitle("Canlı Araçlar (Kapı / Plaka)", Modifier.padding(horizontal = 16.dp)) }
+            if (hatHits.isEmpty() && stopHits.isEmpty() && placeHits.isEmpty() && vehicleHits.isEmpty()) item(key = "none") { Box(Modifier.padding(horizontal = 20.dp)) { Hint(stringResource(R.string.no_result)) } }
+            if (vehicleHits.isNotEmpty()) item(key = "vl") { SectionTitle("Canlı Araçlar", Modifier.padding(horizontal = 16.dp)) }
             items(vehicleHits, key = { "v_${it.door}_${it.plate}" }) { v ->
                 val sub = listOfNotNull(
                     v.plate?.takeIf { it.isNotBlank() },
@@ -236,16 +236,16 @@ fun HomeScreen(
         item(key = "tiles") {
             // one swipeable strip: the everyday actions first, then every transport mode and city service
             androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(78.dp), accent = true) }
-                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(78.dp)) }
-                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(78.dp)) }
+                item { Tile(Icons.Filled.NearMe, stringResource(R.string.tile_nearby), onStops, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.Directions, stringResource(R.string.tile_plan), onPlan, Modifier.width(86.dp), accent = true) }
+                item { Tile(Icons.Filled.DirectionsBus, stringResource(R.string.tab_lines), onLines, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.Traffic, stringResource(R.string.traffic), onTraffic, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.Train, stringResource(R.string.tile_metrobus), onMetrobus, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.Subway, stringResource(R.string.tile_rail), onRail, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.AirportShuttle, stringResource(R.string.menu_minibus), onMinibus, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.DirectionsBoat, stringResource(R.string.tile_ferry), onFerry, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.LocalParking, stringResource(R.string.tile_park), onPark, Modifier.width(86.dp)) }
+                item { Tile(Icons.Filled.LocationCity, stringResource(R.string.tile_city), onCity, Modifier.width(86.dp)) }
             }
         }
 

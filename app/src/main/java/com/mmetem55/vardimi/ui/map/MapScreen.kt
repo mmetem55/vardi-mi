@@ -702,7 +702,13 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
                         }
                         IconAction(Icons.Filled.Close, null, { ms.poiSelected = null })
                     }
-                    p.action?.let { a -> SmallButton(stringResource(R.string.details), { onPoiAction(a) }, Icons.Filled.Info, filled = true) }
+                    if (p.kind == "vehicle") {
+                        SmallButton(stringResource(R.string.tile_plan), {
+                            onRoute(com.mmetem55.vardimi.data.Places.Place(p.title, p.lat, p.lon, p.sub.orEmpty(), "vehicle"))
+                        }, Icons.Filled.Directions, filled = true)
+                    } else {
+                        p.action?.let { a -> SmallButton(stringResource(R.string.details), { onPoiAction(a) }, Icons.Filled.Info, filled = true) }
+                    }
                 }
             } }
             var lastBus by remember { mutableStateOf<Vehicle?>(null) }
