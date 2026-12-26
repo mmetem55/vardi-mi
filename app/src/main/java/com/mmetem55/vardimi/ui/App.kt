@@ -9,7 +9,14 @@ import androidx.compose.runtime.*
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.City
 import com.mmetem55.vardimi.data.Repo
@@ -90,6 +97,15 @@ fun App() {
     var cameFrom by remember { mutableStateOf<Pair<Int, List<Page>>?>(null) }
     // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
     var borrowedMap by remember { mutableStateOf(false) }
+    val hazeState = rememberHazeState()
+    val navSurface = MaterialTheme.colorScheme.surfaceContainerLow
+    val navHazeStyle = remember(navSurface) {
+        HazeStyle(
+            backgroundColor = navSurface,
+            tint = HazeTint(navSurface.copy(alpha = 0.78f)),
+            blurRadius = 20.dp,
+        )
+    }
     BackHandler(stack.isNotEmpty() || tab != HOME) {
         val from = cameFrom
         when {
@@ -115,7 +131,10 @@ fun App() {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            NavigationBar(
+                containerColor = Color.Transparent,
+                modifier = Modifier.hazeEffect(state = hazeState, style = navHazeStyle),
+            ) {
                 listOf(
                     Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),
                     Triple(R.string.favorites, Icons.Filled.Star, FAV), Triple(R.string.tab_news, Icons.Filled.Campaign, NEWS), Triple(R.string.tab_more, Icons.Filled.Apps, MORE),
@@ -125,7 +144,7 @@ fun App() {
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding())) {
+        Box(Modifier.fillMaxSize().hazeSource(hazeState).padding(bottom = pad.calculateBottomPadding())) {
             // the map stays composed (keeps position and tiles) and the other screens sit on top of it
             MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) }, onRoute = ::routeTo,
                 onPoiAction = { a -> when {
