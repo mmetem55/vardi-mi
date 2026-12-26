@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Temizlik ve Arayüz: Tüm derleme uyarıları çözüldü ve UI cilalandı**
 - **Düzeltme: HazeMaterials.thin() remember dışına alındı**
 - **Gradle: AGP 9.3.0 için wrapper 9.5.0 sürümüne yükseltildi**
 - **Bağımlılıklar: AGP 9, Kotlin 2.5, Compose BOM 2026.08 ve FOSS UI kütüphaneleri**
