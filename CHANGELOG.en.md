@@ -4,6 +4,8 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **OpenCity.kt cleanText regex kaçış karakteri düzeltildi**
+- **Konumdan adres hesaplama ve City/Repo disk önbellekleme eklendi**
 - **İBB Wi-Fi ve taksi adres ayrıştırması ile Wrapped İngilizce çevirileri eklendi**
 - **strings.xml set_backup_sub kesme işareti kaçışı düzeltildi**
 - **Tam otomatik resmi Android Auto Backup sistemine geçildi**
