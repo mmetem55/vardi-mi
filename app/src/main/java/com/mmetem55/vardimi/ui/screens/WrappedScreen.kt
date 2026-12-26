@@ -27,6 +27,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.toArgb
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.compose.rememberKonfettiState
+import nl.dionsegijn.konfetti.compose.rememberReduceMotion
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import java.util.concurrent.TimeUnit
 import com.mmetem55.vardimi.data.UsageTracker
 import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.ScreenHeader
@@ -79,6 +87,29 @@ fun WrappedScreen(onBack: () -> Unit) {
     val peakDay = summary.days.indices.maxByOrNull { summary.days[it] } ?: 0
     val peakDayCount = summary.days.getOrElse(peakDay) { 0 }
 
+    val konfetti = rememberKonfettiState()
+    val reduceMotion = rememberReduceMotion()
+    var celebrated by rememberSaveable { mutableStateOf(false) }
+    val pColor = cs.primary.toArgb()
+    val tColor = cs.tertiary.toArgb()
+    val pcColor = cs.primaryContainer.toArgb()
+    LaunchedEffect(summary.total, reduceMotion) {
+        if (!celebrated && !reduceMotion && summary.total > 0) {
+            celebrated = true
+            konfetti.start(
+                Party(
+                    speed = 0f,
+                    maxSpeed = 28f,
+                    damping = 0.9f,
+                    spread = 360,
+                    colors = listOf(pColor, tColor, pcColor),
+                    position = Position.Relative(0.5, 0.25),
+                    emitter = Emitter(duration = 120, TimeUnit.MILLISECONDS).max(70),
+                ),
+            )
+        }
+    }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         ScreenHeader(
             title = "Özetlerin",
@@ -329,6 +360,8 @@ fun WrappedScreen(onBack: () -> Unit) {
                 TextButton(onClick = { showClear = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+    }
+    KonfettiView(state = konfetti, modifier = Modifier.fillMaxSize())
     }
 }
 

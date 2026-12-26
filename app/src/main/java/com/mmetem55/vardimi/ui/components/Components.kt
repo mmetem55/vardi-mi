@@ -23,6 +23,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import com.valentinilk.shimmer.shimmer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -291,4 +297,62 @@ fun ShimmerBox(
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .shimmer(),
     )
+}
+
+/** Odometer-style vertical rolling integer counter for KPIs, ETAs, and live counts. */
+@Composable
+fun AnimatedCounter(
+    value: Int,
+    modifier: Modifier = Modifier,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.titleMedium,
+    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            val up = targetState > initialState
+            (slideInVertically(tween(180)) { if (up) it else -it } + fadeIn(tween(140)))
+                .togetherWith(slideOutVertically(tween(180)) { if (up) -it else it } + fadeOut(tween(120)))
+        },
+        modifier = modifier,
+        label = "counter",
+    ) { target ->
+        Text("$target", style = style, color = color, maxLines = 1)
+    }
+}
+
+/** Vertical transit timeline / stepper row for route legs and stop sequences. */
+@Composable
+fun TimelineStep(
+    title: String,
+    subtitle: String? = null,
+    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+    isLast: Boolean = false,
+    badge: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(16.dp).fillMaxHeight()) {
+            Box(Modifier.padding(top = 4.dp).size(10.dp).clip(CircleShape).background(color))
+            if (!isLast) {
+                Box(Modifier.width(2.dp).weight(1f).padding(top = 4.dp).background(color.copy(alpha = 0.35f)))
+            }
+        }
+        Column(Modifier.weight(1f).padding(bottom = if (isLast) 0.dp else 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!badge.isNullOrBlank()) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = color,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).padding(horizontal = 7.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
 }
