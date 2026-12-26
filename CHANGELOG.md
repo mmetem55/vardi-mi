@@ -2,6 +2,9 @@
 
 ## 0.3.2
 
+- **HomeScreen tekrar eden importlar temizlendi**
+- **Özel gün derleme hataları düzeltildi ve geçici bildirim deneme butonu eklendi**
+- **Özel gün temaları vektör çizimler, rozet kartı ve konfetti ile yenilendi**
 - **Geçici özel gün teması önizleme kartı eklendi**
 - **OpenCity.kt cleanText regex kaçış karakteri düzeltildi**
 - **Konumdan adres hesaplama ve City/Repo disk önbellekleme eklendi**
