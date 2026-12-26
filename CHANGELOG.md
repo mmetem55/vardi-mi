@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Arayüz: Yarı saydam cam efekti tüm ekranlara ve bileşenlere yayıldı**
 - **Arayüz: Haze 2.2.0 cam sistemi kartlar, menü satırları ve harita butonlarına yayıldı**
 - **Düzeltme: Yüzen cam alt çubuk yüksekliği (LocalNavBarHeight) tüm ekranlara ve haritaya eklendi**
 - **Arayüz: Haze 2.2.0 yüzen buzlu cam alt menü ve ortak glassSurface bileşeni eklendi**
