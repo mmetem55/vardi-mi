@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Özel günler için 11 XML vektör ikonu, doğru ay-yıldız geometrisi ve detaylı motifler eklendi**
 - **HomeScreen tekrar eden importlar temizlendi**
 - **Özel gün derleme hataları düzeltildi ve geçici bildirim deneme butonu eklendi**
 - **Özel gün temaları vektör çizimler, rozet kartı ve konfetti ile yenilendi**
