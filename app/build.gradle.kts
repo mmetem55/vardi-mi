@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -12,7 +11,7 @@ val ver = Properties().apply { rootProject.file("version.properties").inputStrea
 
 android {
     namespace = "com.mmetem55.vardimi"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = "26.2.11394342"
 
     defaultConfig {
@@ -69,16 +68,21 @@ kotlin {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
-    implementation("androidx.core:core-ktx:1.17.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.9.4")
-    implementation("androidx.activity:activity-compose:1.11.0")
+    implementation(platform("androidx.compose:compose-bom:2026.08.00"))
+    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.10.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    implementation("com.materialkolor:material-kolor:3.0.0")
-    implementation("dev.chrisbanes.haze:haze:1.6.10")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
-    implementation("org.maplibre.gl:android-sdk-opengl:13.5.5")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
+
+    // FOSS UI libraries (MaterialKolor, Haze 2, Compose Shimmer)
+    implementation("com.materialkolor:material-kolor-material3:6.0.0")
+    implementation("dev.chrisbanes.haze:haze:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
+    implementation("dev.chrisbanes.haze:haze-blur-materials:2.2.0")
+    implementation("com.valentinilk.shimmer:compose-shimmer:1.5.0")
 }

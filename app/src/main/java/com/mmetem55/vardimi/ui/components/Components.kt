@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.valentinilk.shimmer.shimmer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -275,4 +276,18 @@ fun StatBox(label: String, value: String, modifier: Modifier = Modifier, highlig
         Text(label, style = MaterialTheme.typography.labelSmall, color = if (highlight) cs.onPrimaryContainer.copy(alpha = .8f) else cs.onSurfaceVariant, maxLines = 1)
         Text(value, style = MaterialTheme.typography.titleSmall, color = if (highlight) cs.onPrimaryContainer else cs.onSurface, maxLines = 1)
     }
+}
+
+/** Skeleton loading placeholder powered by compose-shimmer. */
+@Composable
+fun ShimmerBox(
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(12.dp),
+) {
+    Box(
+        modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .shimmer(),
+    )
 }

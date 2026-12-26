@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.blur.materials.HazeMaterials
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.mmetem55.vardimi.R
@@ -98,13 +98,11 @@ fun App() {
     // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
     var borrowedMap by remember { mutableStateOf(false) }
     val hazeState = rememberHazeState()
-    val navSurface = MaterialTheme.colorScheme.surfaceContainerLow
-    val navHazeStyle = remember(navSurface) {
-        HazeStyle(
-            backgroundColor = navSurface,
-            tint = HazeTint(navSurface.copy(alpha = 0.78f)),
-            blurRadius = 20.dp,
-        )
+    val navBlurStyle = remember {
+        HazeMaterials.thin().then {
+            blurRadius(20.dp)
+            noiseFactor(0f)
+        }
     }
     BackHandler(stack.isNotEmpty() || tab != HOME) {
         val from = cameFrom
@@ -133,7 +131,10 @@ fun App() {
         bottomBar = {
             NavigationBar(
                 containerColor = Color.Transparent,
-                modifier = Modifier.hazeEffect(state = hazeState, style = navHazeStyle),
+                modifier = Modifier.hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = navBlurStyle,
+                ),
             ) {
                 listOf(
                     Triple(R.string.tab_home, Icons.Filled.Home, HOME), Triple(R.string.tab_map, Icons.Filled.Map, MAP),

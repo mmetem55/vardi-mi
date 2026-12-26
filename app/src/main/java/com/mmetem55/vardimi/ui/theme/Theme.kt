@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.materialkolor.PaletteStyle
-import com.materialkolor.rememberDynamicColorScheme
+import com.materialkolor.material3.rememberDynamicColorScheme
 import com.mmetem55.vardimi.data.UiPrefs
 
 private val Typo = Typography(
@@ -59,7 +59,7 @@ private fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
     outlineVariant = Color(0xFF2B2E35),
 )
 
-/** Light / dark / system, wallpaper colours (Android 12+) or MaterialKolor HCT Expressive palettes, AMOLED black or dark grey. Set in Settings > Appearance. */
+/** Light / dark / system, wallpaper colours (Android 12+) or MaterialKolor 6 HCT Expressive palettes, AMOLED black or dark grey. Set in Settings > Appearance. */
 @Composable
 fun VardiTheme(content: @Composable () -> Unit) {
     val mode by UiPrefs.themeMode.collectAsState(); val amoled by UiPrefs.amoled.collectAsState(); val pal by UiPrefs.palette.collectAsState()
