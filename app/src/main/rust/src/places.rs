@@ -28,13 +28,6 @@ impl PlaceStore {
     }
 
     #[inline]
-    fn name_bytes(&self, i: usize) -> &[u8] {
-        let s = self.offsets[i] as usize;
-        let e = self.offsets[i + 1] as usize;
-        &self.folded[s..e]
-    }
-
-    #[inline]
     fn far(&self, i: usize, la: i32, lo: i32) -> i64 {
         let y = (self.lat[i] - la) as i64;
         let x = (self.lon[i] - lo) as i64 * 3 / 4;

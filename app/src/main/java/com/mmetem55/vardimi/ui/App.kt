@@ -98,6 +98,7 @@ fun App() {
     var cameFrom by remember { mutableStateOf<Pair<Int, List<Page>>?>(null) }
     // the map shows a view another page asked for (a line, places, traffic): the Map tab itself starts from a clean map again
     var borrowedMap by remember { mutableStateOf(false) }
+    val glass by com.mmetem55.vardimi.data.UiPrefs.glass.collectAsState()
     val hazeState = rememberHazeState()
     val thinStyle = HazeMaterials.thin()
     val navBlurStyle = remember(thinStyle) {
@@ -133,11 +134,13 @@ fun App() {
         bottomBar = {
             val navDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             NavigationBar(
-                containerColor = Color.Transparent,
+                containerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
                 modifier = Modifier
-                    .hazeBlur(
-                        input = HazeInput.Sources(hazeState),
-                        style = navBlurStyle,
+                    .then(
+                        if (glass) Modifier.hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = navBlurStyle,
+                        ) else Modifier
                     )
                     .drawWithContent {
                         drawContent()
@@ -153,7 +156,7 @@ fun App() {
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().hazeSource(hazeState).padding(bottom = pad.calculateBottomPadding())) {
+        Box(Modifier.fillMaxSize().then(if (glass) Modifier.hazeSource(hazeState) else Modifier).padding(bottom = pad.calculateBottomPadding())) {
             // the map stays composed (keeps position and tiles) and the other screens sit on top of it
             MapScreen(ms, visible = tab == MAP && stack.isEmpty(), onOpenStop = { stack.add(Page.Stop(it)) }, onOpenLine = { stack.add(Page.Line(it)) }, onRoute = ::routeTo,
                 onPoiAction = { a -> when {

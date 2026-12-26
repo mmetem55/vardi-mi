@@ -135,7 +135,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
 
 @Composable
 private fun AppearanceCard() {
-    val mode by UiPrefs.themeMode.collectAsState(); val amoled by UiPrefs.amoled.collectAsState(); val pal by UiPrefs.palette.collectAsState()
+    val mode by UiPrefs.themeMode.collectAsState(); val amoled by UiPrefs.amoled.collectAsState(); val glass by UiPrefs.glass.collectAsState(); val pal by UiPrefs.palette.collectAsState()
     val dyn = android.os.Build.VERSION.SDK_INT >= 31
     val actx = LocalContext.current
     var lang by remember { mutableStateOf(com.mmetem55.vardimi.system.Lang.pref(actx)) }
@@ -156,6 +156,10 @@ private fun AppearanceCard() {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Text(stringResource(R.string.theme_amoled), style = MaterialTheme.typography.titleSmall); Hint(stringResource(R.string.theme_amoled_sub)) }
             Switch(amoled, { UiPrefs.setAmoled(it) })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Text(stringResource(R.string.theme_glass), style = MaterialTheme.typography.titleSmall); Hint(stringResource(R.string.theme_glass_sub)) }
+            Switch(glass, { UiPrefs.setGlass(it) })
         }
     }
 }
