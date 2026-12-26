@@ -2,6 +2,7 @@
 
 ## 0.3.1
 
+- **feat: add İETT V.1.5 SOAP services and announcement TIP field**
 - **ci: auto-update CHANGELOG.en.md on release**
 - **Docs: CHANGELOG.md/CHANGELOG.en.md 0.3.0–0.3.1 düzenlendi ve release.yml not üretimi düzeltildi**
 - **Fix: Duyuru boşluk/detay penceresi ve güncelleme izin dönüşü takılması düzeltildi**
