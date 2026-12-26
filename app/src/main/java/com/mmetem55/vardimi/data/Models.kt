@@ -30,7 +30,7 @@ data class Vehicle(
 )
 
 data class LiveResult(val vehicles: List<Vehicle>, val ageMs: Long, val throttled: Boolean, val error: String? = null)
-data class Announcement(val hat: String, val name: String, val time: String, val msg: String)
+data class Announcement(val hat: String, val name: String, val time: String, val msg: String, val tip: String = "")
 data class Departure(val guzergah: String, val yon: String, val gunTipi: String, val time: String, val isaret: String = "", val servis: String = "")
 data class Eta(val vehicle: Vehicle, val minutes: Int, val scheduleMin: Int, val delayMin: Int, val meters: Int, val trafficBased: Boolean)
 

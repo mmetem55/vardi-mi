@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mmetem55.vardimi.R
 import com.mmetem55.vardimi.data.City
+import com.mmetem55.vardimi.data.IettV15
 import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.IconAction
 import com.mmetem55.vardimi.ui.components.ScreenHeader
@@ -59,6 +60,10 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
     var air by remember { mutableStateOf<List<City.Air>?>(null) }
     var quakes by remember { mutableStateOf<List<City.Quake>?>(null) }
     var dams by remember { mutableStateOf<City.Dams?>(null) }
+    var topLines by remember { mutableStateOf<List<IettV15.TopLineUsage>>(emptyList()) }
+    var busAcc by remember { mutableStateOf<List<IettV15.BusAccident>>(emptyList()) }
+    var roughRoads by remember { mutableStateOf<List<IettV15.RoughRoad>>(emptyList()) }
+    var fuel by remember { mutableStateOf<IettV15.FuelTotal?>(null) }
     var busy by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     suspend fun load(force: Boolean) {
         busy = true
@@ -148,6 +153,44 @@ fun CityScreen(ms: MapState, onBack: () -> Unit) {
                         }
                     }
                     Hint(City.DAMS_ATTRIBUTION)
+                }
+            }
+            // ---- İETT V.1.5: En yoğun hatlar (ibb360.asmx)
+            if (topLines.isNotEmpty()) {
+                SectionCard("İETT En Yoğun Hatlar (Dün)") {
+                    topLines.take(10).forEachIndexed { idx, row ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${idx + 1}. ${row.hat}", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text("%,d".format(Locale("tr"), row.trips) + " yolculuk", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        }
+                    }
+                    Hint("Kaynak: İBB/İETT ibb360.asmx (V.1.5)")
+                }
+            }
+            // ---- İETT V.1.5: Otobüs kazaları & bozuk yol bildirimleri
+            if (busAcc.isNotEmpty() || roughRoads.isNotEmpty()) {
+                SectionCard("İETT Saha Bildirimleri") {
+                    if (busAcc.isNotEmpty()) {
+                        Text("Bugünkü kazalar: ${busAcc.size}", style = MaterialTheme.typography.titleSmall)
+                        busAcc.take(4).forEach { a ->
+                            Hint("• ${a.type} · ${a.time.take(16)}")
+                        }
+                    }
+                    if (roughRoads.isNotEmpty()) {
+                        if (busAcc.isNotEmpty()) Spacer(Modifier.height(6.dp))
+                        Text("Bozuk yol bildirimleri: ${roughRoads.size}", style = MaterialTheme.typography.titleSmall)
+                        roughRoads.take(4).forEach { r ->
+                            Hint("• ${r.message.take(90)}")
+                        }
+                    }
+                    Hint("Kaynak: İBB/İETT SeferGerceklesme.asmx (V.1.5)")
+                }
+            }
+            // ---- İETT V.1.5: Aylık akaryakıt tüketimi
+            fuel?.let { f ->
+                SectionCard("İETT Aylık Akaryakıt (${f.month}/${f.year})") {
+                    Text("%,.0f L".format(Locale("tr"), f.liters), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                    Hint("Kaynak: İBB/İETT AracOzellik.asmx (V.1.5)")
                 }
             }
             Hint(stringResource(R.string.city_sources))

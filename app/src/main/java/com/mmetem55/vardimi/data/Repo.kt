@@ -527,7 +527,7 @@ object Repo {
     private var annAt = 0L; private var annCache: List<Announcement> = emptyList()
     suspend fun announcements(force: Boolean = false): List<Announcement> = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - annAt < Net.ttl(300_000)) return@withContext annCache
-        fun parse(json: String) = JSONArray(json).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim()) } } }
+        fun parse(json: String) = JSONArray(json).let { a -> List(a.length()) { a.getJSONObject(it).let { o -> Announcement(o.optString("HATKODU"), o.optString("HAT").trim(), o.optString("GUNCELLEME_SAATI").removePrefix("Kayit Saati:").trim(), o.optString("MESAJ").trim(), o.optString("TIP").trim()) } } }
         // Primary: official İETT SOAP announcements (original behavior).
         runCatching {
             val json = Http.soap(DUY, "GetDuyurular_json")

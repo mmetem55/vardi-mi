@@ -108,7 +108,7 @@ fun NewsScreen(onOpen: (String) -> Unit) {
                 SectionCard(modifier = Modifier.clickable { selected = a }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Monogram(a.hat)
-                        Column(Modifier.weight(1f)) { Text(a.name, style = MaterialTheme.typography.titleMedium); Hint(a.time) }
+                        Column(Modifier.weight(1f)) { Text(a.name, style = MaterialTheme.typography.titleMedium); Hint(if (a.tip.isNotBlank()) "${a.time} · ${a.tip}" else a.time) }
                         if (a.hat.isNotBlank()) TextButton({ onOpen(a.hat) }) { Text("${a.hat} ›") }
                     }
                     Text(a.msg, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
