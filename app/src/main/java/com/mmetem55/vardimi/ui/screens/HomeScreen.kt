@@ -43,6 +43,9 @@ import com.mmetem55.vardimi.ui.components.Hint
 import com.mmetem55.vardimi.ui.components.Monogram
 import com.mmetem55.vardimi.ui.components.PillChip
 import com.mmetem55.vardimi.ui.components.SearchField
+import com.mmetem55.vardimi.ui.components.SpecialDayBackdrop
+import com.mmetem55.vardimi.ui.components.SpecialDayBanner
+import com.mmetem55.vardimi.ui.components.rememberReduceMotion
 import com.mmetem55.vardimi.ui.components.SectionTitle
 import com.mmetem55.vardimi.ui.components.StarButton
 import com.mmetem55.vardimi.ui.components.Tile
@@ -53,6 +56,13 @@ import com.mmetem55.vardimi.ui.map.lastLocation
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.compose.rememberKonfettiState
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import java.util.concurrent.TimeUnit
+import androidx.compose.ui.graphics.toArgb
 
 private data class StopHit(val idx: Int, val meters: Int)
 
@@ -218,38 +228,67 @@ fun HomeScreen(
     val baseGreet = stringResource(when (Calendar.getInstance(Repo.IST).get(Calendar.HOUR_OF_DAY)) { in 5..11 -> R.string.greet_morning; in 12..17 -> R.string.greet_afternoon; in 18..21 -> R.string.greet_evening; else -> R.string.greet_night })
     val greet = specialDay?.heroGreeting ?: baseGreet
     val heroStart = specialDay?.let { androidx.compose.ui.graphics.Color(it.bgColor) } ?: cs.primaryContainer
+    val heroMid = specialDay?.let { androidx.compose.ui.graphics.Color(it.bgColorEnd) } ?: cs.primaryContainer.copy(alpha = 0.45f)
     val heroOn = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.onPrimaryContainer
     val heroTint = specialDay?.let { androidx.compose.ui.graphics.Color(it.onBgColor) } ?: cs.primary
+    val reduceMotion = rememberReduceMotion()
+    val heroKonfetti = rememberKonfettiState()
+    var lastBurstId by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(specialDay?.id, reduceMotion) {
+        val sd = specialDay ?: return@LaunchedEffect
+        if (!sd.isCommemoration && !reduceMotion && lastBurstId != sd.id) {
+            lastBurstId = sd.id
+            heroKonfetti.start(
+                Party(
+                    speed = 0f,
+                    maxSpeed = 24f,
+                    damping = 0.9f,
+                    spread = 360,
+                    colors = listOf(
+                        Color(sd.accentColor).toArgb(),
+                        Color(sd.onBgColor).toArgb(),
+                        Color(sd.bgColor).toArgb(),
+                    ),
+                    position = Position.Relative(0.5, 0.16),
+                    emitter = Emitter(duration = 140, TimeUnit.MILLISECONDS).max(55),
+                ),
+            )
+        }
+    }
 
     val navPad = com.mmetem55.vardimi.ui.components.LocalNavBarHeight.current
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp + navPad), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item(key = "hero") {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                    .background(Brush.verticalGradient(listOf(heroStart, cs.surface))).statusBarsPadding().padding(20.dp, 16.dp, 20.dp, 22.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                    .background(Brush.verticalGradient(listOf(heroStart, heroMid, cs.surface))),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(44.dp), tint = heroTint)
-                    Column(Modifier.weight(1f)) {
-                        Text(greet, style = MaterialTheme.typography.labelLarge, color = heroOn.copy(alpha = .85f))
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = heroOn)
-                        if (freeBadge != null) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                freeBadge,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = heroOn,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .background(heroOn.copy(alpha = 0.18f))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                    tIndex?.let { ti -> TrafficTile(ti, tSides, onTraffic) }
+                if (specialDay != null) {
+                    SpecialDayBackdrop(specialDay, Modifier.matchParentSize())
                 }
-                SearchField(q, { q = it }, stringResource(R.string.search_all))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(20.dp, 16.dp, 20.dp, 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (specialDay != null) 14.dp else 16.dp),
+                ) {
+                    if (specialDay != null) {
+                        SpecialDayBanner(specialDay, freeBadge)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(painterResource(R.drawable.ic_bus_mono), null, Modifier.size(44.dp), tint = heroTint)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(baseGreet, style = MaterialTheme.typography.labelLarge, color = heroOn.copy(alpha = .85f))
+                            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = heroOn)
+                        }
+                        tIndex?.let { ti -> TrafficTile(ti, tSides, onTraffic) }
+                    }
+                    SearchField(q, { q = it }, stringResource(R.string.search_all))
+                }
             }
         }
 
@@ -573,6 +612,8 @@ private fun CitySummary(me: LatLng?, onCity: () -> Unit, onPark: () -> Unit) {
                 }
             }
         }
+    }
+    KonfettiView(state = heroKonfetti, modifier = Modifier.fillMaxSize())
     }
 }
 
