@@ -1,6 +1,6 @@
 /* Vapur, Minibüs ve Raylı Sistemler — Prebuilt transit.json + live Metro İstanbul */
 
-import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, emptyState, infoNote } from "../core.js";
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, emptyState, infoNote, trackUsage } from "../core.js";
 import { loadTransit, API, getLive } from "../data.js";
 import { createMap, drawRouteLine } from "../map.js";
 
@@ -98,6 +98,7 @@ function renderTransitDetail(root, mode, routeId) {
       },
     }, icon(isFav("transit", rt.id) ? "starFill" : "star"));
 
+    trackUsage("transit", rt.id, rt.g || rt.n);
     body.appendChild(pageHead(rt.n, rt.g || rt.a || MODES[mode].title, favBtn));
     if (rt.a) body.appendChild(h("span", { class: "pill accent", style: { marginBottom: "12px" } }, rt.a));
 

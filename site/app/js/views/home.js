@@ -130,6 +130,7 @@ export function renderHome(root) {
   wrap.appendChild(contentBox);
 
   contentBox.appendChild(h("div", { class: "chips scroll", style: { marginTop: "14px" } },
+    h("a", { class: "chip", href: "#/route" }, icon("route"), "Nasıl Giderim?"),
     h("a", { class: "chip", href: "#/lines" }, icon("bus"), "İETT Hatları"),
     h("a", { class: "chip", href: "#/stops" }, icon("stop"), "Duraklar"),
     h("a", { class: "chip", href: "#/transit/f" }, icon("ferry"), "Vapur"),
@@ -204,11 +205,10 @@ export function renderHome(root) {
     }));
   }
 
-  contentBox.appendChild(h("div", { class: "section-head" }, h("h2", {}, "Sık aranan hatlar")));
-  contentBox.appendChild(h("div", { class: "chips" },
-    ["15F", "142B", "500T", "34AS", "E-10", "MR11"].map((code) =>
-      h("a", { class: "chip", href: `#/lines/${encodeURIComponent(code)}` }, code),
-    ),
+  contentBox.appendChild(h("div", { class: "section-head" }, h("h2", {}, "Hızlı araçlar")));
+  contentBox.appendChild(h("div", { class: "card-stack" },
+    menuRow({ iconName: "route", title: "Nasıl Giderim?", sub: "İki konum veya durak arasında uygun hatları bulun", href: "#/route" }),
+    menuRow({ iconName: "spark", title: "Özetim", sub: "Bu cihazda en sık baktığınız hat ve duraklar", href: "#/wrapped" }),
   ));
 
   getLive("weather", API.weather, 120000).then(({ data }) => {

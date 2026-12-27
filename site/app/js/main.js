@@ -11,6 +11,8 @@ import { renderStops, renderStopDetail } from "./views/stops.js";
 import { renderTransit } from "./views/transit.js";
 import { renderCity, renderParks, renderPharmacy } from "./views/city.js";
 import { renderSettings } from "./views/settings.js";
+import { renderRoute } from "./views/route.js";
+import { renderWrapped } from "./views/wrapped.js";
 
 const NAV_ITEMS = [
   { id: "home", label: "Ana sayfa", icon: "home", href: "#/" },
@@ -123,6 +125,10 @@ function route() {
     ret = renderParks(main);
   } else if (parts[0] === "pharmacy") {
     ret = renderPharmacy(main);
+  } else if (parts[0] === "route") {
+    ret = renderRoute(main);
+  } else if (parts[0] === "wrapped") {
+    ret = renderWrapped(main);
   } else if (parts[0] === "settings") {
     ret = renderSettings(main);
   } else {
@@ -131,7 +137,6 @@ function route() {
   if (typeof ret === "function") cleanup = ret;
 }
 
-initBrandMarks();
 initNav();
 applyAppearance();
 window.addEventListener("hashchange", route);

@@ -109,10 +109,11 @@ export function renderMapView(root, params = []) {
   overlay.appendChild(resBox);
   wrap.appendChild(overlay);
 
-  const layerState = { stops: false, parks: false, aqi: false, quakes: false };
+  const layerState = { stops: false, metro: false, parks: false, aqi: false, quakes: false };
   const layerGroups = {
     stops: L.layerGroup().addTo(map),
     parks: L.layerGroup().addTo(map),
+    metro: L.layerGroup().addTo(map),
     aqi: L.layerGroup().addTo(map),
     quakes: L.layerGroup().addTo(map),
   };
@@ -150,6 +151,24 @@ export function renderMapView(root, params = []) {
     }
     if (key === "stops") {
       await renderStopsInBounds();
+        } else if (key === "metro") {
+      try {
+        const { data } = await getLive("metroStations", API.metroStations, 300000);
+        layerGroups.metro.clearLayers();
+        (data?.Data || []).forEach((st) => {
+          const lat = Number(st.DetailInfo?.Latitude), lng = Number(st.DetailInfo?.Longitude);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+          const extras = [];
+          if (st.DetailInfo?.Lift) extras.push(`Asansör: ${st.DetailInfo.Lift}`);
+          if (st.DetailInfo?.Escolator) extras.push(`Y. Merdiven: ${st.DetailInfo.Escolator}`);
+          if (st.DetailInfo?.WC) extras.push("WC");
+          if (st.DetailInfo?.BabyRoom) extras.push("Bebek bakım");
+          L.circleMarker([lat, lng], {
+            radius: 5.5, fillColor: "#4ADE80", color: "#000", weight: 1.5, fillOpacity: 0.92,
+          }).bindPopup(`<strong>${st.Description || st.Name}</strong><br>${st.LineName || "Raylı sistem"}${extras.length ? `<br>${extras.join(" · ")}` : ""}`).addTo(layerGroups.metro);
+        });
+        toast("Metro istasyonları yüklendi.");
+      } catch { toast("Metro istasyonlarına erişilemedi."); }
     } else if (key === "parks") {
       try {
         const { data } = await getLive("ispark", API.ispark, 120000);
@@ -204,6 +223,7 @@ export function renderMapView(root, params = []) {
     h("div", { class: "chips" },
       ...[
         ["stops", "Duraklar", "stop"],
+        ["metro", "Metro istasyonları", "rail"],
         ["parks", "İSPARK", "park"],
         ["aqi", "Hava kalitesi", "wind"],
         ["quakes", "Depremler", "quake"],

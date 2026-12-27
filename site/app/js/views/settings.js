@@ -91,6 +91,31 @@ export function renderSettings(root) {
     ),
   ));
 
+  /* Usage summary toggle (matches SettingsScreen.kt) */
+  wrap.appendChild(h("div", { class: "section-label" }, "Özet"));
+  const usageOn = localStorage.getItem("vm_usage_enabled") !== "0";
+  const usageSwitch = h("button", {
+    class: "switch",
+    type: "button",
+    role: "switch",
+    "aria-checked": usageOn ? "true" : "false",
+    "aria-label": "Özetim sayacı",
+    onclick: () => {
+      const next = usageSwitch.getAttribute("aria-checked") !== "true";
+      usageSwitch.setAttribute("aria-checked", next ? "true" : "false");
+      localStorage.setItem("vm_usage_enabled", next ? "1" : "0");
+    },
+  });
+  wrap.appendChild(h("div", { class: "card" },
+    h("div", { class: "setting-row" },
+      h("div", {},
+        h("div", { style: { fontWeight: "600" } }, "Aylık ve yıllık özetler"),
+        h("div", { class: "row-sub" }, "Hat ve durak kullanımını yalnızca bu cihazda sayar."),
+      ),
+      usageSwitch,
+    ),
+  ));
+
   /* Live Data Sources check */
   wrap.appendChild(h("div", { class: "section-label" }, "Veri kaynakları"));
   const metaLine = h("div", { class: "row-sub", style: { marginBottom: "10px" } }, "Tarife bilgisi kontrol ediliyor…");

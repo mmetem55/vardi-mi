@@ -35,6 +35,9 @@ const ICON_PATHS = {
   pin: '<path d="M12 21s-7-5.7-7-11a7 7 0 0 1 14 0c0 5.3-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  route: '<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H13a3 3 0 0 0 3-3V9a3 3 0 0 1 3-3"/>',
+  spark: '<path d="m12 3 1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7z"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
 };
 
 export function icon(name, cls = "") {
@@ -274,4 +277,28 @@ export function emptyState(iconName, title, desc, action = null) {
 
 export function infoNote(text, tone = "") {
   return h("div", { class: `note ${tone}` }, icon("info"), h("span", {}, text));
+}
+
+/* Local-only usage counters for Özetim (matches Android Wrapped feature) */
+const USAGE_KEY = "vm_usage_v1";
+export function isUsageEnabled() {
+  return localStorage.getItem("vm_usage_enabled") !== "0";
+}
+export function trackUsage(type, id, name) {
+  if (!isUsageEnabled() || !id) return;
+  const u = getJson(USAGE_KEY, { lines: {}, stops: {}, transit: {}, total: 0 });
+  const bucket = u[type] || (u[type] = {});
+  const cur = bucket[id] || { id, name: name || id, n: 0 };
+  cur.n += 1;
+  cur.name = name || cur.name;
+  cur.at = Date.now();
+  bucket[id] = cur;
+  u.total = (u.total || 0) + 1;
+  setJson(USAGE_KEY, u);
+}
+export function getUsage() {
+  return getJson(USAGE_KEY, { lines: {}, stops: {}, transit: {}, total: 0 });
+}
+export function clearUsage() {
+  try { localStorage.removeItem(USAGE_KEY); } catch {}
 }

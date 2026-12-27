@@ -1,6 +1,6 @@
 /* İETT Hatları & Detay — Prebuilt repo schedules, route map & stop sequence */
 
-import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, istanbulNow, infoNote, emptyState } from "../core.js";
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, istanbulNow, infoNote, emptyState, trackUsage } from "../core.js";
 import { loadBus, loadSchedule, loadMeta } from "../data.js";
 import { createMap, drawRouteLine } from "../map.js";
 
@@ -76,6 +76,7 @@ export function renderLineDetail(root, code) {
       },
     }, icon(isFav("lines", code) ? "starFill" : "star"));
 
+    trackUsage("lines", code, info[1]);
     body.appendChild(pageHead(info[0], info[1], favBtn));
 
     const metaParts = [

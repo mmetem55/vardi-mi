@@ -663,3 +663,35 @@ body.is-map .leaflet-control-attribution {
   gap: 14px;
   padding: 6px 0;
 }
+
+/* Clean dark styling for OpenStreetMap raster tiles (no API key required) */
+html[data-theme="dark"] .leaflet-tile-pane {
+  filter: invert(96%) hue-rotate(180deg) brightness(86%) contrast(94%) saturate(55%);
+}
+html[data-theme="dark"] .leaflet-container {
+  background: #0d0e11;
+}
+.station-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.wrapped-hero {
+  border-radius: var(--r-xl);
+  padding: 20px;
+  background: var(--accent-container);
+  color: var(--on-accent-container);
+  margin-bottom: 14px;
+}
+.wrapped-hero h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.wrapped-hero p {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.9;
+}

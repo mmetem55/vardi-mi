@@ -276,3 +276,12 @@ body.is-map main#main {
   font-weight: 500;
   box-shadow: var(--shadow-float);
 }
+
+.brand-logo {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  display: block;
+}

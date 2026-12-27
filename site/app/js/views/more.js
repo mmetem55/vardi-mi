@@ -8,6 +8,7 @@ export function renderMore(root) {
 
   wrap.appendChild(h("div", { class: "section-label" }, "Ulaşım"));
   wrap.appendChild(h("div", { class: "card-stack" },
+    menuRow({ iconName: "route", title: "Nasıl Giderim?", sub: "Başlangıç ve varış arasında uygun hatları bulun", href: "#/route" }),
     menuRow({ iconName: "bus", title: "İETT Hatları", sub: "Hat arama, sefer saatleri ve durak sırası", href: "#/lines" }),
     menuRow({ iconName: "stop", title: "Duraklar", sub: "Durak arama, geçen hatlar ve yakın duraklar", href: "#/stops" }),
     menuRow({ iconName: "minibus", title: "Minibüs", sub: "İstanbul minibüs hatları ve güzergâhlar", href: "#/transit/b" }),
@@ -24,6 +25,7 @@ export function renderMore(root) {
 
   wrap.appendChild(h("div", { class: "section-label" }, "Uygulama"));
   wrap.appendChild(h("div", { class: "card-stack" },
+    menuRow({ iconName: "spark", title: "Özetim", sub: "Yalnızca bu cihazda tutulan kullanım istatistikleri", href: "#/wrapped" }),
     menuRow({ iconName: "settings", title: "Ayarlar", sub: "Tema, vurgu rengi, kaynak durumu ve Beta bilgisi", href: "#/settings" }),
   ));
 

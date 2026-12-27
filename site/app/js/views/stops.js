@@ -1,6 +1,6 @@
 /* Duraklar & Detay — Search, nearby stops, Photon lookup & passing lines */
 
-import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, kmBetween, fmtDist, infoNote, emptyState, toast } from "../core.js";
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, kmBetween, fmtDist, infoNote, emptyState, toast, trackUsage } from "../core.js";
 import { loadBus } from "../data.js";
 import { createMap } from "../map.js";
 
@@ -107,6 +107,7 @@ export function renderStopDetail(root, code) {
       },
     }, icon(isFav("stops", code) ? "starFill" : "star"));
 
+    trackUsage("stops", code, s[0]);
     body.appendChild(pageHead(s[0], `${[s[3], s[4]].filter(Boolean).join(" · ") || "İstanbul"} · Kod ${code}`, favBtn));
 
     const mapEl = h("div", { class: "mini-map" });
