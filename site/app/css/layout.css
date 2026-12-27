@@ -285,3 +285,10 @@ body.is-map main#main {
   flex-shrink: 0;
   display: block;
 }
+
+/* Avoid expensive GPU blur readback over live map tiles */
+body.is-map .bottom-nav {
+  background: var(--surface-low);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

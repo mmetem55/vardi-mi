@@ -121,8 +121,8 @@ export function renderMapView(root, params = []) {
   const renderStopsInBounds = async () => {
     layerGroups.stops.clearLayers();
     if (!layerState.stops) return;
-    if (map.getZoom() < 14) {
-      toast("Durakları görmek için haritayı yakınlaştırın.");
+    if (map.getZoom() < 15) {
+      toast("Durakları görmek için haritayı biraz daha yakınlaştırın.");
       return;
     }
     if (!busData) busData = await loadBus().catch(() => null);
@@ -130,7 +130,7 @@ export function renderMapView(root, params = []) {
     const b = map.getBounds();
     let count = 0;
     for (const [code, s] of Object.entries(busData.stops)) {
-      if (count > 220) break;
+      if (count >= 120) break;
       if (s[1] >= b.getSouth() && s[1] <= b.getNorth() && s[2] >= b.getWest() && s[2] <= b.getEast()) {
         L.circleMarker([s[1], s[2]], {
           radius: 5, fillColor: "#F2B05E", color: "#000", weight: 1.5, fillOpacity: 0.92,
@@ -140,7 +140,12 @@ export function renderMapView(root, params = []) {
     }
   };
 
-  map.on("moveend", () => { if (layerState.stops) renderStopsInBounds(); });
+  let moveTimer = null;
+  map.on("moveend", () => {
+    if (!layerState.stops) return;
+    clearTimeout(moveTimer);
+    moveTimer = setTimeout(renderStopsInBounds, 180);
+  });
 
   const toggleLayer = async (key, btn) => {
     layerState[key] = !layerState[key];
@@ -173,7 +178,7 @@ export function renderMapView(root, params = []) {
       try {
         const { data } = await getLive("ispark", API.ispark, 120000);
         layerGroups.parks.clearLayers();
-        (Array.isArray(data) ? data : []).slice(0, 400).forEach((p) => {
+        (Array.isArray(data) ? data : []).slice(0, 180).forEach((p) => {
           const lat = Number(p.lat), lng = Number(p.lng);
           if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
           const color = p.isOpen ? (p.emptyCapacity > 20 ? "#4ADE80" : "#FBBF24") : "#F87171";
