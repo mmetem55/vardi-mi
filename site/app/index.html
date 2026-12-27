@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vardı mı? Web (Beta)</title>
+<meta name="description" content="Vardı mı? web uygulaması beta sürümü: İETT hatları, duraklar, sefer saatleri, yakındaki duraklar ve şehir bilgileri.">
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../assets/img/icon-192.png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/hat"><img src="../assets/img/icon-192.png" alt="" width="26" height="26">Vardı mı?</a>
+  <span class="beta">Beta</span>
+  <a class="out" href="../">Web sitesi</a>
+</header>
+<main id="view" tabindex="-1"><noscript>Bu uygulama için JavaScript gereklidir.</noscript></main>
+<nav class="tabs" aria-label="Bölümler">
+  <a href="#/hat">Hatlar</a>
+  <a href="#/yakin">Yakınımda</a>
+  <a href="#/ulasim">Vapur ve minibüs</a>
+  <a href="#/sehir">Şehir</a>
+  <a href="#/hakkinda">Hakkında</a>
+</nav>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

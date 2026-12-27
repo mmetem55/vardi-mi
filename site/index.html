@@ -323,7 +323,7 @@ h1{font-size:clamp(36px,5.6vw,62px)}
         <p class="lead" data-i18n="lead">Otobüsün nerede olduğunu, gideceğiniz yere nasıl varacağınızı ve trafiğin durumunu tek uygulamadan öğrenin.</p>
         <div class="cta">
           <a class="btn primary" id="dl-main" href="https://github.com/mmetem55/vardi-mi/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.5l1.9-3.3a.4.4 0 0 0-.7-.4l-1.9 3.4a11.7 11.7 0 0 0-9.8 0L5.2 5.8a.4.4 0 0 0-.7.4l1.9 3.3A11 11 0 0 0 1 18h22a11 11 0 0 0-5.4-8.5zM7 15.3a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span data-i18n="dl_android">Android için indir</span></a>
-          <a class="btn secondary" href="#hatlar" data-i18n="try_lines">Hat ara</a>
+          <a class="btn secondary" href="app/" data-i18n="try_web">Web sürümünü deneyin (Beta)</a>
         </div>
         <p class="fine"><span id="v-line" hidden></span><span data-i18n="req">Android 7.0 ve üzeri</span><span data-i18n="free">Ücretsiz, reklamsız, hesapsız</span></p>
         <p class="platform-note" id="dl-note" hidden></p>
@@ -426,7 +426,7 @@ h1{font-size:clamp(36px,5.6vw,62px)}
     <div class="wrap">
       <h2 data-i18n="faq_h">Sık sorulan sorular</h2>
       <div class="faq">
-        <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır. Yalnızca Android 7.0 ve üzeri desteklenir.</p></details>
+        <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır. iPhone için sınırlı özellikli web sürümü (Beta) kullanılabilir.</p></details>
         <details class="q"><summary data-i18n="q7">Neden mağazada yok?</summary><p data-i18n="a7">Bağımsız bir proje olduğundan sürümler doğrudan GitHub üzerinden paylaşılır. Güncellemeler ayarlarınızı koruyarak kurulur.</p></details>
         <details class="q"><summary data-i18n="q2">Resmî İETT veya İBB uygulaması mı?</summary><p data-i18n="a2">Hayır. Bağımsız ve açık kaynaklı bir projedir; yalnızca kamuya açık verileri kullanır.</p></details>
         <details class="q"><summary data-i18n="q4">Canlı konum neden bazen sınırlı?</summary><p data-i18n="a4">İBB canlı araç servisi saatlik istek sınırı uygular. Sınıra yaklaşıldığında son bilinen konum gösterilir.</p></details>
@@ -462,6 +462,7 @@ h1{font-size:clamp(36px,5.6vw,62px)}
 var REPO="mmetem55/vardi-mi", SITE="https://vardimi.site/#indir";
 var T={
   tr:{
+    try_web:"Web sürümünü deneyin (Beta)",
     "show": [["bus", "Otobüsünüzün yerini görün", "Canlı araçları haritada ve durak listesinde takip edin. Tahmini varış süresi ve rötar bilgisi aynı ekrandadır."], ["route", "Gideceğiniz yeri yazın", "Güzergah seçeneklerini süre, yürüme ve aktarma bilgisiyle karşılaştırın. Süzgeçlerle istemediğiniz ulaşım türünü hariç tutun."], ["traffic", "Yola çıkmadan trafiği kontrol edin", "İBB trafik yoğunluğunu haritada görün. Seçtiğiniz hattın güzergahını ve araçlarını aynı haritada izleyin."], ["rail", "Bütün ulaşım türleri bir arada", "Metro, tramvay, Marmaray, metrobüs, minibüs ve vapur seferlerine tek uygulamadan bakın."]], "groups": [["Otobüs ve duraklar", ["Hat, durak, araç ve plaka arama", "Canlı araç konumu", "Tahmini varış ve rötar", "Planlanan sefer saatleri", "Ek güzergahlar ve yön seçimi", "Duraktan geçen hatlar", "Bekleme alanı ve erişilebilirlik bilgisi"]], ["Raylı sistem, deniz ve minibüs", ["Marmaray, metro, tramvay, füniküler ve teleferik", "Canlı metrobüs", "Vapur ve deniz otobüsü seferleri", "Minibüs ve dolmuş saatleri", "Size en yakın durak", "Metro İstanbul duyuruları"]], ["Harita ve yol tarifi", ["Yer arama ve yakınınızdaki noktalar", "Güzergah karşılaştırma ve süzgeçler", "Tüm filo görünümü", "Trafik katmanı ve trafik olayları", "İETT garajları", "Haritada konum ve yön takibi"]], ["Şehir bilgileri", ["İSPARK boş yer ve ücretler", "Hava durumu ve hava kalitesi", "Baraj doluluk oranları", "Son depremler", "Nöbetçi eczaneler", "Kart dolum, İBB Wi-Fi, şarj ve taksi noktaları"]], ["Takip ve bildirim", ["Favori hat ve duraklar", "Son aramalar ve yolculuklar", "İETT duyuruları", "Favori hat bildirimleri", "Aylık ve yıllık kullanım özetleri"]], ["Uygulama ayarları", ["Açık, koyu ve saf siyah tema", "Renk seçenekleri ve duvar kağıdı rengi", "Türkçe ve İngilizce", "Veri tasarrufu", "Android yedekleme", "İmza doğrulamalı uygulama güncellemesi", "Resmî ve özel gün temaları"]]], "all_h": "Tüm özellikler", "shots_h": "Ekranlar", "cta_h": "Bir sonraki yolculuğunuzda deneyin", "cta_p": "Ücretsizdir, reklam içermez ve hesap açmanız gerekmez.",
     h1:"İstanbul toplu ulaşımı tek uygulamada",free:"Ücretsiz, reklamsız, hesapsız",look:"Görünüm",theme_h:"Tema",t_sys:"Sistem",t_light:"Açık",t_dark:"Koyu",accent_h:"Vurgu rengi",badge_ferry:"Vapur",
     nav_features:"Özellikler",nav_lines:"Hatlar",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
@@ -484,7 +485,7 @@ var T={
     other:"Diğer dosyalar",qr_h:"Telefonda açın",qr_p:"Telefonda açmak için kodu tarayın.",
     v_arm64:"Çoğu telefon",v_arm64d:"2017 ve sonrası cihazlar",v_arm32:"Eski telefonlar",v_arm32d:"32 bit işlemcili cihazlar",v_univ:"Tüm cihazlar",v_univd:"Her telefonda çalışır",v_x86:"Emülatör",v_x86d:"Bilgisayar emülatörü için",rec:"Önerilen",
     faq_h:"Sık sorulan sorular",
-    q1:"iPhone sürümü var mı?",a1:"Hayır. Yalnızca Android 7.0 ve üzeri desteklenir.",
+    q1:"iPhone sürümü var mı?",a1:"Hayır. iPhone için sınırlı özellikli web sürümü (Beta) kullanılabilir.",
     q7:"Neden mağazada yok?",a7:"Bağımsız bir proje olduğundan sürümler doğrudan GitHub üzerinden paylaşılır. Güncellemeler ayarlarınızı koruyarak kurulur.",
     q2:"Resmî İETT veya İBB uygulaması mı?",a2:"Hayır. Bağımsız ve açık kaynaklı bir projedir; yalnızca kamuya açık verileri kullanır.",
     q4:"Canlı konum neden bazen sınırlı?",a4:"İBB canlı araç servisi saatlik istek sınırı uygular. Sınıra yaklaşıldığında son bilinen konum gösterilir.",
@@ -514,6 +515,7 @@ var T={
     ]
   },
   en:{
+    try_web:"Try the web version (Beta)",
     "show": [["bus", "See where your bus is", "Follow live vehicles on the map and in the stop list. Estimated arrival and delay are on the same screen."], ["route", "Enter your destination", "Compare routes by duration, walking and transfers. Use filters to leave out a transport mode."], ["traffic", "Check traffic before you leave", "View İBB traffic density on the map, together with the route and vehicles of your line."], ["rail", "Every mode in one place", "Check metro, tram, Marmaray, metrobus, minibus and ferry departures in one app."]], "groups": [["Buses and stops", ["Search by line, stop, vehicle or plate", "Live vehicle positions", "Estimated arrival and delay", "Timetables", "Route variants and direction", "Lines serving a stop", "Shelter and accessibility details"]], ["Rail, sea and minibus", ["Marmaray, metro, tram, funicular and cable car", "Live metrobus", "Ferry and sea bus sailings", "Minibus and dolmuş timetables", "Nearest stop to you", "Metro İstanbul alerts"]], ["Map and directions", ["Place search and nearby points", "Route comparison and filters", "Full fleet view", "Traffic layer and incidents", "İETT garages", "Location and heading on the map"]], ["City information", ["İSPARK spaces and fees", "Weather and air quality", "Dam levels", "Recent earthquakes", "Duty pharmacies", "Card top-up, İBB Wi-Fi, charging and taxi points"]], ["Tracking and alerts", ["Favourite lines and stops", "Recent searches and journeys", "İETT alerts", "Notifications for favourite lines", "Monthly and yearly summaries"]], ["App settings", ["Light, dark and pure black themes", "Colour choices and wallpaper colour", "Turkish and English", "Data saver", "Android backup", "App updates with signature check", "Special day themes"]]], "all_h": "All features", "shots_h": "Screens", "cta_h": "Try it on your next trip", "cta_p": "It is free, has no ads and needs no account.",
     h1:"Istanbul public transport in one app",free:"Free, no ads, no account",look:"Appearance",theme_h:"Theme",t_sys:"System",t_light:"Light",t_dark:"Dark",accent_h:"Accent colour",badge_ferry:"Ferry",
     nav_features:"Features",nav_lines:"Lines",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
@@ -536,7 +538,7 @@ var T={
     other:"Other files",qr_h:"Open on phone",qr_p:"Scan the code to open on your phone.",
     v_arm64:"Most phones",v_arm64d:"Devices from 2017 onward",v_arm32:"Older phones",v_arm32d:"32-bit processors",v_univ:"All devices",v_univd:"Works on any phone",v_x86:"Emulator",v_x86d:"Desktop Android emulators",rec:"Recommended",
     faq_h:"Frequently asked questions",
-    q1:"Is there an iPhone version?",a1:"No. Only Android 7.0 and later is supported.",
+    q1:"Is there an iPhone version?",a1:"No. A limited web version (Beta) works on iPhone.",
     q7:"Why is it not on a store?",a7:"As an independent project, releases are published directly on GitHub. Updates preserve your settings.",
     q2:"Is it an official İETT or İBB app?",a2:"No. It is an independent open source project using publicly available data.",
     q4:"Why is live position sometimes limited?",a4:"İBB enforces an hourly request limit. Near the limit, the last known position is shown.",
@@ -632,7 +634,8 @@ function smooth(fn){if(document.startViewTransition&&!matchMedia("(prefers-reduc
 var links=document.querySelectorAll(".nav a");
 function spy(){var cur=null,best=-1e9;links.forEach(function(a){var t=document.querySelector(a.getAttribute("href")).getBoundingClientRect().top;if(t<=160&&t>best){best=t;cur=a}});links.forEach(function(a){a.setAttribute("aria-current",a===cur?"true":"false")})}
 addEventListener("scroll",spy,{passive:true});spy();
-function dock(){var h=document.querySelector(".cta").getBoundingClientRect().bottom<0,d=$("indir").getBoundingClientRect(),near=d.top<innerHeight&&d.bottom>0;$("dock").classList.toggle("on",h&&!near&&!/iPhone|iPad|iPod/i.test(navigator.userAgent))}
+function inView(e){var r=e.getBoundingClientRect();return r.top<innerHeight&&r.bottom>0}
+function dock(){var past=document.querySelector(".cta").getBoundingClientRect().bottom<0,near=[$("indir"),document.querySelector(".band"),document.querySelector("footer")].some(inView);$("dock").classList.toggle("on",past&&!near&&!/iPhone|iPad|iPod/i.test(navigator.userAgent))}
 addEventListener("scroll",dock,{passive:true});
 
 var hats=null;
