@@ -134,6 +134,30 @@ fun App() {
     LaunchedEffect(pending) { pending?.let { stack.add(Page.Line(it)); com.mmetem55.vardimi.system.Nav.openLine.value = null } }
     val pendingWrapped by com.mmetem55.vardimi.system.Nav.openWrapped.collectAsState()
     LaunchedEffect(pendingWrapped) { if (pendingWrapped) { stack.add(Page.Wrapped); com.mmetem55.vardimi.system.Nav.openWrapped.value = false } }
+    val lockEnabled by com.mmetem55.vardimi.data.UiPrefs.lockEnabled.collectAsState()
+    val lockMap by com.mmetem55.vardimi.data.UiPrefs.lockMap.collectAsState()
+    val lockLine by com.mmetem55.vardimi.data.UiPrefs.lockLine.collectAsState()
+    val lockStop by com.mmetem55.vardimi.data.UiPrefs.lockStop.collectAsState()
+    val lockPlan by com.mmetem55.vardimi.data.UiPrefs.lockPlan.collectAsState()
+    val lockKeepAwake by com.mmetem55.vardimi.data.UiPrefs.lockKeepAwake.collectAsState()
+    val lockLocked by com.mmetem55.vardimi.system.LockScreen.locked.collectAsState()
+    val lockPreview by com.mmetem55.vardimi.system.LockScreen.preview.collectAsState()
+    val lockInfo by com.mmetem55.vardimi.system.LockScreen.current.collectAsState()
+    val lockLastLine by com.mmetem55.vardimi.system.LockScreen.lastLine.collectAsState()
+    val lockLastStop by com.mmetem55.vardimi.system.LockScreen.lastStop.collectAsState()
+    val topPageForLock = stack.lastOrNull()
+    LaunchedEffect(tab, topPageForLock, lockEnabled, lockMap, lockLine, lockStop, lockPlan, lockKeepAwake, lockLocked, lockPreview) {
+        val next = when {
+            topPageForLock is Page.Line -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.LINE, "Hat ${topPageForLock.code}", lineCode = topPageForLock.code)
+            topPageForLock is Page.Stop -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.STOP, "Durak #${topPageForLock.code}", stopCode = topPageForLock.code)
+            topPageForLock is Page.Plan -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.PLAN, "Rota planı")
+            topPageForLock == null && tab == MAP -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.MAP, "Canlı harita")
+            else -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.NONE, "")
+        }
+        com.mmetem55.vardimi.system.LockScreen.updateContext(next.surface, next.label, next.lineCode, next.stopCode)
+        (ctx as? android.app.Activity)?.let { com.mmetem55.vardimi.system.LockScreen.apply(it) }
+    }
+    val showLockHud = (lockPreview || (lockLocked && com.mmetem55.vardimi.system.LockScreen.isEligible(lockInfo)))
     val navShape = RoundedCornerShape(28.dp)
     val sysNavBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarReserve = (if (glass) 96.dp else 80.dp) + sysNavBottom
@@ -269,6 +293,27 @@ fun App() {
                         ),
                     )
                 }
+            }
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+                com.mmetem55.vardimi.ui.screens.LockScreenHud(
+                    visible = showLockHud,
+                    info = lockInfo,
+                    lastLine = lockLastLine,
+                    lastStop = lockLastStop,
+                    isPreview = lockPreview && !lockLocked,
+                    onMap = { stack.clear(); tab = MAP },
+                    onLine = { code -> stack.clear(); stack.add(Page.Line(code)) },
+                    onStop = { code -> stack.clear(); stack.add(Page.Stop(code)) },
+                    onPlan = { stack.clear(); stack.add(Page.Plan) },
+                    onFavorites = { com.mmetem55.vardimi.system.LockScreen.preview.value = false; stack.clear(); tab = FAV },
+                    onUnlock = {
+                        if (lockPreview && !lockLocked) {
+                            com.mmetem55.vardimi.system.LockScreen.preview.value = false
+                        } else {
+                            (ctx as? android.app.Activity)?.let { com.mmetem55.vardimi.system.LockScreen.requestUnlock(it) }
+                        }
+                    },
+                )
             }
         }
     }
