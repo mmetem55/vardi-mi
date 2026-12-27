@@ -1,0 +1,66 @@
+@font-face{
+  font-family:"Outfit";
+  font-style:normal;
+  font-weight:600 800;
+  font-display:swap;
+  src:url(../../assets/fonts/outfit-latin-ext.woff2) format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face{
+  font-family:"Outfit";
+  font-style:normal;
+  font-weight:600 800;
+  font-display:swap;
+  src:url(../../assets/fonts/outfit-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+:root{
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --subtle:#f2f2ef;
+  --ink:#111111;
+  --muted:#52524e;
+  --line:#e0e0dc;
+  --accent:#c9420e;
+  --on-accent:#ffffff;
+  --ok:#0d7a58;
+  --warn:#a85d00;
+  --err:#b91c1c;
+  --font-d:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-b:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0e0e;
+    --surface:#161615;
+    --subtle:#1f1f1d;
+    --ink:#f2f2ef;
+    --muted:#a4a49e;
+    --line:#2b2b28;
+    --accent:#f2824b;
+    --on-accent:#111111;
+    --ok:#4cd39e;
+    --warn:#f5b041;
+    --err:#f87171;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e0e0e;
+  --surface:#161615;
+  --subtle:#1f1f1d;
+  --ink:#f2f2ef;
+  --muted:#a4a49e;
+  --line:#2b2b28;
+  --accent:#f2824b;
+  --on-accent:#111111;
+  --ok:#4cd39e;
+  --warn:#f5b041;
+  --err:#f87171;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+}
