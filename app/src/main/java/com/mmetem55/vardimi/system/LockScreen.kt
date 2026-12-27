@@ -23,17 +23,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * Android 7–17 (API 24–37) compliant lock-screen display controller.
  *
- * - API 27+ (Android 8.1+): Activity.setShowWhenLocked() & Activity.setTurnScreenOn()
- * - API 24–26 (Android 7.0–8.0): WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED & FLAG_TURN_SCREEN_ON
- * - API 26+: KeyguardManager.requestDismissKeyguard() for clean in-app unlock handoff
- * - Public visibility lock-screen notification (VISIBILITY_PUBLIC, silent IMPORTANCE_LOW)
+ * When [UiPrefs.lockEnabled] is on, Map, Line, Stop, Plan, Favorites and the
+ * silent quick-return notification are all automatically enabled.
  */
 object LockScreen {
     const val CHANNEL_ID = "vardimi_lock_screen"
     const val NOTIF_ID = 4207
     const val EXTRA_OPEN_LOCK = "lock_screen_open"
 
-    enum class Surface { NONE, MAP, LINE, STOP, PLAN }
+    enum class Surface { NONE, MAP, LINE, STOP, PLAN, FAVORITES }
 
     data class ContextInfo(
         val surface: Surface = Surface.NONE,
@@ -55,28 +53,8 @@ object LockScreen {
         return km.isKeyguardLocked
     }
 
-    fun isKeyguardSecure(ctx: Context): Boolean {
-        val km = ctx.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager ?: return false
-        return km.isKeyguardSecure
-    }
-
-    fun apiModeLabel(): String =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            "Android ${Build.VERSION.RELEASE} · setShowWhenLocked (API 27+)"
-        } else {
-            "Android ${Build.VERSION.RELEASE} · Pencere bayrakları (API 24–26)"
-        }
-
-    fun isEligible(info: ContextInfo = current.value): Boolean {
-        if (!UiPrefs.lockEnabled.value) return false
-        return when (info.surface) {
-            Surface.MAP -> UiPrefs.lockMap.value
-            Surface.LINE -> UiPrefs.lockLine.value
-            Surface.STOP -> UiPrefs.lockStop.value
-            Surface.PLAN -> UiPrefs.lockPlan.value
-            Surface.NONE -> false
-        }
-    }
+    fun isEligible(info: ContextInfo = current.value): Boolean =
+        UiPrefs.lockEnabled.value && info.surface != Surface.NONE
 
     fun updateContext(surface: Surface, label: String, lineCode: String? = null, stopCode: Int? = null) {
         if (!lineCode.isNullOrBlank()) lastLine.value = lineCode
@@ -84,22 +62,16 @@ object LockScreen {
         current.value = ContextInfo(surface, label, lineCode, stopCode)
     }
 
-    /** Applies official Android lock-screen window flags/APIs safely across API 24–37. */
+    /** Applies official Android lock-screen APIs safely across API 24–37. */
     fun apply(activity: Activity) {
         val allowed = isEligible()
-        val keepAwake = allowed && UiPrefs.lockKeepAwake.value && (locked.value || preview.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             activity.setShowWhenLocked(allowed)
-            activity.setTurnScreenOn(allowed && UiPrefs.lockEnabled.value)
+            activity.setTurnScreenOn(allowed)
         } else {
             @Suppress("DEPRECATION")
             val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             if (allowed) activity.window.addFlags(flags) else activity.window.clearFlags(flags)
-        }
-        if (keepAwake) {
-            activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
         syncNotification(activity)
     }
@@ -189,7 +161,7 @@ object LockScreen {
     }
 
     fun syncNotification(ctx: Context) {
-        if (!UiPrefs.lockEnabled.value || !UiPrefs.lockNotif.value || !isEligible() || !Notifier.allowed(ctx)) {
+        if (!UiPrefs.lockEnabled.value || !isEligible() || !Notifier.allowed(ctx)) {
             cancelNotification(ctx)
             return
         }
@@ -202,12 +174,13 @@ object LockScreen {
         }
         val piFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         val pi = PendingIntent.getActivity(ctx, NOTIF_ID, openIntent, piFlags)
-        val title = if (info.label.isNotBlank()) "Kilit ekranı · ${info.label}" else "Vardı mı? Kilit ekranı"
+        val title = if (info.label.isNotBlank()) "Vardı mı? · ${info.label}" else "Vardı mı?"
         val body = when (info.surface) {
-            Surface.MAP -> "Canlı harita ve konum kilit ekranında hazır"
-            Surface.LINE -> "Hat takibi ve araçlar kilit ekranında hazır"
+            Surface.MAP -> "Canlı harita kilit ekranında hazır"
+            Surface.LINE -> "Hat takibi kilit ekranında hazır"
             Surface.STOP -> "Yaklaşan otobüsler kilit ekranında hazır"
-            Surface.PLAN -> "Rota özeti kilit ekranında hazır"
+            Surface.PLAN -> "Nasıl giderim kilit ekranında hazır"
+            Surface.FAVORITES -> "Favoriler kilit ekranında hazır"
             Surface.NONE -> "Açmak için dokun"
         }
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)
@@ -229,7 +202,6 @@ object LockScreen {
         runCatching { NotificationManagerCompat.from(ctx).cancel(NOTIF_ID) }
     }
 
-    /** Opens app info screen so users on MIUI/Flyme/ColorOS can grant "Show on lock screen" permission. */
     fun openAppSettings(ctx: Context) {
         runCatching {
             val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {

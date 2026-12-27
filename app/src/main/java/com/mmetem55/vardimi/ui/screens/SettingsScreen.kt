@@ -336,61 +336,30 @@ private fun DatabaseCard(hats: Int, stops: Int, prog: Pair<Int, Int>) {
 private fun LockScreenCard(onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
     val enabled by UiPrefs.lockEnabled.collectAsState()
-    val onMap by UiPrefs.lockMap.collectAsState()
-    val onLine by UiPrefs.lockLine.collectAsState()
-    val onStop by UiPrefs.lockStop.collectAsState()
-    val onPlan by UiPrefs.lockPlan.collectAsState()
-    val keepAwake by UiPrefs.lockKeepAwake.collectAsState()
-    val notifOn by UiPrefs.lockNotif.collectAsState()
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (!ok) Toast.makeText(ctx, R.string.notify_denied, Toast.LENGTH_LONG).show()
     }
     SectionCard("Kilit ekranı modu") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Uygulama arayüzünü kilit ekranında göster", style = MaterialTheme.typography.titleSmall)
-                Hint("Harita, hat, durak veya rota ekranındayken telefonu kilitlediğinde arayüz doğrudan kilit ekranında açılır.")
+                Text("Kilit ekranı modu", style = MaterialTheme.typography.titleSmall)
+                Hint("Harita, hat, durak, nasıl giderim, favoriler ve hızlı dönüş bildirimi kilit ekranında gösterilir.")
             }
             Switch(enabled, { v ->
+                if (v && Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) {
+                    permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
                 UiPrefs.setLockEnabled(v)
                 (ctx as? android.app.Activity)?.let { com.mmetem55.vardimi.system.LockScreen.apply(it) }
             })
         }
-        Hint(com.mmetem55.vardimi.system.LockScreen.apiModeLabel())
         if (enabled) {
-            LockSubToggle("Harita ekranı", "Canlı konum ve araç takibini kilit ekranında tut", onMap) { UiPrefs.setLockMap(it) }
-            LockSubToggle("Hat ekranı", "Açık olan hattın canlı araçlarını ve sırasını göster", onLine) { UiPrefs.setLockLine(it) }
-            LockSubToggle("Durak ekranı", "Yaklaşan otobüsleri kilit ekranında göster", onStop) { UiPrefs.setLockStop(it) }
-            LockSubToggle("Rota planı", "Nasıl giderim ekranını kilit ekranında açık tut", onPlan) { UiPrefs.setLockPlan(it) }
-            LockSubToggle("Hızlı dönüş bildirimi", "Kilit ekranında herkese açık sessiz kısayol bildirimi", notifOn) { v ->
-                if (v && Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) {
-                    permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                UiPrefs.setLockNotif(v)
-            }
-            LockSubToggle("Ekranı açık tut", "Pil tüketimini artırır; yalnızca kilit ekranı modunda aktiftir", keepAwake) { UiPrefs.setLockKeepAwake(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SmallButton("Önizle", {
                     com.mmetem55.vardimi.system.LockScreen.preview.value = true
                 }, Icons.Filled.Visibility, filled = true)
                 SmallButton("Sistem izinleri", onOpenSettings, Icons.Filled.Security)
             }
-            Hint("MIUI / Flyme / ColorOS cihazlarda ek olarak Uygulama Bilgileri → Diğer İzinler → Kilit ekranında göster seçeneğini açman gerekebilir.")
         }
-    }
-}
-
-@Composable
-private fun LockSubToggle(title: String, sub: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val ctx = LocalContext.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            Hint(sub)
-        }
-        Switch(checked, { v ->
-            onChange(v)
-            (ctx as? android.app.Activity)?.let { com.mmetem55.vardimi.system.LockScreen.apply(it) }
-        })
     }
 }
