@@ -233,7 +233,7 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
 @keyframes phone{from{opacity:0;transform:translateY(32px)}}
 .hero-visual .frame{animation:phone .8s var(--ease) both}
 .hero-visual .frame:nth-child(2){animation-delay:.12s}
-.panel.enter .pts li{animation:rise .35s var(--ease) both}
+.panel.enter .desc{animation:rise .35s var(--ease) both}
 .panel.enter .pts li:nth-child(2){animation-delay:.04s}
 .panel.enter .pts li:nth-child(3){animation-delay:.08s}
 .panel.enter .pts li:nth-child(4){animation-delay:.12s}
@@ -245,6 +245,43 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
   ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
 }
 .facts div{justify-content:flex-end}
+
+/* Showcase, full list, download band */
+.hero{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 9%,var(--bg)),var(--bg))}
+h1{font-size:clamp(36px,5.6vw,62px)}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,6vw,72px);align-items:center;margin-top:28px}
+.story h3{font-size:clamp(24px,3vw,34px)}
+.story p{margin-top:12px;max-width:30em;font-size:17px;color:var(--muted)}
+.stage{display:flex;justify-content:center;padding:28px 20px 0;height:390px;overflow:hidden;border-radius:28px;background:color-mix(in srgb,var(--accent) 11%,var(--bg))}
+.stage .shot{width:230px;height:max-content}
+.story:nth-child(even) .stage{order:-1}
+.story.seen>div:first-child{animation:rise .6s var(--ease) both}
+.story.seen .shot{animation:phone .8s var(--ease) both}
+.h-sub{margin-top:56px;font-size:22px}
+.panel{min-height:470px}
+.panel .desc{margin-top:10px;max-width:28em;font-size:17px;color:var(--muted)}
+.all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:24px}
+.all h3{padding-bottom:10px;border-bottom:2px solid var(--accent);font-size:18px}
+.all li{padding-block:8px;border-bottom:1px solid var(--line);font-size:14.5px}
+.band{background:var(--ink);color:var(--bg);padding-block:44px}
+.band .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px}
+.band p{margin-top:6px;opacity:.8}
+.band .btn{background:var(--bg);color:var(--ink)}
+.band+.block{border-top:0}
+.dock{display:none}
+@media (max-width:860px){
+  .story{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:40px}
+  .story:nth-child(even) .stage{order:0}
+  .stage{height:340px}
+  .stage .shot{width:210px}
+  .panel{min-height:0}
+  .all{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 20px}
+  .dock{display:flex;position:fixed;z-index:25;left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 10px 24px -8px rgb(0 0 0/.45);transform:translateY(150%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
+  .dock.on{transform:none;visibility:visible;transition-delay:0s}
+  footer{padding-bottom:90px}
+}
+@media (max-width:520px){.all{grid-template-columns:minmax(0,1fr)}.band .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -283,7 +320,7 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
     <div class="wrap">
       <div>
         <h1 data-i18n="h1">İstanbul toplu ulaşımı tek uygulamada</h1>
-        <p class="lead" data-i18n="lead">Araç konumlarını, sefer saatlerini ve trafik durumunu görüntüleyin.</p>
+        <p class="lead" data-i18n="lead">Otobüsün nerede olduğunu, gideceğiniz yere nasıl varacağınızı ve trafiğin durumunu tek uygulamadan öğrenin.</p>
         <div class="cta">
           <a class="btn primary" id="dl-main" href="https://github.com/mmetem55/vardi-mi/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.5l1.9-3.3a.4.4 0 0 0-.7-.4l-1.9 3.4a11.7 11.7 0 0 0-9.8 0L5.2 5.8a.4.4 0 0 0-.7.4l1.9 3.3A11 11 0 0 0 1 18h22a11 11 0 0 0-5.4-8.5zM7 15.3a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg><span data-i18n="dl_android">Android için indir</span></a>
           <a class="btn secondary" href="#hatlar" data-i18n="try_lines">Hat ara</a>
@@ -311,10 +348,26 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
   <section class="block" id="ozellikler">
     <div class="wrap">
       <h2 data-i18n="feat_h">Özellikler</h2>
+      <div id="show"></div>
+      <h3 class="h-sub" data-i18n="shots_h">Ekranlar</h3>
       <div class="feat">
         <div class="tabs" role="tablist" id="tabs" aria-label="Özellikler"></div>
         <div class="panel" id="panel" role="tabpanel"></div>
       </div>
+    </div>
+  </section>
+
+  <section class="block" id="tumu">
+    <div class="wrap">
+      <h2 data-i18n="all_h">Tüm özellikler</h2>
+      <div class="all" id="all"></div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div><h2 data-i18n="cta_h">Bir sonraki yolculuğunuzda deneyin</h2><p data-i18n="cta_p">Ücretsizdir, reklam içermez ve hesap açmanız gerekmez.</p></div>
+      <a class="btn" href="#indir" data-i18n="dl_android">Android için indir</a>
     </div>
   </section>
 
@@ -385,6 +438,8 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
   </section>
 </main>
 
+<a class="btn primary dock" id="dock" href="#indir" data-i18n="dl_android">Android için indir</a>
+
 <footer>
   <div class="wrap">
     <nav aria-label="Bağlantılar">
@@ -407,11 +462,12 @@ details[open]>:not(summary){animation:rise .3s var(--ease)}
 var REPO="mmetem55/vardi-mi", SITE="https://vardimi.site/#indir";
 var T={
   tr:{
+    "show": [["bus", "Otobüsünüzün yerini görün", "Canlı araçları haritada ve durak listesinde takip edin. Tahmini varış süresi ve rötar bilgisi aynı ekrandadır."], ["route", "Gideceğiniz yeri yazın", "Güzergah seçeneklerini süre, yürüme ve aktarma bilgisiyle karşılaştırın. Süzgeçlerle istemediğiniz ulaşım türünü hariç tutun."], ["traffic", "Yola çıkmadan trafiği kontrol edin", "İBB trafik yoğunluğunu haritada görün. Seçtiğiniz hattın güzergahını ve araçlarını aynı haritada izleyin."], ["rail", "Bütün ulaşım türleri bir arada", "Metro, tramvay, Marmaray, metrobüs, minibüs ve vapur seferlerine tek uygulamadan bakın."]], "groups": [["Otobüs ve duraklar", ["Hat, durak, araç ve plaka arama", "Canlı araç konumu", "Tahmini varış ve rötar", "Planlanan sefer saatleri", "Ek güzergahlar ve yön seçimi", "Duraktan geçen hatlar", "Bekleme alanı ve erişilebilirlik bilgisi"]], ["Raylı sistem, deniz ve minibüs", ["Marmaray, metro, tramvay, füniküler ve teleferik", "Canlı metrobüs", "Vapur ve deniz otobüsü seferleri", "Minibüs ve dolmuş saatleri", "Size en yakın durak", "Metro İstanbul duyuruları"]], ["Harita ve yol tarifi", ["Yer arama ve yakınınızdaki noktalar", "Güzergah karşılaştırma ve süzgeçler", "Tüm filo görünümü", "Trafik katmanı ve trafik olayları", "İETT garajları", "Haritada konum ve yön takibi"]], ["Şehir bilgileri", ["İSPARK boş yer ve ücretler", "Hava durumu ve hava kalitesi", "Baraj doluluk oranları", "Son depremler", "Nöbetçi eczaneler", "Kart dolum, İBB Wi-Fi, şarj ve taksi noktaları"]], ["Takip ve bildirim", ["Favori hat ve duraklar", "Son aramalar ve yolculuklar", "İETT duyuruları", "Favori hat bildirimleri", "Aylık ve yıllık kullanım özetleri"]], ["Uygulama ayarları", ["Açık, koyu ve saf siyah tema", "Renk seçenekleri ve duvar kağıdı rengi", "Türkçe ve İngilizce", "Veri tasarrufu", "Android yedekleme", "İmza doğrulamalı uygulama güncellemesi", "Resmî ve özel gün temaları"]]], "all_h": "Tüm özellikler", "shots_h": "Ekranlar", "cta_h": "Bir sonraki yolculuğunuzda deneyin", "cta_p": "Ücretsizdir, reklam içermez ve hesap açmanız gerekmez.",
     h1:"İstanbul toplu ulaşımı tek uygulamada",free:"Ücretsiz, reklamsız, hesapsız",look:"Görünüm",theme_h:"Tema",t_sys:"Sistem",t_light:"Açık",t_dark:"Koyu",accent_h:"Vurgu rengi",badge_ferry:"Vapur",
     nav_features:"Özellikler",nav_lines:"Hatlar",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
     eyebrow:"Ücretsiz · Reklamsız · Hesapsız",
     h1a:"İstanbul'da toplu ulaşım,",h1b:"canlı.",
-    lead:"Araç konumlarını, sefer saatlerini ve trafik durumunu görüntüleyin.",
+    lead:"Otobüsün nerede olduğunu, gideceğiniz yere nasıl varacağınızı ve trafiğin durumunu tek uygulamadan öğrenin.",
     dl_android:"Android için indir",try_lines:"Hat ara",req:"Android 7.0 ve üzeri",
     feat_h:"Özellikler",feat_p:"Hat, durak, yol tarifi, otopark, hava durumu ve nöbetçi eczane tek yerde.",
     find_h:"Hat arama",find_p:"İETT hatlarını kod veya güzergaha göre arayın.",find_ph:"25G, Kadıköy, Sarıyer",find_foot:"Canlı konum ve sefer saatleri uygulamadadır.",
@@ -441,28 +497,29 @@ var T={
     desk:"Bu bir Android uygulamasıdır. Telefonunuzdan açın veya QR kodu tarayın.",
     no_res:"Eşleşen hat bulunamadı.",min:"dk",
     tabs:[
-      ["Ana sayfa",["home"],"Ana sayfa",["Hat, durak, araç, plaka ve yer araması.","Avrupa ve Asya trafik yoğunluğu.","Hava durumu, depremler ve yakın otoparklar.","Favori hatlar, son aramalar ve duyurular."]],
-      ["Otobüs",["bus"],"Otobüs hatları",["Canlı araç konumları.","Yön ve güzergah seçimi.","Gün tipine göre sefer saatleri."]],
-      ["Harita",["traffic","fleet"],"Harita",["İBB trafik yoğunluğu.","Seçilen hattın güzergahı ve araçları.","Tüm filo görünümü."]],
-      ["Yol tarifi",["route"],"Nasıl giderim",["Güzergah seçeneklerinin karşılaştırılması.","En az yürüyüş ve en az aktarma filtreleri.","Seçilen rotanın haritada takibi."]],
-      ["Metrobüs",["metrobus"],"Metrobüs",["Anlık araç konumları.","Hat ve yön seçimi.","Trafik indeksi ve araç sayısı."]],
-      ["Raylı sistem",["rail"],"Metro, tramvay ve Marmaray",["İstasyon arama ve yön seçimi.","Sıradaki sefer ve sefer sıklığı.","İstasyon sırası."]],
-      ["Minibüs",["minibus"],"Minibüs ve dolmuş",["Yön ve gün tipine göre kalkış saatleri.","En yakın durak.","Durak listesi ve geçiş süreleri."]],
-      ["Vapur",["ferry"],"Deniz ulaşımı",["Şehir Hatları seferleri.","Gün tipine göre sefer saatleri.","İskele sırası ve varış süreleri."]],
-      ["Otopark",["park"],"İSPARK otoparkları",["Anlık boş yer ve kapasite.","Çalışma saatleri ve ücretler.","İlçe veya otopark adıyla arama."]],
-      ["Şehir verileri",["city","dam"],"Şehir verileri",["Hava durumu ve hava kalitesi.","Baraj doluluk oranları.","İETT saha bildirimleri ve akaryakıt tüketimi.","Son depremler (Kandilli Rasathanesi API)."]],
-      ["Katmanlar",["layers","pharmacy"],"Şehir katmanları",["Kart dolum, Wi-Fi, elektrikli şarj ve taksi noktaları.","Nöbetçi eczaneler.","Kayıtlar için yol tarifi."]],
-      ["Duyurular",["news"],"İETT ve Metro duyuruları",["Sefer iptalleri ve güzergah değişiklikleri.","Hat koduna göre arama.","Favori hatlar için bildirim."]],
-      ["Özetler",["wrapped"],"Kullanım özetleri",["Aylık ve yıllık özet.","En sık kullanılan hatlar ve türler.","Sunucuya veri gönderilmez."]],
-      ["Ayarlar",["colors"],"Ayarlar",["Açık, koyu ve saf siyah tema.","Türkçe ve İngilizce.","Kilit ekranı modu."]]
+      ["Ana sayfa",["home"],"Ana sayfa","Arama, trafik yoğunluğu, hava durumu, yakın otoparklar ve favorileriniz açılışta görünür."],
+      ["Otobüs",["bus"],"Otobüs hatları","Hattın haritasını, canlı araçlarını, sefer saatlerini ve duraklarını tek sayfada inceleyin."],
+      ["Harita",["traffic","fleet"],"Harita","Trafik yoğunluğunu, seçtiğiniz hattı ya da tüm filoyu harita üzerinde izleyin."],
+      ["Yol tarifi",["route"],"Nasıl giderim","Güzergahları karşılaştırın, adımları okuyun ve seçtiğiniz rotayı haritada açın."],
+      ["Metrobüs",["metrobus"],"Metrobüs","Metrobüs araçlarının anlık konumunu hat ve yön seçerek görün."],
+      ["Raylı sistem",["rail"],"Metro, tramvay ve Marmaray","İstasyonu arayın, yönü seçin; sıradaki seferi ve günlük çizelgeyi görün."],
+      ["Minibüs",["minibus"],"Minibüs ve dolmuş","Minibüs ve dolmuş hatlarında kalkış saatlerine, duraklara ve en yakın durağa bakın."],
+      ["Vapur",["ferry"],"Deniz ulaşımı","İskeleleri, sefer saatlerini ve duraklar arası süreleri inceleyin."],
+      ["Otopark",["park"],"İSPARK otoparkları","İSPARK otoparklarında boş yeri, çalışma saatini ve ücreti gitmeden öğrenin."],
+      ["Şehir verileri",["city","dam"],"Şehir verileri","Hava durumu, hava kalitesi, barajlar, İETT verileri ve son depremler."],
+      ["Katmanlar",["layers","pharmacy"],"Şehir katmanları","Kart dolum, Wi-Fi, şarj, taksi noktaları ve nöbetçi eczaneler için yol tarifi alın."],
+      ["Duyurular",["news"],"İETT ve Metro duyuruları","İETT ve Metro İstanbul duyurularını okuyun, hat koduna göre arayın."],
+      ["Özetler",["wrapped"],"Kullanım özetleri","En çok kullandığınız hatları ve saatleri görün. Sayım yalnızca cihazınızda tutulur."],
+      ["Ayarlar",["colors"],"Ayarlar","Temayı, rengi, dili ve bildirimleri kendinize göre ayarlayın."]
     ]
   },
   en:{
+    "show": [["bus", "See where your bus is", "Follow live vehicles on the map and in the stop list. Estimated arrival and delay are on the same screen."], ["route", "Enter your destination", "Compare routes by duration, walking and transfers. Use filters to leave out a transport mode."], ["traffic", "Check traffic before you leave", "View İBB traffic density on the map, together with the route and vehicles of your line."], ["rail", "Every mode in one place", "Check metro, tram, Marmaray, metrobus, minibus and ferry departures in one app."]], "groups": [["Buses and stops", ["Search by line, stop, vehicle or plate", "Live vehicle positions", "Estimated arrival and delay", "Timetables", "Route variants and direction", "Lines serving a stop", "Shelter and accessibility details"]], ["Rail, sea and minibus", ["Marmaray, metro, tram, funicular and cable car", "Live metrobus", "Ferry and sea bus sailings", "Minibus and dolmuş timetables", "Nearest stop to you", "Metro İstanbul alerts"]], ["Map and directions", ["Place search and nearby points", "Route comparison and filters", "Full fleet view", "Traffic layer and incidents", "İETT garages", "Location and heading on the map"]], ["City information", ["İSPARK spaces and fees", "Weather and air quality", "Dam levels", "Recent earthquakes", "Duty pharmacies", "Card top-up, İBB Wi-Fi, charging and taxi points"]], ["Tracking and alerts", ["Favourite lines and stops", "Recent searches and journeys", "İETT alerts", "Notifications for favourite lines", "Monthly and yearly summaries"]], ["App settings", ["Light, dark and pure black themes", "Colour choices and wallpaper colour", "Turkish and English", "Data saver", "Android backup", "App updates with signature check", "Special day themes"]]], "all_h": "All features", "shots_h": "Screens", "cta_h": "Try it on your next trip", "cta_p": "It is free, has no ads and needs no account.",
     h1:"Istanbul public transport in one app",free:"Free, no ads, no account",look:"Appearance",theme_h:"Theme",t_sys:"System",t_light:"Light",t_dark:"Dark",accent_h:"Accent colour",badge_ferry:"Ferry",
     nav_features:"Features",nav_lines:"Lines",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
     eyebrow:"Free · No ads · No account",
     h1a:"Istanbul public transport,",h1b:"live.",
-    lead:"See vehicle positions, timetables and road traffic.",
+    lead:"See where your bus is, how to get there and what traffic looks like, all in one app.",
     dl_android:"Download for Android",try_lines:"Find a line",req:"Android 7.0 or later",
     feat_h:"Features",feat_p:"Lines, stops, route planning, car parks, weather and duty pharmacies in one place.",
     find_h:"Line search",find_p:"Search İETT lines by code or route.",find_ph:"25G, Kadıköy, Sarıyer",find_foot:"Live positions and timetables are in the app.",
@@ -492,20 +549,20 @@ var T={
     desk:"This is an Android app. Open on your phone or scan the QR code.",
     no_res:"No matching line.",min:"min",
     tabs:[
-      ["Home",["home"],"Home screen",["Search lines, stops, vehicles, plates and places.","European and Asian side traffic levels.","Weather, earthquakes and nearby car parks.","Favourites, recent searches and alerts."]],
-      ["Bus",["bus"],"Bus lines",["Live vehicle positions.","Direction and route selection.","Timetables by day type."]],
-      ["Map",["traffic","fleet"],"Map",["İBB traffic density.","Route and vehicles of the selected line.","Full fleet view."]],
-      ["Directions",["route"],"Route planner",["Compare route options.","Least walking and fewest transfers filters.","Follow the route on the map."]],
-      ["Metrobus",["metrobus"],"Metrobus",["Live vehicle positions.","Line and direction selection.","Traffic index and vehicle count."]],
-      ["Rail",["rail"],"Metro, tram and Marmaray",["Station search and direction.","Next departure and frequency.","Station order."]],
-      ["Minibus",["minibus"],"Minibus and dolmuş",["Departures by direction and day.","Nearest stop.","Stop list and travel times."]],
-      ["Ferry",["ferry"],"Sea transport",["Şehir Hatları sailings.","Timetables by day type.","Pier order and arrival times."]],
-      ["Car parks",["park"],"İSPARK car parks",["Free spaces and capacity.","Opening hours and fees.","Search by district or name."]],
-      ["City data",["city","dam"],"City data",["Weather and air quality.","Dam levels.","İETT field reports and fuel use.","Recent earthquakes (Kandilli Observatory API)."]],
-      ["Layers",["layers","pharmacy"],"City layers",["Card top-up, Wi-Fi, EV charging and taxi points.","Duty pharmacies.","Directions to any entry."]],
-      ["Alerts",["news"],"İETT and Metro alerts",["Cancellations and route changes.","Search by line code.","Notifications for favourite lines."]],
-      ["Summaries",["wrapped"],"Usage summaries",["Monthly and yearly summary.","Most used lines and modes.","No data is sent to a server."]],
-      ["Settings",["colors"],"Settings",["Light, dark and pure black themes.","Turkish and English.","Lock screen mode."]]
+      ["Home",["home"],"Home screen","Search, traffic, weather, nearby car parks and favourites on the first screen."],
+      ["Bus",["bus"],"Bus lines","Map, live vehicles, timetable and stops of a line on one page."],
+      ["Map",["traffic","fleet"],"Map","Watch traffic, a selected line or the whole fleet on the map."],
+      ["Directions",["route"],"Route planner","Compare routes, read the steps and open your choice on the map."],
+      ["Metrobus",["metrobus"],"Metrobus","See metrobus positions by line and direction."],
+      ["Rail",["rail"],"Metro, tram and Marmaray","Search a station, pick a direction and see the next departure and timetable."],
+      ["Minibus",["minibus"],"Minibus and dolmuş","Departures, stops and your nearest stop for minibus and dolmuş lines."],
+      ["Ferry",["ferry"],"Sea transport","Piers, sailing times and travel times between them."],
+      ["Car parks",["park"],"İSPARK car parks","Check İSPARK spaces, hours and fees before you go."],
+      ["City data",["city","dam"],"City data","Weather, air quality, dams, İETT data and recent earthquakes."],
+      ["Layers",["layers","pharmacy"],"City layers","Directions to top-up, Wi-Fi, charging, taxi points and duty pharmacies."],
+      ["Alerts",["news"],"İETT and Metro alerts","Read İETT and Metro İstanbul alerts and search by line code."],
+      ["Summaries",["wrapped"],"Usage summaries","Your most used lines and hours, counted only on your device."],
+      ["Settings",["colors"],"Settings","Set theme, colour, language and notifications."]
     ]
   }
 };
@@ -525,7 +582,7 @@ function applyLang(){
   $("foot-terms").setAttribute("href",lang==="tr"?"terms/":"terms/en/");
   document.title=lang==="tr"?"Vardı mı? | İstanbul toplu ulaşım uygulaması":"Vardı mı? | Istanbul public transport app";
   document.querySelectorAll("[data-i18n-al]").forEach(function(n){n.setAttribute("aria-label",d[n.getAttribute("data-i18n-al")])});
-  renderLook();renderTabs();renderRelease();loadLog();renderNote();renderExamples();search();show();
+  renderLook();renderStory();renderTabs();renderRelease();loadLog();renderNote();renderExamples();search();show();
 }
 $("lang").addEventListener("click",function(){lang=lang==="tr"?"en":"tr";try{localStorage.setItem("vm-lang",lang)}catch(e){}smooth(applyLang)});
 
@@ -546,6 +603,14 @@ document.addEventListener("click",function(e){if(!e.target.closest(".menu")){$("
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){$("pop").classList.remove("on");$("look").setAttribute("aria-expanded","false")}});
 setHue(curHue());
 
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+var seen=window.IntersectionObserver?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("seen");seen.unobserve(e.target)}})},{threshold:.25}):null;
+function renderStory(){
+  var box=$("show");box.textContent="";
+  T[lang].show.forEach(function(x){var row=el("div","story"),txt=el("div"),st=el("div","stage"),sh=el("div","shot"),im=el("img");txt.appendChild(el("h3","",x[1]));txt.appendChild(el("p","",x[2]));im.src="assets/img/"+x[0]+".webp";im.alt=x[1];im.width=540;im.height=1230;im.loading="lazy";sh.appendChild(im);st.appendChild(sh);row.appendChild(txt);row.appendChild(st);box.appendChild(row);if(seen)seen.observe(row)});
+  var all=$("all");all.textContent="";
+  T[lang].groups.forEach(function(g){var d=el("div"),ul=el("ul");d.appendChild(el("h3","",g[0]));g[1].forEach(function(i){ul.appendChild(el("li","",i))});d.appendChild(ul);all.appendChild(d)});
+}
 function renderTabs(){
   var d=T[lang].tabs,tb=$("tabs");tb.textContent="";
   d.forEach(function(t,i){
@@ -556,8 +621,7 @@ function renderTabs(){
     tb.appendChild(b);
   });
   var t=d[tabIx],p=$("panel");p.setAttribute("aria-labelledby","tab"+tabIx);p.textContent="";
-  var txt=document.createElement("div");var h=document.createElement("h3");h.textContent=t[2];var ul=document.createElement("ul");ul.className="pts";
-  t[3].forEach(function(s){var li=document.createElement("li");li.textContent=s;ul.appendChild(li)});txt.appendChild(h);txt.appendChild(ul);
+  var txt=document.createElement("div");var h=document.createElement("h3");h.textContent=t[2];var ds=document.createElement("p");ds.className="desc";ds.textContent=t[3];txt.appendChild(h);txt.appendChild(ds);
   var box=document.createElement("div");box.className="shots"+(t[1].length>1?" two":"");
   t[1].forEach(function(n){var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src="assets/img/"+n+".webp";im.alt=t[0];im.width=540;im.height=1230;im.loading="lazy";sh.appendChild(im);box.appendChild(sh)});
   p.appendChild(txt);p.appendChild(box);
@@ -568,6 +632,8 @@ function smooth(fn){if(document.startViewTransition&&!matchMedia("(prefers-reduc
 var links=document.querySelectorAll(".nav a");
 function spy(){var cur=null,best=-1e9;links.forEach(function(a){var t=document.querySelector(a.getAttribute("href")).getBoundingClientRect().top;if(t<=160&&t>best){best=t;cur=a}});links.forEach(function(a){a.setAttribute("aria-current",a===cur?"true":"false")})}
 addEventListener("scroll",spy,{passive:true});spy();
+function dock(){var h=document.querySelector(".cta").getBoundingClientRect().bottom<0,d=$("indir").getBoundingClientRect(),near=d.top<innerHeight&&d.bottom>0;$("dock").classList.toggle("on",h&&!near&&!/iPhone|iPad|iPod/i.test(navigator.userAgent))}
+addEventListener("scroll",dock,{passive:true});
 
 var hats=null;
 function fold(s){return s.replace(/İ/g,"i").replace(/I/g,"i").replace(/ı/g,"i").toLocaleLowerCase("tr").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c")}
