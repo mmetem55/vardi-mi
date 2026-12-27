@@ -292,7 +292,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
     }
     LaunchedEffect(style, stopsGeo) { stopsGeo?.let { style?.src("stops")?.setGeoJson(it) } }
     // fallback marker for a one-off fix (no live tracking): static point with its accuracy unknown
-    LaunchedEffect(style, ms.user) { if (ms.fix == null) style?.src("user")?.setGeoJson(ms.user?.let { MapKit.userPoint(it.latitude, it.longitude, 20f, Float.NaN) } ?: MapKit.fc("")) }
+    LaunchedEffect(style, ms.user, ms.heading) { if (ms.fix == null) style?.src("user")?.setGeoJson(ms.user?.let { MapKit.userPoint(it.latitude, it.longitude, 20f, ms.heading) } ?: MapKit.fc("")) }
 
     // live position: GPS samples while tracking, compass for the viewing cone
     DisposableEffect(ms.track, visible) {
@@ -302,26 +302,37 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         onDispose { stopGps(); stopCompass() }
     }
     // the marker and the camera glide toward the newest fix every frame (dead-reckoned a little between samples)
-    LaunchedEffect(map, style, visible, ms.track, ms.fix?.time) {
+    LaunchedEffect(map, style, visible, ms.track, ms.fix?.time, ms.user) {
         val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
         if (!visible) return@LaunchedEffect
-        var f = ms.fix ?: return@LaunchedEffect
-        var dLat = (if (shownLat.isNaN()) f.lat else shownLat); var dLon = (if (shownLon.isNaN()) f.lon else shownLon)
+        val initFix = ms.fix
+        val initUser = ms.user
+        if (initFix == null && initUser == null) return@LaunchedEffect
+        var dLat = if (!shownLat.isNaN()) shownLat else (initFix?.lat ?: initUser!!.latitude)
+        var dLon = if (!shownLon.isNaN()) shownLon else (initFix?.lon ?: initUser!!.longitude)
         var dBear = if (shownBear.isNaN()) (if (ms.heading.isNaN()) 0f else ms.heading) else shownBear
         var camBear = m.cameraPosition.bearing.toFloat(); var last = 0L; var lastSet = 0L; var idle = 0
         fun diff(a: Float, b: Float): Float = ((b - a + 540f) % 360f) - 180f
         while (true) {
             delay(16); val now = android.os.SystemClock.uptimeMillis()
             val dt = if (last == 0L) 16L else (now - last).coerceIn(1L, 100L); last = now
-            f = ms.fix ?: break
+            val f = ms.fix
+            val u = ms.user
+            if (f == null && u == null) break
             val k = 1.0 - Math.exp(-dt / 260.0)
-            val age = ((System.currentTimeMillis() - f.time).coerceIn(0L, 2500L)) / 1000.0
-            val moving = f.speed > 1.2f && f.hasBearing
-            val tLat = f.lat + if (moving) Math.cos(Math.toRadians(f.bearing.toDouble())) * f.speed * age / 111_000.0 else 0.0
-            val tLon = f.lon + if (moving) Math.sin(Math.toRadians(f.bearing.toDouble())) * f.speed * age / (111_000.0 * Math.cos(Math.toRadians(f.lat))) else 0.0
+            val moving = f != null && f.speed > 1.2f && f.hasBearing
+            val tLat = if (f != null) {
+                val age = ((System.currentTimeMillis() - f.time).coerceIn(0L, 2500L)) / 1000.0
+                f.lat + if (moving) Math.cos(Math.toRadians(f.bearing.toDouble())) * f.speed * age / 111_000.0 else 0.0
+            } else u!!.latitude
+            val tLon = if (f != null) {
+                val age = ((System.currentTimeMillis() - f.time).coerceIn(0L, 2500L)) / 1000.0
+                f.lon + if (moving) Math.sin(Math.toRadians(f.bearing.toDouble())) * f.speed * age / (111_000.0 * Math.cos(Math.toRadians(f.lat))) else 0.0
+            } else u!!.longitude
+            val acc = f?.acc ?: 20f
             val dx = (tLon - dLon) * 83_000; val dy = (tLat - dLat) * 111_000
             dLat += (tLat - dLat) * k; dLon += (tLon - dLon) * k
-            val wantBear = if (moving) f.bearing else ms.heading
+            val wantBear = if (moving && f != null) f.bearing else ms.heading
             if (!wantBear.isNaN()) dBear = (dBear + diff(dBear, wantBear) * k.toFloat() + 360f) % 360f
             var changed = dx * dx + dy * dy > 0.01 || (!wantBear.isNaN() && Math.abs(diff(dBear, wantBear)) > 0.4f)
             if (ms.track > 0) {
@@ -333,7 +344,7 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             }
             if (changed && now - lastSet >= 33) {
                 lastSet = now; shownLat = dLat; shownLon = dLon; shownBear = dBear
-                val uj = MapKit.userPoint(dLat, dLon, f.acc, if (wantBear.isNaN() && ms.heading.isNaN()) Float.NaN else dBear)
+                val uj = MapKit.userPoint(dLat, dLon, acc, if (wantBear.isNaN() && ms.heading.isNaN()) Float.NaN else dBear)
                 st.src("user")?.setGeoJson(uj)
             }
             idle = if (changed) 0 else idle + 1
