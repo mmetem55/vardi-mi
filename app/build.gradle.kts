@@ -88,4 +88,5 @@ dependencies {
     implementation("dev.chrisbanes.haze:haze-blur-materials:2.2.0")
     implementation("com.valentinilk.shimmer:compose-shimmer:1.5.0")
     implementation("nl.dionsegijn:konfetti-compose:2.2.0")
+    implementation("org.conscrypt:conscrypt-android:2.10.0")
 }

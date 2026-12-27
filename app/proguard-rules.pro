@@ -1,2 +1,6 @@
 -keep class com.mmetem55.vardimi.Native { *; }
 -dontwarn org.osmdroid.**
+-keep class org.conscrypt.** { *; }
+-dontwarn com.android.org.conscrypt.**
+-dontwarn org.apache.harmony.xnet.provider.jsse.**
+-dontwarn dalvik.system.**
