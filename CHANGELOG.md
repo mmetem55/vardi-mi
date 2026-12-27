@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Pusula Android 7-17 uyumlu 3 kademeli sensör yedeği ile düzeltildi**
 - **Geçici özel gün önizleme kodu kaldırıldı; ücretsiz ulaşım kontrolü ve 13:00 oto bildirim güncellendi**
 - **Özel gün rozet ikonları, gerçekçi traverten Anıtkabir, detaylı alet edevat ve bayram motifleri yenilendi**
 - **Özel gün bildirimleri 13:00 ve rozetsiz yapıldı; Bandırma Vapuru, Anıtkabir, alet edevat ve detaylı cami motifleri eklendi**
