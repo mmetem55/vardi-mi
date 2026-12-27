@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Özel gün rozet ikonları, gerçekçi traverten Anıtkabir, detaylı alet edevat ve bayram motifleri yenilendi**
 - **Özel gün bildirimleri 13:00 ve rozetsiz yapıldı; Bandırma Vapuru, Anıtkabir, alet edevat ve detaylı cami motifleri eklendi**
 - **Özel gün bildirimleri düz ve sade hale getirildi**
 - **Özel gün bildirimleri resimsiz, 11 ayrı çok katmanlı XML vektör ikon ile yenilendi**
