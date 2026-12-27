@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Android 7-17 uyumlu kilit ekranı modu ve hızlı geçiş HUD'ı eklendi**
 - **Pusula konisi takip modunda ekrana kilitlendi ve animasyon döngüsü düzeltildi**
 - **Android 7-9 cihazlar için Conscrypt TLS 1.3 sağlayıcısı eklendi**
 - **Deprem verisi ve Veri Kaynakları ekranı api.orhanaydogdu.com.tr/deprem API'sine geçirildi**
