@@ -246,21 +246,11 @@ object SpecialDays {
             cal.get(Calendar.DAY_OF_MONTH),
         )
 
-    // TEMPORARY PREVIEW OVERRIDE (remove after testing)
-    val previewId = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-
-    fun allDays(): List<SpecialDay> = (FIXED.values + RELIGIOUS.values).distinctBy { it.id }
-
-    private fun todayReal(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
+    fun today(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
         val m = cal.get(Calendar.MONTH) + 1
         val d = cal.get(Calendar.DAY_OF_MONTH)
         FIXED[m to d]?.let { return it }
         return RELIGIOUS[dateKey(cal)]
-    }
-
-    fun today(cal: Calendar = Calendar.getInstance(Repo.IST)): SpecialDay? {
-        previewId.value?.let { id -> allDays().firstOrNull { it.id == id }?.let { return it } }
-        return todayReal(cal)
     }
 
     /**
@@ -308,13 +298,13 @@ object SpecialDays {
         if (!Repo.notifyOn.value || !Notifier.allowed(ctx)) return
         val cal = Calendar.getInstance(Repo.IST)
         if (cal.get(Calendar.HOUR_OF_DAY) < 13) return
-        val day = todayReal(cal) ?: return
+        val day = today(cal) ?: return
         val key = dateKey(cal)
         if ((day.id == "ramazan_bayrami" || day.id == "kurban_bayrami") && key !in RELIGIOUS_FIRST_DAYS) return
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
         if (prefs.getString(PREF_KEY_LAST, null) == key) return
 
-        val iett = runCatching { Repo.announcements() }.getOrDefault(emptyList())
+        val iett = runCatching { Repo.announcements(force = true) }.getOrDefault(emptyList())
         val rail = runCatching { Extra.railAnnouncements() }.getOrDefault(emptyList())
         val free = detectFreeTransit(day, iett, rail)
         val note = freeTransitNote(free)
@@ -324,15 +314,4 @@ object SpecialDays {
         Notifier.postSpecialDay(ctx, day.title, body)
     }
 
-    /** TEMPORARY: sends a plain preview notification with real free-transit detection, without affecting daily state. */
-    suspend fun previewNotify(ctx: Context, day: SpecialDay): Boolean {
-        if (!Notifier.allowed(ctx)) return false
-        val iett = runCatching { Repo.announcements() }.getOrDefault(emptyList())
-        val rail = runCatching { Extra.railAnnouncements() }.getOrDefault(emptyList())
-        val free = detectFreeTransit(day, iett, rail)
-        val note = freeTransitNote(free)
-        val body = if (note != null) "${day.notifBody} $note" else day.notifBody
-        Notifier.postSpecialDay(ctx, day.title, body)
-        return true
-    }
 }

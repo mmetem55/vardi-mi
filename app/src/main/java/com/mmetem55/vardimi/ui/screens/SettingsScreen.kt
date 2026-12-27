@@ -134,67 +134,6 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
                 Hint(stringResource(R.string.about_contact))
                 SmallButton(stringResource(R.string.about_more), onAbout, Icons.Filled.Info)
             }
-            SpecialDaysPreviewCard() // TEMPORARY: remove after testing
-        }
-    }
-}
-
-// TEMPORARY: preview special-day hero themes on HomeScreen without sending notifications.
-@Composable
-private fun SpecialDaysPreviewCard() {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val previewId by com.mmetem55.vardimi.data.SpecialDays.previewId.collectAsState()
-    val days = remember { com.mmetem55.vardimi.data.SpecialDays.allDays() }
-    val selectedDay = days.firstOrNull { it.id == previewId }
-    val active = selectedDay != null
-    SectionCard("Özel gün önizleme (geçici)") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Seçili özel gün temasını uygula", style = MaterialTheme.typography.titleSmall)
-                Hint("Yalnızca ana ekranı değiştirir.")
-            }
-            Switch(active, { on ->
-                com.mmetem55.vardimi.data.SpecialDays.previewId.value = if (on) days.firstOrNull()?.id else null
-            })
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Bildirim denemesi", style = MaterialTheme.typography.titleSmall)
-                Hint("Önizleme açıkken seçili günün bildirimini gönderir.")
-            }
-            FilledTonalButton(
-                onClick = {
-                    val d = selectedDay ?: return@FilledTonalButton
-                    scope.launch {
-                        val sent = com.mmetem55.vardimi.data.SpecialDays.previewNotify(ctx, d)
-                        val msg = if (sent) "${d.title} bildirimi gönderildi" else "Bildirim izni kapalı"
-                        android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
-                    }
-                },
-                enabled = active,
-            ) {
-                Icon(Icons.Filled.NotificationsActive, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Gönder")
-            }
-        }
-        @OptIn(ExperimentalLayoutApi::class)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            days.forEach { d ->
-                val sel = previewId == d.id
-                FilterChip(
-                    selected = sel,
-                    onClick = {
-                        com.mmetem55.vardimi.data.SpecialDays.previewId.value = if (sel) null else d.id
-                    },
-                    label = { Text(d.title, maxLines = 1) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(d.bgColor),
-                        selectedLabelColor = Color(d.onBgColor),
-                    ),
-                )
-            }
         }
     }
 }

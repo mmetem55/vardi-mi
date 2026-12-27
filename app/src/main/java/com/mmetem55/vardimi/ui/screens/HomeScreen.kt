@@ -215,8 +215,7 @@ fun HomeScreen(
     val news by produceState<List<com.mmetem55.vardimi.data.Announcement>?>(null) { value = runCatching { Repo.announcements() }.getOrNull() }
 
     val ust by com.mmetem55.vardimi.system.AppUpdate.state.collectAsState()
-    val previewDayId by com.mmetem55.vardimi.data.SpecialDays.previewId.collectAsState()
-    val specialDay = remember(previewDayId) { com.mmetem55.vardimi.data.SpecialDays.today() }
+    val specialDay = remember { com.mmetem55.vardimi.data.SpecialDays.today() }
     val railNewsForDay by produceState<List<com.mmetem55.vardimi.data.Extra.RailNews>>(emptyList(), specialDay?.id) {
         if (specialDay != null) value = runCatching { com.mmetem55.vardimi.data.Extra.railAnnouncements() }.getOrDefault(emptyList())
     }
