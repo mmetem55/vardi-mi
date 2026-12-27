@@ -4,6 +4,14 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Ayarlarda tekrar eden kilit ekranı başlığını kaldır**
+- **Web uygulaması beta sürümünü ekle ve indirme düğmesini düzelt**
+- **Web sitesinde özellik anlatımını genişlet ve tasarımı yenile**
+- **Web sitesine animasyon ve arayüz iyileştirmeleri ekle**
+- **Web sitesini kompakt ve sade tasarımla yenile**
+- **Web sitesi ekran görüntülerini güncelle**
+- **Web sitesini sade ve resmi tasarımla yenile**
+- **Web sitesini modern ve kompakt tasarımla yenile**
 - **Yerel şifreli kasa yedeklemeden izole edildi, Android yedekleme için geçici aktarım eklendi**
 - **Kilit ekranı bildirimi kaldırıldı, güvenlik/bellek iyileştirmeleri ve Rust şifreli kasa eklendi**
 - **Kilit ekranı üst çubuğu tüm ekranlarla zenginleştirildi ve küçültülebilir yapıldı**
