@@ -78,7 +78,7 @@ object Compass {
 
         fun emitFromMatrix(matrix: FloatArray) {
             val now = SystemClock.elapsedRealtime()
-            if (now - lastEmitMs < 66L) return
+            if (now - lastEmitMs < 33L) return
             val (ax, ay) = when (displayRotation()) {
                 Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
                 Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
@@ -99,8 +99,8 @@ object Compass {
                 sy = s
                 initHeading = true
             } else {
-                sx += 0.28 * (c - sx)
-                sy += 0.28 * (s - sy)
+                sx += 0.42 * (c - sx)
+                sy += 0.42 * (s - sy)
             }
             val decl = runCatching { declination() }.getOrDefault(0f)
             val deg = ((Math.toDegrees(Math.atan2(sy, sx)) + decl + 360.0) % 360.0).toFloat()

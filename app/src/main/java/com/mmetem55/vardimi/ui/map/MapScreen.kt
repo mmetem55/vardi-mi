@@ -333,16 +333,30 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             val dx = (tLon - dLon) * 83_000; val dy = (tLat - dLat) * 111_000
             dLat += (tLat - dLat) * k; dLon += (tLon - dLon) * k
             val wantBear = if (moving && f != null) f.bearing else ms.heading
-            if (!wantBear.isNaN()) dBear = (dBear + diff(dBear, wantBear) * k.toFloat() + 360f) % 360f
-            var changed = dx * dx + dy * dy > 0.01 || (!wantBear.isNaN() && Math.abs(diff(dBear, wantBear)) > 0.4f)
+            val bearK = (1.0 - Math.exp(-dt / 140.0)).toFloat()
+            val posMoved = dx * dx + dy * dy > 0.01
+            val bearDelta = if (!wantBear.isNaN()) Math.abs(diff(dBear, wantBear)) else 0f
+            if (!wantBear.isNaN() && bearDelta > 0.5f) {
+                dBear = (dBear + diff(dBear, wantBear) * bearK + 360f) % 360f
+            }
+            var camMoved = false
             if (ms.track > 0) {
                 val cb = if (ms.track == 2) (if (wantBear.isNaN()) camBear else wantBear) else 0f
-                camBear = (camBear + diff(camBear, cb) * (1.0 - Math.exp(-dt / 320.0)).toFloat() + 360f) % 360f
-                val z = m.cameraPosition.zoom; val nz = if (z < 15.2) z + (16.2 - z) * k else z
-                m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(dLat, dLon)).bearing(camBear.toDouble()).zoom(nz).tilt(0.0).build()))
-                changed = true
+                val camDelta = Math.abs(diff(camBear, cb))
+                if (camDelta > 0.8f) {
+                    camBear = (camBear + diff(camBear, cb) * bearK + 360f) % 360f
+                    camMoved = true
+                }
+                val z = m.cameraPosition.zoom
+                val nz = if (z < 15.2) z + (16.2 - z) * k else z
+                if (posMoved || camMoved || Math.abs(nz - z) > 0.01) {
+                    // Keep the viewing cone locked to the exact same smoothed angle as the map camera in compass mode
+                    if (ms.track == 2 && !wantBear.isNaN()) dBear = camBear
+                    m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(dLat, dLon)).bearing(camBear.toDouble()).zoom(nz).tilt(0.0).build()))
+                }
             }
-            if (changed && now - lastSet >= 33) {
+            val changed = posMoved || camMoved || bearDelta > 0.5f
+            if (changed && (camMoved || now - lastSet >= 33)) {
                 lastSet = now; shownLat = dLat; shownLon = dLon; shownBear = dBear
                 val uj = MapKit.userPoint(dLat, dLon, acc, if (wantBear.isNaN() && ms.heading.isNaN()) Float.NaN else dBear)
                 st.src("user")?.setGeoJson(uj)

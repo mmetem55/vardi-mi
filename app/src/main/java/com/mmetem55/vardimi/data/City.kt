@@ -111,15 +111,72 @@ object City {
         }
     }
 
-    /** Earthquakes of the last 7 days around Marmara (AFAD). */
+    /** Earthquakes of the last 7 days around Marmara (AFAD primary, with SSL-compatible public mirror fallback for Android 7–9). */
     suspend fun quakes(force: Boolean = false): List<Quake>? = cached("q", 5 * 60_000L, force) {
-        val utc = TimeZone.getTimeZone("UTC"); val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = utc }
+        val utc = TimeZone.getTimeZone("UTC")
+        val f = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = utc }
+        val pIso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = utc }
+        val pIst = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getTimeZone("Europe/Istanbul") }
+
+        fun parseAfad(raw: String): List<Quake> {
+            val a = JSONArray(raw)
+            return List(a.length()) { i ->
+                val o = a.getJSONObject(i)
+                Quake(
+                    o.optString("eventID"),
+                    o.optString("magnitude").toDoubleOrNull() ?: o.optDouble("magnitude", 0.0),
+                    o.optString("location"),
+                    runCatching { pIso.parse(o.optString("date").take(19))?.time }.getOrNull() ?: 0L,
+                    o.optString("depth").toDoubleOrNull() ?: o.optDouble("depth", 0.0),
+                    o.optString("latitude").toDoubleOrNull() ?: o.optDouble("latitude", 0.0),
+                    o.optString("longitude").toDoubleOrNull() ?: o.optDouble("longitude", 0.0),
+                )
+            }.filter { it.mag >= 1.5 }
+        }
+
+        fun parseMirror(raw: String): List<Quake> {
+            val res = JSONObject(raw).optJSONArray("result") ?: return emptyList()
+            return buildList {
+                for (i in 0 until res.length()) {
+                    val o = res.getJSONObject(i)
+                    val coords = o.optJSONObject("geojson")?.optJSONArray("coordinates") ?: continue
+                    val lon = coords.optDouble(0, Double.NaN)
+                    val lat = coords.optDouble(1, Double.NaN)
+                    if (!lat.isFinite() || !lon.isFinite()) continue
+                    if (lat !in 39.5..41.9 || lon !in 26.0..31.0) continue
+                    val mag = o.optDouble("mag", 0.0)
+                    if (mag < 1.5) continue
+                    val ds = o.optString("date_time").ifBlank { o.optString("date").replace('.', '-') }.take(19)
+                    val t = runCatching { pIst.parse(ds)?.time }.getOrNull()
+                        ?: runCatching { pIso.parse(ds)?.time }.getOrNull()
+                        ?: 0L
+                    add(
+                        Quake(
+                            o.optString("earthquake_id").ifBlank { "$lat,$lon,$t" },
+                            mag,
+                            o.optString("title"),
+                            t,
+                            o.optDouble("depth", 0.0),
+                            lat,
+                            lon,
+                        )
+                    )
+                }
+            }.take(40)
+        }
+
         val end = Date(); val start = Date(end.time - 7L * 24 * 3600_000)
-        val url = "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter?start=${java.net.URLEncoder.encode(f.format(start), "UTF-8")}&end=${java.net.URLEncoder.encode(f.format(end), "UTF-8")}&format=json&orderby=timedesc&limit=40&minlat=39.5&maxlat=41.9&minlon=26.0&maxlon=31.0&minmag=1.5"
-        val qRaw = diskGet("quakes.json", 5 * 60_000L, force) { Http.get(url, 30_000) } ?: return@cached null
-        val a = JSONArray(qRaw)
-        val p = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = utc }
-        List(a.length()) { i -> val o = a.getJSONObject(i); Quake(o.optString("eventID"), o.optString("magnitude").toDoubleOrNull() ?: 0.0, o.optString("location"), p.parse(o.optString("date").take(19))?.time ?: 0L, o.optString("depth").toDoubleOrNull() ?: 0.0, o.optString("latitude").toDoubleOrNull() ?: 0.0, o.optString("longitude").toDoubleOrNull() ?: 0.0) }
+        val afadUrl = "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter?start=${java.net.URLEncoder.encode(f.format(start), "UTF-8")}&end=${java.net.URLEncoder.encode(f.format(end), "UTF-8")}&format=json&orderby=timedesc&limit=40&minlat=39.5&maxlat=41.9&minlon=26.0&maxlon=31.0&minmag=1.5"
+        val raw = diskGet("quakes_v2.json", 5 * 60_000L, force) {
+            runCatching { Http.get(afadUrl, 15_000) }.getOrNull()?.takeIf { it.trimStart().startsWith("[") }
+                ?: runCatching { Http.get("https://api.orhanaydogdu.com.tr/deprem/afad/live?limit=80", 15_000) }.getOrNull()?.takeIf { it.contains("result") }
+                ?: runCatching { Http.get("https://api.orhanaydogdu.com.tr/deprem/kandilli/live?limit=80", 15_000) }.getOrNull()?.takeIf { it.contains("result") }
+                ?: throw IllegalStateException("deprem servisi ulasilamadi")
+        } ?: return@cached null
+
+        runCatching {
+            if (raw.trimStart().startsWith("[")) parseAfad(raw) else parseMirror(raw)
+        }.getOrNull()
     }
 
     // ---- reservoirs (dolulukorani.com, CC BY 4.0: compiled from the water authorities' official figures)
