@@ -1,7 +1,7 @@
-/* İETT Hatları & Detay — Prebuilt repo schedules, route map & stop sequence */
+/* İETT Hatları & Detay — Prebuilt schedules, real shapes.bin road line & live vehicles via Worker */
 
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, istanbulNow, infoNote, emptyState, trackUsage } from "../core.js";
-import { loadBus, loadSchedule, loadMeta } from "../data.js";
+import { loadBus, loadSchedule, loadMeta, API, fetchJson } from "../data.js";
 import { createMap, drawRouteLine } from "../map.js";
 import { loadShapes, pickVariant, decodeVariant } from "../shapes.js";
 
@@ -55,8 +55,11 @@ export function renderLineDetail(root, code) {
   wrap.appendChild(body);
 
   let mapCtx = null;
+  let liveTimer = null;
+  let disposed = false;
 
   Promise.all([loadBus(), loadSchedule(code).catch(() => null), loadMeta().catch(() => null)]).then(([bus, sched, meta]) => {
+    if (disposed) return;
     clear(body);
     const info = bus.lines.find((l) => l[0] === code) || [code, code, "", "", ""];
     const rt = bus.routes[code] || {};
@@ -80,26 +83,33 @@ export function renderLineDetail(root, code) {
     trackUsage("lines", code, info[1]);
     body.appendChild(pageHead(info[0], info[1], favBtn));
 
+    const livePill = h("span", { class: "pill" }, "Canlı araçlar yükleniyor…");
+    const refreshLiveBtn = h("button", {
+      class: "chip",
+      type: "button",
+      onclick: () => fetchLiveVehicles(),
+    }, icon("refresh"), "Yenile");
+
     const metaParts = [
       info[2] ? `${String(info[2]).replace(".", ",")} km` : "",
       info[3] ? `Yaklaşık ${info[3]} dk` : "",
       info[4] || "",
       meta?.tarife ? `Tarife: ${meta.tarife}` : "",
     ].filter(Boolean);
-    if (metaParts.length) {
-      body.appendChild(h("div", { class: "chips", style: { marginBottom: "14px" } },
-        metaParts.map((t) => h("span", { class: "pill" }, t)),
-      ));
-    }
 
-    body.appendChild(infoNote("Canlı araç konumu tarayıcıdan erişilemiyor; planlanan sefer saatleri ve güzergâh gösteriliyor."));
+    body.appendChild(h("div", { class: "chips", style: { marginBottom: "12px", alignItems: "center" } },
+      livePill,
+      refreshLiveBtn,
+      metaParts.map((t) => h("span", { class: "pill" }, t)),
+    ));
 
-    const mapEl = h("div", { class: "mini-map", style: { marginTop: "14px" } });
+    const mapEl = h("div", { class: "mini-map", style: { height: "300px" } });
     body.appendChild(mapEl);
     mapCtx = createMap(mapEl, { zoom: 12 });
     let lineLayer = null;
-
+    const busLayer = mapCtx.L.layerGroup().addTo(mapCtx.map);
     let shapesReady = false;
+
     const drawMap = () => {
       if (lineLayer) mapCtx.map.removeLayer(lineLayer);
       let coords = [];
@@ -113,7 +123,45 @@ export function renderLineDetail(root, code) {
       }
       if (coords.length) lineLayer = drawRouteLine(mapCtx, coords, { color: "#F2B05E" });
     };
-    loadShapes().then(() => { shapesReady = true; drawMap(); }).catch(() => {});
+    loadShapes().then(() => { if (!disposed) { shapesReady = true; drawMap(); } }).catch(() => {});
+
+    const fetchLiveVehicles = async () => {
+      if (disposed) return;
+      try {
+        const { data } = await fetchJson(API.iettLive(code), 10000);
+        if (disposed) return;
+        const arr = Array.isArray(data) ? data : [];
+        busLayer.clearLayers();
+        let plotted = 0;
+        arr.forEach((v) => {
+          const lat = Number(v.enlem);
+          const lon = Number(v.boylam);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          plotted++;
+          const door = v.kapino || "";
+          const routeName = v.guzergahkodu || v.yon || "";
+          const ts = v.son_konum_zamani || "";
+          mapCtx.L.circleMarker([lat, lon], {
+            radius: 7.5,
+            fillColor: "#3B82F6",
+            color: "#FFFFFF",
+            weight: 2.2,
+            fillOpacity: 1,
+          }).bindPopup(`<strong>${code}</strong>${door ? ` · Kapı ${door}` : ""}${routeName ? `<br>${routeName}` : ""}${ts ? `<br><small>${ts}</small>` : ""}`).addTo(busLayer);
+        });
+        if (plotted > 0) {
+          livePill.className = "pill ok";
+          livePill.textContent = `Canlı: ${plotted} araç`;
+        } else {
+          livePill.className = "pill warn";
+          livePill.textContent = "Şu an aktif araç yok";
+        }
+      } catch {
+        if (disposed) return;
+        livePill.className = "pill";
+        livePill.textContent = "Canlı konum alınamadı";
+      }
+    };
 
     const dirHost = h("div", { style: { marginTop: "14px" } });
     const dayHost = h("div", { style: { marginTop: "10px" } });
@@ -209,10 +257,16 @@ export function renderLineDetail(root, code) {
     body.appendChild(h("div", { class: "section-label" }, "Güzergâh durakları"));
     body.appendChild(stopsHost);
     renderDynamic();
+    fetchLiveVehicles();
+    liveTimer = setInterval(fetchLiveVehicles, 15000);
   }).catch(() => {
     clear(body);
     body.appendChild(infoNote("Hat verileri yüklenemedi.", "err"));
   });
 
-  return () => { if (mapCtx) mapCtx.destroy(); };
+  return () => {
+    disposed = true;
+    if (liveTimer) clearInterval(liveTimer);
+    if (mapCtx) mapCtx.destroy();
+  };
 }

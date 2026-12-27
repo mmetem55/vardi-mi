@@ -13,6 +13,12 @@ const ACCENTS = [
 ];
 
 const DEBUG_ENDPOINTS = [
+  ["Worker", "Proxy Sağlık (/health)", API.proxyHealth],
+  ["Worker · İETT", "Canlı Araç Konumu (15F)", API.iettLive("15F")],
+  ["Worker · İETT", "İETT Duyuruları", API.iettAnn],
+  ["Worker · İBB", "Hava Kalitesi İstasyonları", API.aqiStations],
+  ["Worker · İBB", "TKM Trafik Geçmişi (28/H)", API.tkmHistory],
+  ["Worker · İBB", "İBB Açık Veri (CKAN)", API.ckan],
   ["İBB REST", "Metro İstanbul Hatlar", API.metroLines],
   ["İBB REST", "Metro İstanbul Sefer Durumu", API.metroStatus],
   ["İBB REST", "Metro İstanbul İstasyonlar", API.metroStations],
@@ -205,7 +211,7 @@ export function renderSettings(root) {
         `Tarih: ${new Date().toISOString()}`,
         `Tarayıcı: ${navigator.userAgent}`,
         `Ekran: ${window.innerWidth}x${window.innerHeight} (dpr=${window.devicePixelRatio || 1}) | Çevrimiçi: ${navigator.onLine ? "evet" : "hayır"}`,
-        `Toplam uç nokta: ${DEBUG_ENDPOINTS.length} (tarayıcıdan erişilebilen 12 doğrulanmış kaynak)`,
+        `Toplam uç nokta: ${DEBUG_ENDPOINTS.length} (12 doğrudan + 6 Cloudflare Worker proxy)`,
         "=".repeat(64),
       ];
       logBox.textContent = lines.join("\n");
@@ -260,7 +266,7 @@ export function renderSettings(root) {
 
   wrap.appendChild(h("div", { class: "card" },
     metaLine,
-    infoNote("Tarayıcı testinde doğrulanan 12 canlı kaynak aşağıda listelenir. Tarayıcı güvenliğine takılan uç noktalar çıkarılmıştır."),
+    infoNote("Tüm doğrudan API kaynakları ve Cloudflare Worker üzerinden çalışan İETT/İBB servisleri birlikte test edilir."),
     h("div", { class: "chips", style: { marginTop: "12px" } }, testBtn, copyBtn),
     logBox,
     testOut,

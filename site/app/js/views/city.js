@@ -3,6 +3,24 @@
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, weatherLabel, infoNote, emptyState } from "../core.js";
 import { API, getLive } from "../data.js";
 
+function trafficSparkline(rows) {
+  const vals = rows.slice(0, 24).reverse().map((r) => Number(r.TrafficIndex)).filter(Number.isFinite);
+  if (vals.length < 2) return null;
+  const w = 320, ht = 72, pad = 6;
+  const min = Math.min(...vals, 0);
+  const max = Math.max(...vals, 100);
+  const pts = vals.map((v, i) => {
+    const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+    const y = ht - pad - ((v - min) / (max - min || 1)) * (ht - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${w} ${ht}`);
+  svg.setAttribute("class", "sparkline");
+  svg.innerHTML = `<polyline fill="none" stroke="var(--accent-solid)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+  return svg;
+}
+
 export function renderCity(root) {
   const wrap = h("div", { class: "view-enter" });
   root.appendChild(wrap);
@@ -12,6 +30,7 @@ export function renderCity(root) {
   const trafficCard = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Trafik verisi yükleniyor…"));
   const damCard = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Baraj doluluğu yükleniyor…"));
   const quakeBox = h("div", { class: "card-stack" }, h("div", { class: "loading-row" }, "Son depremler yükleniyor…"));
+  const aqiBox = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Hava kalitesi istasyonları yükleniyor…"));
 
   const loadAll = () => {
     getLive("weather", API.weather, 120000).then(({ data }) => {
@@ -47,6 +66,15 @@ export function renderCity(root) {
         ),
       ));
       trafficCard.appendChild(h("div", { class: "bar-track" }, h("div", { class: `bar-fill ${tone}`, style: { width: `${Math.min(100, data.TI)}%` } })));
+      getLive("tkmHistory", API.tkmHistory, 120000).then(({ data: hist }) => {
+        if (Array.isArray(hist) && hist.length > 2) {
+          const sp = trafficSparkline(hist);
+          if (sp) {
+            trafficCard.appendChild(sp);
+            trafficCard.appendChild(h("div", { class: "row-sub" }, "Son 24 saatlik yoğunluk eğrisi"));
+          }
+        }
+      }).catch(() => {});
     }).catch(() => { clear(trafficCard); trafficCard.appendChild(infoNote("Trafik verisine erişilemedi.", "err")); });
 
     getLive("dams", API.dams, 300000).then(({ data }) => {
@@ -95,9 +123,17 @@ export function renderCity(root) {
   wrap.appendChild(weatherCard);
   wrap.appendChild(trafficCard);
   wrap.appendChild(damCard);
+  wrap.appendChild(aqiBox);
   wrap.appendChild(h("div", { class: "section-label" }, "Son depremler (Kandilli Rasathanesi)"));
   wrap.appendChild(quakeBox);
   loadAll();
+  getLive("aqiStations", API.aqiStations, 300000).then(({ data }) => {
+    clear(aqiBox);
+    const arr = Array.isArray(data) ? data : [];
+    aqiBox.appendChild(h("div", { class: "stat-label" }, icon("wind"), "Hava kalitesi istasyonları"));
+    aqiBox.appendChild(h("div", { class: "row-sub wrap", style: { marginTop: "6px" } }, `${arr.length} aktif istasyon haritada görüntülenebilir.`));
+    aqiBox.appendChild(h("div", { style: { marginTop: "10px" } }, h("a", { class: "btn tonal", href: "#/map" }, icon("layers"), "Haritada incele")));
+  }).catch(() => { clear(aqiBox); aqiBox.appendChild(infoNote("İstasyon verisine erişilemedi.")); });
 }
 
 export function renderParks(root) {

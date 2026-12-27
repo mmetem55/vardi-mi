@@ -1,7 +1,9 @@
+/* Prebuilt repo data + 12 direct browser APIs + Cloudflare Worker proxy (İETT/İBB) */
 import { buildStopGrid } from "./geo.js";
-/* Prebuilt repo data + 12 browser-verified CORS-enabled REST APIs */
 
 const cache = new Map();
+
+export const PROXY = "https://vardimi-proxy.mmetem55.workers.dev";
 
 export function loadLocalJson(url) {
   if (cache.has(url)) return cache.get(url);
@@ -43,7 +45,7 @@ export const loadSchedule = (code) => {
   return loadLocalJson(`data/saat/${file}.json`);
 };
 
-/* Verified 12/12 working browser endpoints (Firefox Android debug report 2026-12-27) */
+/* Direct browser APIs (12/12 verified) + Cloudflare Worker proxy endpoints */
 export const API = {
   weather: "https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Europe%2FIstanbul",
   tkmLive: "https://tkmservices.ibb.gov.tr/web/api/TrafficData/v1/TrafficIndex_Sc1_Cont",
@@ -57,6 +59,17 @@ export const API = {
   quakes: "https://api.orhanaydogdu.com.tr/deprem/?limit=20",
   pharmacy: "https://api.teknikzeka.net/eczane/api.php?islem=nobetci&il=ISTANBUL",
   photon: "https://photon.komoot.io/api/",
+
+  /* Cloudflare Worker CORS Proxy */
+  proxyHealth: `${PROXY}/health`,
+  aqiStations: `${PROXY}/aqi`,
+  tkmHistory: `${PROXY}/traffic-history`,
+  ckan: `${PROXY}/ckan?q=iett`,
+  iettAnn: `${PROXY}/iett/announcements`,
+  iettLive: (hat) => `${PROXY}/iett/live?hat=${encodeURIComponent(hat)}`,
+  iettSchedule: (hat) => `${PROXY}/iett/schedule?hat=${encodeURIComponent(hat)}`,
+  iettLineStatus: (hat) => `${PROXY}/iett/line-status?hat=${encodeURIComponent(hat)}`,
+  iettStationInfo: (dcode) => `${PROXY}/iett/station-info?dcode=${encodeURIComponent(dcode)}`,
 };
 
 const liveCache = new Map();

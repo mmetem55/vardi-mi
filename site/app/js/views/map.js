@@ -110,11 +110,12 @@ export function renderMapView(root, params = []) {
   overlay.appendChild(resBox);
   wrap.appendChild(overlay);
 
-  const layerState = { stops: false, metro: false, parks: false, quakes: false };
+  const layerState = { stops: false, metro: false, parks: false, aqi: false, quakes: false };
   const layerGroups = {
     stops: L.layerGroup().addTo(map),
     parks: L.layerGroup().addTo(map),
     metro: L.layerGroup().addTo(map),
+    aqi: L.layerGroup().addTo(map),
     quakes: L.layerGroup().addTo(map),
   };
 
@@ -185,6 +186,19 @@ export function renderMapView(root, params = []) {
         });
         toast("İSPARK otoparkları yüklendi.");
       } catch { toast("İSPARK verisine erişilemedi."); }
+        } else if (key === "aqi") {
+      try {
+        const { data } = await getLive("aqiStations", API.aqiStations, 300000);
+        layerGroups.aqi.clearLayers();
+        (Array.isArray(data) ? data : []).forEach((st) => {
+          const m = /POINT \(([-\d.]+)\s+([-\d.]+)\)/.exec(st.Location || "");
+          if (!m) return;
+          L.circleMarker([Number(m[2]), Number(m[1])], {
+            radius: 7, fillColor: "#73B7F7", color: "#000", weight: 1.5, fillOpacity: 0.95,
+          }).bindPopup(`<strong>${st.Name}</strong><br>${st.Adress || "Hava kalitesi istasyonu"}`).addTo(layerGroups.aqi);
+        });
+        toast("Hava kalitesi istasyonları yüklendi.");
+      } catch { toast("İstasyon verisine erişilemedi."); }
     } else if (key === "quakes") {
       try {
         const { data } = await getLive("quakes", API.quakes, 120000);
@@ -213,6 +227,7 @@ export function renderMapView(root, params = []) {
         ["stops", "Duraklar", "stop"],
         ["metro", "Metro istasyonları", "rail"],
         ["parks", "İSPARK", "park"],
+        ["aqi", "Hava kalitesi", "wind"],
         ["quakes", "Depremler", "quake"],
       ].map(([k, label, ic]) => {
         const b = h("button", { class: "chip", type: "button" }, icon(ic), label);
