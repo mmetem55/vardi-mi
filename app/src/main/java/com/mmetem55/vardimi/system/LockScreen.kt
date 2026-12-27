@@ -23,15 +23,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /**
  * Android 7–17 (API 24–37) compliant lock-screen display controller.
  *
- * When [UiPrefs.lockEnabled] is on, Map, Line, Stop, Plan, Favorites and the
- * silent quick-return notification are all automatically enabled.
+ * When [UiPrefs.lockEnabled] is on, all public transit & city screens and the
+ * silent quick-return notification are enabled automatically.
  */
 object LockScreen {
     const val CHANNEL_ID = "vardimi_lock_screen"
     const val NOTIF_ID = 4207
     const val EXTRA_OPEN_LOCK = "lock_screen_open"
 
-    enum class Surface { NONE, MAP, LINE, STOP, PLAN, FAVORITES }
+    enum class Surface {
+        NONE, HOME, MAP, LINE, STOP, PLAN, FAVORITES, NEWS,
+        LINES, STOPS, METROBUS, RAIL, CITY, PARK
+    }
 
     data class ContextInfo(
         val surface: Surface = Surface.NONE,
@@ -151,7 +154,7 @@ object LockScreen {
             "Kilit ekranı hızlı erişim",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Kilit ekranında son açık harita, hat veya durak ekranına tek dokunuşla dönüş."
+            description = "Kilit ekranında son açık ekranlara tek dokunuşla dönüş."
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
             setShowBadge(false)
             enableVibration(false)
@@ -176,11 +179,19 @@ object LockScreen {
         val pi = PendingIntent.getActivity(ctx, NOTIF_ID, openIntent, piFlags)
         val title = if (info.label.isNotBlank()) "Vardı mı? · ${info.label}" else "Vardı mı?"
         val body = when (info.surface) {
+            Surface.HOME -> "Ana sayfa kilit ekranında hazır"
             Surface.MAP -> "Canlı harita kilit ekranında hazır"
             Surface.LINE -> "Hat takibi kilit ekranında hazır"
             Surface.STOP -> "Yaklaşan otobüsler kilit ekranında hazır"
-            Surface.PLAN -> "Nasıl giderim kilit ekranında hazır"
+            Surface.PLAN -> "Nasıl Giderim? kilit ekranında hazır"
             Surface.FAVORITES -> "Favoriler kilit ekranında hazır"
+            Surface.NEWS -> "Duyurular kilit ekranında hazır"
+            Surface.LINES -> "Hat listesi kilit ekranında hazır"
+            Surface.STOPS -> "Durak arama kilit ekranında hazır"
+            Surface.METROBUS -> "Metrobüs kilit ekranında hazır"
+            Surface.RAIL -> "Raylı sistemler kilit ekranında hazır"
+            Surface.CITY -> "Şehir verileri kilit ekranında hazır"
+            Surface.PARK -> "Otoparklar kilit ekranında hazır"
             Surface.NONE -> "Açmak için dokun"
         }
         val notif = NotificationCompat.Builder(ctx, CHANNEL_ID)

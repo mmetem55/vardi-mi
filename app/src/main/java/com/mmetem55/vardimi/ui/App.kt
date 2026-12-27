@@ -145,9 +145,17 @@ fun App() {
         val next = when {
             topPageForLock is Page.Line -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.LINE, "Hat ${topPageForLock.code}", lineCode = topPageForLock.code)
             topPageForLock is Page.Stop -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.STOP, "Durak #${topPageForLock.code}", stopCode = topPageForLock.code)
-            topPageForLock is Page.Plan -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.PLAN, "Nasıl giderim")
+            topPageForLock is Page.Plan -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.PLAN, "Nasıl Giderim?")
+            topPageForLock is Page.Lines -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.LINES, "Hatlar")
+            topPageForLock is Page.Stops -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.STOPS, "Duraklar")
+            topPageForLock is Page.Metrobus -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.METROBUS, "Metrobüs")
+            topPageForLock is Page.Rail || topPageForLock is Page.RailLine || topPageForLock is Page.RailStation -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.RAIL, "Raylı sistemler")
+            topPageForLock is Page.City -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.CITY, "Şehir verileri")
+            topPageForLock is Page.Park || topPageForLock is Page.Garage -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.PARK, "Otopark")
+            topPageForLock == null && tab == HOME -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.HOME, "Ana sayfa")
             topPageForLock == null && tab == MAP -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.MAP, "Canlı harita")
             topPageForLock == null && tab == FAV -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.FAVORITES, "Favoriler")
+            topPageForLock == null && tab == NEWS -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.NEWS, "Duyurular")
             else -> com.mmetem55.vardimi.system.LockScreen.ContextInfo(com.mmetem55.vardimi.system.LockScreen.Surface.NONE, "")
         }
         com.mmetem55.vardimi.system.LockScreen.updateContext(next.surface, next.label, next.lineCode, next.stopCode)
@@ -299,11 +307,19 @@ fun App() {
                     lastLine = lockLastLine,
                     lastStop = lockLastStop,
                     isPreview = lockPreview && !lockLocked,
+                    onHome = { stack.clear(); tab = HOME },
                     onMap = { stack.clear(); tab = MAP },
                     onLine = { code -> stack.clear(); stack.add(Page.Line(code)) },
                     onStop = { code -> stack.clear(); stack.add(Page.Stop(code)) },
                     onPlan = { stack.clear(); stack.add(Page.Plan) },
                     onFavorites = { stack.clear(); tab = FAV },
+                    onNews = { stack.clear(); tab = NEWS },
+                    onLines = { stack.clear(); stack.add(Page.Lines) },
+                    onStops = { stack.clear(); stack.add(Page.Stops) },
+                    onMetrobus = { stack.clear(); stack.add(Page.Metrobus) },
+                    onRail = { stack.clear(); stack.add(Page.Rail) },
+                    onCity = { stack.clear(); stack.add(Page.City) },
+                    onPark = { stack.clear(); stack.add(Page.Park) },
                     onUnlock = {
                         if (lockPreview && !lockLocked) {
                             com.mmetem55.vardimi.system.LockScreen.preview.value = false
