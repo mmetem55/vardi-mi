@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Pusula konisi takip modunda ekrana kilitlendi ve animasyon döngüsü düzeltildi**
 - **Android 7-9 cihazlar için Conscrypt TLS 1.3 sağlayıcısı eklendi**
 - **Deprem verisi ve Veri Kaynakları ekranı api.orhanaydogdu.com.tr/deprem API'sine geçirildi**
 - **Pusula animasyonu senkronize edildi ve AFAD için Android 7-9 SSL uyumlu yedek kaynak eklendi**
