@@ -13,14 +13,17 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONObject
 
 /**
  * Encrypted on-device key-value store backed by the native Rust vault
  * (ChaCha20 + HMAC-SHA256 Encrypt-then-MAC) and an Android Keystore AES-256-GCM
- * key wrapper. Stored in `vardimi_vault.xml` (included in Android Auto Backup).
+ * key wrapper.
  *
- * If a backup is restored on a different device where the original hardware-bound
- * Keystore key is unavailable, reads safely return null instead of crashing.
+ * `vardimi_vault.xml` stays strictly local (excluded from Android Backup).
+ * For cross-device restore, [VardiBackupAgent] exports a transient plaintext
+ * snapshot (`vault_backup.json`) only during `onFullBackup`, deletes it right
+ * after, and re-encrypts it with the new device's Keystore on restore.
  */
 object SecureStore {
     private const val PREF_NAME = "vardimi_vault"
@@ -38,6 +41,10 @@ object SecureStore {
         appCtx = c
         prefs = c.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         masterKey = runCatching { loadOrCreateMasterKey() }.getOrNull()
+    }
+
+    private fun ensureReady(ctx: Context) {
+        if (prefs == null || masterKey == null) init(ctx)
     }
 
     private fun getOrCreateWrapKey(): SecretKey {
@@ -107,5 +114,33 @@ object SecureStore {
     fun remove(key: String) {
         prefs?.edit()?.remove(key)?.apply()
         appCtx?.let { runCatching { BackupManager.dataChanged(it.packageName) } }
+    }
+
+    /** Exports decrypted vault entries as JSON solely for transient Android Backup staging. */
+    fun exportPlaintextJson(ctx: Context): String {
+        ensureReady(ctx)
+        val p = prefs ?: return "{}"
+        val obj = JSONObject()
+        for (k in p.all.keys) {
+            if (k == KEY_WRAPPED_MASTER || k == KEY_WRAPPED_IV) continue
+            val plain = getBytes(k) ?: continue
+            obj.put(k, Base64.encodeToString(plain, Base64.NO_WRAP))
+        }
+        return obj.toString()
+    }
+
+    /** Re-encrypts restored plaintext backup entries under this device's own Keystore + Rust vault. */
+    fun importPlaintextJson(ctx: Context, json: String): Boolean {
+        ensureReady(ctx)
+        val obj = runCatching { JSONObject(json) }.getOrNull() ?: return false
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            if (k == KEY_WRAPPED_MASTER || k == KEY_WRAPPED_IV) continue
+            val b64 = obj.optString(k, "").takeIf { it.isNotEmpty() } ?: continue
+            val plain = runCatching { Base64.decode(b64, Base64.NO_WRAP) }.getOrNull() ?: continue
+            putBytes(k, plain)
+        }
+        return true
     }
 }

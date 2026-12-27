@@ -4,6 +4,7 @@ import android.app.backup.BackupAgent
 import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.app.backup.BackupManager
+import android.app.backup.FullBackupDataOutput
 import android.app.job.JobInfo
 import android.app.job.JobParameters
 import android.app.job.JobScheduler
@@ -14,24 +15,50 @@ import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import com.mmetem55.vardimi.data.Repo
+import com.mmetem55.vardimi.data.SecureStore
 import com.mmetem55.vardimi.data.UiPrefs
 import com.mmetem55.vardimi.data.UsageTracker
+import java.io.File
 
 /**
  * Official Android Auto Backup agent (paired with android:fullBackupOnly="true").
  *
- * File selection is declared declaratively in res/xml/backup_rules.xml (Android 6-11)
- * and res/xml/data_extraction_rules.xml (Android 12+ cloud backup & D2D transfer).
- * Android automatically backs up those files roughly once every 24 hours when idle,
- * charging, and on Wi-Fi, and restores them during app reinstall or device setup.
+ * `vardimi_vault.xml` stays encrypted locally with Android Keystore + Rust vault and is
+ * excluded from backup. During [onFullBackup], an isolated plaintext snapshot
+ * (`vault_backup.json`) is staged solely for Android's backup service and deleted
+ * immediately afterward. On restore, [onRestoreFinished] re-encrypts it under the
+ * new device's Keystore and deletes the temporary snapshot.
  */
 class VardiBackupAgent : BackupAgent() {
-    // Full/Auto Backup uses the XML rules directly; key-value callbacks stay no-ops.
     override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) {}
     override fun onRestore(data: BackupDataInput?, appVersionCode: Int, newState: ParcelFileDescriptor?) {}
 
+    override fun onFullBackup(data: FullBackupDataOutput) {
+        val snap = File(filesDir, BACKUP_FILE_NAME)
+        try {
+            val payload = runCatching { SecureStore.exportPlaintextJson(applicationContext) }.getOrNull()
+            if (!payload.isNullOrBlank()) {
+                snap.writeText(payload, Charsets.UTF_8)
+            }
+            super.onFullBackup(data)
+        } finally {
+            runCatching { if (snap.exists()) snap.delete() }
+        }
+    }
+
     override fun onRestoreFinished() {
         super.onRestoreFinished()
+        val snap = File(filesDir, BACKUP_FILE_NAME)
+        try {
+            if (snap.exists()) {
+                val json = runCatching { snap.readText(Charsets.UTF_8) }.getOrNull()
+                if (!json.isNullOrBlank()) {
+                    runCatching { SecureStore.importPlaintextJson(applicationContext, json) }
+                }
+            }
+        } finally {
+            runCatching { if (snap.exists()) snap.delete() }
+        }
         runCatching {
             applicationContext.getSharedPreferences("ui", Context.MODE_PRIVATE)
                 .edit()
@@ -42,6 +69,10 @@ class VardiBackupAgent : BackupAgent() {
         runCatching { UiPrefs.reload() }.let {}
         runCatching { UsageTracker.reload() }.let {}
         runCatching { Repo.resync() }.let {}
+    }
+
+    companion object {
+        const val BACKUP_FILE_NAME = "vault_backup.json"
     }
 }
 

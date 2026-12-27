@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android Auto Backup (Android 6-11): only small user-data files; never caches or downloaded databases. -->
+<!-- Android Auto Backup (Android 6-11): local encrypted vault stays on device; isolated vault_backup.json handles cross-device restore. -->
 <full-backup-content>
     <include domain="sharedpref" path="fav.xml" />
     <include domain="sharedpref" path="notif.xml" />
     <include domain="sharedpref" path="ui.xml" />
     <include domain="sharedpref" path="usage.xml" />
     <include domain="sharedpref" path="legal.xml" />
-    <include domain="sharedpref" path="vardimi_vault.xml" />
+    <include domain="file" path="vault_backup.json" />
+    <exclude domain="sharedpref" path="vardimi_vault.xml" />
 </full-backup-content>
