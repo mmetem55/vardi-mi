@@ -47,6 +47,16 @@ object SpecialDays {
         val motif: Motif,
     )
 
+    // First day only of each religious holiday for 13:00 notification dispatch (2025-2030).
+    private val RELIGIOUS_FIRST_DAYS: Set<String> = setOf(
+        "2025-03-30", "2025-06-06",
+        "2026-03-20", "2026-05-27",
+        "2027-03-09", "2027-05-16",
+        "2028-02-26", "2028-05-05",
+        "2029-02-14", "2029-04-24",
+        "2030-02-04", "2030-04-13",
+    )
+
     // Exact Gregorian dates for religious holidays (2025-2030, Diyanet calendar).
     private val RELIGIOUS: Map<String, SpecialDay> by lazy {
         val ramazan = SpecialDay(
@@ -293,12 +303,15 @@ object SpecialDays {
         FreeStatus.UNKNOWN -> null
     }
 
-    /** Sends at most one themed notification per special day if enabled & permitted. */
+    /** Sends a plain special-day notification once per day at/after 13:00 Istanbul time (first day only for religious holidays). */
     suspend fun checkAndNotify(ctx: Context) {
         if (!Repo.notifyOn.value || !Notifier.allowed(ctx)) return
-        val day = todayReal() ?: return
+        val cal = Calendar.getInstance(Repo.IST)
+        if (cal.get(Calendar.HOUR_OF_DAY) < 13) return
+        val day = todayReal(cal) ?: return
+        val key = dateKey(cal)
+        if ((day.id == "ramazan_bayrami" || day.id == "kurban_bayrami") && key !in RELIGIOUS_FIRST_DAYS) return
         val prefs = ctx.getSharedPreferences("notif", Context.MODE_PRIVATE)
-        val key = dateKey()
         if (prefs.getString(PREF_KEY_LAST, null) == key) return
 
         val iett = runCatching { Repo.announcements() }.getOrDefault(emptyList())
@@ -307,16 +320,19 @@ object SpecialDays {
         val note = freeTransitNote(free)
         val body = if (note != null) "${day.notifBody} $note" else day.notifBody
 
-        val freeBadge = freeTransitBadge(free)
         prefs.edit().putString(PREF_KEY_LAST, key).apply()
-        Notifier.postSpecialDay(ctx, day, body, freeBadge)
+        Notifier.postSpecialDay(ctx, day.title, body)
     }
 
-    /** TEMPORARY: sends a one-off preview notification for the selected special day without affecting daily state. */
-    fun previewNotify(ctx: Context, day: SpecialDay): Boolean {
+    /** TEMPORARY: sends a plain preview notification with real free-transit detection, without affecting daily state. */
+    suspend fun previewNotify(ctx: Context, day: SpecialDay): Boolean {
         if (!Notifier.allowed(ctx)) return false
-        val sampleBadge = if (day.isCommemoration) null else "Ücretsiz ulaşım duyuruları kontrol edilir"
-        Notifier.postSpecialDay(ctx, day, day.notifBody, sampleBadge)
+        val iett = runCatching { Repo.announcements() }.getOrDefault(emptyList())
+        val rail = runCatching { Extra.railAnnouncements() }.getOrDefault(emptyList())
+        val free = detectFreeTransit(day, iett, rail)
+        val note = freeTransitNote(free)
+        val body = if (note != null) "${day.notifBody} $note" else day.notifBody
+        Notifier.postSpecialDay(ctx, day.title, body)
         return true
     }
 }

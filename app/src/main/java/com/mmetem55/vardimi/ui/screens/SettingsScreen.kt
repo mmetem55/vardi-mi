@@ -143,6 +143,7 @@ fun SettingsScreen(onBack: (() -> Unit)? = null, onLogs: () -> Unit = {}, onPerf
 @Composable
 private fun SpecialDaysPreviewCard() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val previewId by com.mmetem55.vardimi.data.SpecialDays.previewId.collectAsState()
     val days = remember { com.mmetem55.vardimi.data.SpecialDays.allDays() }
     val selectedDay = days.firstOrNull { it.id == previewId }
@@ -165,9 +166,11 @@ private fun SpecialDaysPreviewCard() {
             FilledTonalButton(
                 onClick = {
                     val d = selectedDay ?: return@FilledTonalButton
-                    val sent = com.mmetem55.vardimi.data.SpecialDays.previewNotify(ctx, d)
-                    val msg = if (sent) "${d.title} bildirimi gönderildi" else "Bildirim izni kapalı"
-                    android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+                    scope.launch {
+                        val sent = com.mmetem55.vardimi.data.SpecialDays.previewNotify(ctx, d)
+                        val msg = if (sent) "${d.title} bildirimi gönderildi" else "Bildirim izni kapalı"
+                        android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+                    }
                 },
                 enabled = active,
             ) {

@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         MapLibre.getInstance(this)
         Repo.init(applicationContext)
         com.mmetem55.vardimi.ui.screens.Legal.init(applicationContext)
-        Notifier.ensureChannel(this); Notifier.schedule(this); Backup.scheduleWeekly(this); UpdateJob.schedule(this); com.mmetem55.vardimi.system.AppUpdateJob.schedule(this)
+        Notifier.ensureChannel(this); Notifier.schedule(this); Notifier.scheduleSpecialDay(this); Backup.scheduleWeekly(this); UpdateJob.schedule(this); com.mmetem55.vardimi.system.AppUpdateJob.schedule(this)
         com.mmetem55.vardimi.system.AppUpdate.restore(this); handleUpdate(intent)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { runCatching { com.mmetem55.vardimi.data.SpecialDays.checkAndNotify(applicationContext) }.let {}; kotlinx.coroutines.delay(4_000); if (!com.mmetem55.vardimi.data.Net.isSaver) com.mmetem55.vardimi.system.AppUpdate.check(applicationContext) }
         intent?.getStringExtra("line")?.let { Nav.openLine.value = it }

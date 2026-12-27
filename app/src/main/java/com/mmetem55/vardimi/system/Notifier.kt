@@ -31,6 +31,7 @@ object Nav {
 object Notifier {
     private const val CHANNEL = "line_news"
     private const val JOB_ID = 4711
+    private const val JOB_ID_SPECIAL = 4722
     private const val GROUP = "line_news_group"
 
     fun ensureChannel(ctx: Context) {
@@ -51,6 +52,29 @@ object Notifier {
         if (js.getPendingJob(JOB_ID) != null) return
         js.schedule(JobInfo.Builder(JOB_ID, ComponentName(ctx, AnnouncementJob::class.java))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(20 * 60_000L).setPersisted(true).build())
+    }
+
+    /** Schedules a job targeting the next 13:00 Istanbul time for special-day notifications. */
+    fun scheduleSpecialDay(ctx: Context) {
+        val js = ctx.getSystemService(JobScheduler::class.java)
+        if (!Repo.notifyOn.value) { js.cancel(JOB_ID_SPECIAL); return }
+        val now = java.util.Calendar.getInstance(Repo.IST)
+        val target = (now.clone() as java.util.Calendar).apply {
+            set(java.util.Calendar.HOUR_OF_DAY, 13)
+            set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= now.timeInMillis) add(java.util.Calendar.DAY_OF_YEAR, 1)
+        }
+        val delayMs = (target.timeInMillis - now.timeInMillis).coerceAtLeast(60_000L)
+        js.schedule(
+            JobInfo.Builder(JOB_ID_SPECIAL, ComponentName(ctx, SpecialDayJob::class.java))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setMinimumLatency(delayMs)
+                .setOverrideDeadline(delayMs + 15 * 60_000L)
+                .setPersisted(true)
+                .build()
+        )
     }
 
     suspend fun check(ctx: Context) {
@@ -101,12 +125,8 @@ object Notifier {
         nm.notify(4719, n)
     }
 
-    fun postSpecialDay(
-        ctx: Context,
-        day: com.mmetem55.vardimi.data.SpecialDays.SpecialDay,
-        body: String,
-        freeBadge: String? = null,
-    ) {
+    /** Plain special-day notification: title + body text only (no badges, images, or extra icons). */
+    fun postSpecialDay(ctx: Context, title: String, body: String) {
         if (!allowed(ctx)) return
         ensureChannel(ctx)
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -120,7 +140,7 @@ object Notifier {
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif_bus)
-            .setContentTitle(day.title)
+            .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -175,6 +195,27 @@ class AnnouncementJob : JobService() {
     private var job: Job? = null
     override fun onStartJob(params: JobParameters): Boolean {
         job = CoroutineScope(Dispatchers.IO).launch { try { Notifier.check(applicationContext) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("VardiNotify", "check failed: $e") }; jobFinished(params, false) }
+        return true
+    }
+    override fun onStopJob(params: JobParameters): Boolean { job?.cancel(); return true }
+}
+
+class SpecialDayJob : JobService() {
+    private var job: Job? = null
+    override fun onStartJob(params: JobParameters): Boolean {
+        job = CoroutineScope(Dispatchers.IO).launch {
+            try {
+                Repo.init(applicationContext)
+                com.mmetem55.vardimi.data.SpecialDays.checkAndNotify(applicationContext)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("VardiNotify", "special day check failed: $e")
+            } finally {
+                Notifier.scheduleSpecialDay(applicationContext)
+                jobFinished(params, false)
+            }
+        }
         return true
     }
     override fun onStopJob(params: JobParameters): Boolean { job?.cancel(); return true }
