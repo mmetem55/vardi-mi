@@ -1,7 +1,8 @@
 /* Duraklar & Detay — Search, nearby stops, Photon lookup & passing lines */
 
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, kmBetween, fmtDist, infoNote, emptyState, toast, trackUsage } from "../core.js";
-import { loadBus } from "../data.js";
+import { loadBus, getStopGrid } from "../data.js";
+import { nearestStops, searchStopsFast } from "../geo.js";
 import { createMap } from "../map.js";
 
 export function renderStops(root) {
@@ -20,9 +21,10 @@ export function renderStops(root) {
       listBox.appendChild(infoNote("Durak adı, ilçe veya 6 haneli durak koduyla arama yapın ya da yakınınızdaki durakları listeleyin."));
       return;
     }
-    const hits = Object.entries(busData.stops)
-      .filter(([code, s]) => code.includes(q) || fold(s[0]).includes(q) || fold(s[3]).includes(q))
-      .slice(0, 50);
+    const grid = window.__vmStopGrid;
+    const hits = grid
+      ? searchStopsFast(grid, raw, 50).map((it) => [it.code, it.s])
+      : Object.entries(busData.stops).filter(([code, s]) => code.includes(q) || fold(s[0]).includes(q) || fold(s[3]).includes(q)).slice(0, 50);
     if (!hits.length) {
       listBox.appendChild(emptyState("stop", "Durak bulunamadı", "Farklı bir durak adı veya kod deneyin."));
       return;
@@ -44,10 +46,9 @@ export function renderStops(root) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        const near = Object.entries(busData.stops)
-          .map(([code, s]) => ({ code, s, d: kmBetween(latitude, longitude, s[1], s[2]) }))
-          .sort((a, b) => a.d - b.d)
-          .slice(0, 20);
+        const near = window.__vmStopGrid
+          ? nearestStops(window.__vmStopGrid, latitude, longitude, 20, 3.0)
+          : Object.entries(busData.stops).map(([code, s]) => ({ code, s, d: kmBetween(latitude, longitude, s[1], s[2]) })).sort((a, b) => a.d - b.d).slice(0, 20);
         clear(listBox);
         listBox.appendChild(h("div", { class: "section-label" }, "Size en yakın duraklar"));
         near.forEach(({ code, s, d }) => {
@@ -71,7 +72,7 @@ export function renderStops(root) {
   wrap.appendChild(sbox.el);
   wrap.appendChild(listBox);
 
-  loadBus().then((d) => { busData = d; draw(sbox.input.value); }).catch(() => {
+  Promise.all([loadBus(), getStopGrid()]).then(([d, g]) => { busData = d; window.__vmStopGrid = g; draw(sbox.input.value); }).catch(() => {
     clear(listBox);
     listBox.appendChild(infoNote("Durak verileri yüklenemedi.", "err"));
   });

@@ -1,3 +1,4 @@
+import { buildStopGrid } from "./geo.js";
 /* Prebuilt repo data + 12 browser-verified CORS-enabled REST APIs */
 
 const cache = new Map();
@@ -75,4 +76,14 @@ export async function searchPlace(query, limit = 6) {
 
 export function getTrafficLive() {
   return getLive("tkmLive", API.tkmLive, 60000);
+}
+
+let stopGridPromise = null;
+export function getStopGrid() {
+  if (stopGridPromise) return stopGridPromise;
+  stopGridPromise = loadBus().then((bus) => buildStopGrid(bus.stops)).catch((err) => {
+    stopGridPromise = null;
+    throw err;
+  });
+  return stopGridPromise;
 }

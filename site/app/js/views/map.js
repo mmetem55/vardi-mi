@@ -1,7 +1,8 @@
 /* Harita — Full-bleed theme-aware map matching mobile MapScreen */
 
 import { h, clear, icon, fold, toast, searchBox } from "../core.js";
-import { loadBus, API, getLive, searchPlace } from "../data.js";
+import { loadBus, getStopGrid, loadPlaces, API, getLive, searchPlace } from "../data.js";
+import { stopsInBox, searchStopsFast } from "../geo.js";
 import { createMap } from "../map.js";
 
 export function renderMapView(root, params = []) {
@@ -124,18 +125,15 @@ export function renderMapView(root, params = []) {
       toast("Durakları görmek için haritayı biraz daha yakınlaştırın.");
       return;
     }
-    if (!busData) busData = await loadBus().catch(() => null);
-    if (!busData) return;
+    const grid = await getStopGrid().catch(() => null);
+    if (!grid) return;
     const b = map.getBounds();
-    let count = 0;
-    for (const [code, s] of Object.entries(busData.stops)) {
-      if (count >= 120) break;
-      if (s[1] >= b.getSouth() && s[1] <= b.getNorth() && s[2] >= b.getWest() && s[2] <= b.getEast()) {
-        L.circleMarker([s[1], s[2]], {
-          radius: 5, fillColor: "#F2B05E", color: "#000", weight: 1.5, fillOpacity: 0.92,
-        }).bindPopup(`<strong>${s[0]}</strong><br>Kod ${code}<br><a href="#/stops/${encodeURIComponent(code)}">Saatler ve geçen hatlar</a>`).addTo(layerGroups.stops);
-        count++;
-      }
+    const hits = stopsInBox(grid, b.getSouth(), b.getWest(), b.getNorth(), b.getEast(), 150);
+    for (let i = 0; i < hits.length; i++) {
+      const { code, s } = hits[i];
+      L.circleMarker([s[1], s[2]], {
+        radius: 5, fillColor: "#F2B05E", color: "#000", weight: 1.5, fillOpacity: 0.92,
+      }).bindPopup(`<strong>${s[0]}</strong><br>Kod ${code}<br><a href="#/stops/${encodeURIComponent(code)}">Saatler ve geçen hatlar</a>`).addTo(layerGroups.stops);
     }
   };
 

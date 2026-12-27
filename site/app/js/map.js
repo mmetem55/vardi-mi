@@ -5,7 +5,7 @@ const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStree
 
 export function createMap(container, { center = [41.015, 28.979], zoom = 12, zoomControl = false } = {}) {
   const L = window.L;
-  const renderer = L.canvas({ padding: 0.2, tolerance: 6 });
+  const renderer = L.canvas({ padding: 0.25, tolerance: 6 });
   const map = L.map(container, {
     center,
     zoom,
@@ -17,7 +17,7 @@ export function createMap(container, { center = [41.015, 28.979], zoom = 12, zoo
     zoomAnimation: true,
     fadeAnimation: false,
     markerZoomAnimation: false,
-    inertiaDeceleration: 3200,
+    inertiaDeceleration: 3000,
     wheelDebounceTime: 60,
   });
 
@@ -25,10 +25,10 @@ export function createMap(container, { center = [41.015, 28.979], zoom = 12, zoo
     attribution: ATTR,
     maxZoom: 19,
     minZoom: 8,
+    detectRetina: false,
     updateWhenZooming: false,
     updateWhenIdle: true,
-    keepBuffer: 1,
-    crossOrigin: true,
+    keepBuffer: 2,
   }).addTo(map);
 
   const destroy = () => {
@@ -44,7 +44,7 @@ export function drawRouteLine(ctx, coords, { color = "#F2B05E", fit = true } = {
   if (!valid.length) return null;
   const group = L.layerGroup().addTo(map);
   if (valid.length >= 2) {
-    L.polyline(valid, { color, weight: 4, opacity: 0.9, lineJoin: "round", smoothFactor: 1.5 }).addTo(group);
+    L.polyline(valid, { color, weight: 4, opacity: 0.92, lineJoin: "round", smoothFactor: 1.5 }).addTo(group);
   }
   const start = valid[0];
   const end = valid[valid.length - 1];

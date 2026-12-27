@@ -19,6 +19,7 @@ jobs:
           mkdir -p site/app/data
           [ -f app/src/main/assets/shapes.bin ] && cp app/src/main/assets/shapes.bin site/app/data/shapes.bin
           [ -f app/src/main/assets/places.json ] && cp app/src/main/assets/places.json site/app/data/places.json
+          [ -f app/src/main/assets/segments.bin ] && cp app/src/main/assets/segments.bin site/app/data/segments.bin
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

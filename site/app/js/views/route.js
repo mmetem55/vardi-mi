@@ -1,7 +1,8 @@
 /* Nasıl Giderim? — Auto-resolving multi-mode route finder (İETT + Vapur + Minibüs + Raylı + Photon) */
 
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, kmBetween, fmtDist, infoNote, emptyState, toast } from "../core.js";
-import { loadBus, loadTransit, searchPlace } from "../data.js";
+import { loadBus, loadTransit, getStopGrid, loadPlaces, searchPlace } from "../data.js";
+import { nearestStops } from "../geo.js";
 
 export function renderRoute(root) {
   const wrap = h("div", { class: "view-enter" });
@@ -13,10 +14,14 @@ export function renderRoute(root) {
   let toPt = null;
   let busData = null;
   let transitData = null;
+  let stopGrid = null;
+  let curatedPlaces = [];
 
   const ensureData = async () => {
     if (!busData) busData = await loadBus().catch(() => null);
     if (!transitData) transitData = await loadTransit().catch(() => null);
+    if (!stopGrid) stopGrid = await getStopGrid().catch(() => null);
+    if (!curatedPlaces.length) curatedPlaces = await loadPlaces().catch(() => []);
   };
 
   const resBox = h("div", { class: "card-stack", style: { marginTop: "14px" } });
@@ -137,11 +142,9 @@ export function renderRoute(root) {
     fromPicker.sbox.input.value = fromPt.title;
     toPicker.sbox.input.value = toPt.title;
 
-    const nearBusStops = (pt, maxKm = 1.5) => Object.entries(busData.stops)
-      .map(([code, s]) => ({ code, s, d: kmBetween(pt.lat, pt.lon, s[1], s[2]) }))
-      .filter((x) => x.d <= maxKm)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 36);
+    const nearBusStops = (pt, maxKm = 1.5) => stopGrid
+      ? nearestStops(stopGrid, pt.lat, pt.lon, 36, maxKm)
+      : Object.entries(busData.stops).map(([code, s]) => ({ code, s, d: kmBetween(pt.lat, pt.lon, s[1], s[2]) })).filter((x) => x.d <= maxKm).sort((a, b) => a.d - b.d).slice(0, 36);
 
     const aStops = nearBusStops(fromPt);
     const bStops = nearBusStops(toPt);
