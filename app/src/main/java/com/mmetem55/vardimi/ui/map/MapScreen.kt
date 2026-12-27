@@ -301,24 +301,45 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
         val stopCompass = Compass.start(ctx, { msRef.fix?.let { Compass.declination(it.lat, it.lon) } ?: 0f }) { h -> msRef.heading = h }
         onDispose { stopGps(); stopCompass() }
     }
+    // In compass-follow mode (track == 2), lock the viewing cone straight up in viewport space so it never lags behind camera rotation.
+    LaunchedEffect(style, ms.track) {
+        val st = style ?: return@LaunchedEffect
+        st.getLayer("user-dir")?.let { layer ->
+            if (ms.track == 2) {
+                layer.setProperties(
+                    PropertyFactory.iconRotationAlignment("viewport"),
+                    PropertyFactory.iconRotate(0f)
+                )
+            } else {
+                layer.setProperties(
+                    PropertyFactory.iconRotationAlignment("map"),
+                    PropertyFactory.iconRotate(org.maplibre.android.style.expressions.Expression.get("b"))
+                )
+            }
+        }
+    }
     // the marker and the camera glide toward the newest fix every frame (dead-reckoned a little between samples)
-    LaunchedEffect(map, style, visible, ms.track, ms.fix?.time, ms.user) {
+    LaunchedEffect(map, style, visible, ms.track) {
         val m = map ?: return@LaunchedEffect; val st = style ?: return@LaunchedEffect
         if (!visible) return@LaunchedEffect
-        val initFix = ms.fix
-        val initUser = ms.user
-        if (initFix == null && initUser == null) return@LaunchedEffect
-        var dLat = if (!shownLat.isNaN()) shownLat else (initFix?.lat ?: initUser!!.latitude)
-        var dLon = if (!shownLon.isNaN()) shownLon else (initFix?.lon ?: initUser!!.longitude)
+        var dLat = shownLat
+        var dLon = shownLon
         var dBear = if (shownBear.isNaN()) (if (ms.heading.isNaN()) 0f else ms.heading) else shownBear
-        var camBear = m.cameraPosition.bearing.toFloat(); var last = 0L; var lastSet = 0L; var idle = 0
+        var camBear = m.cameraPosition.bearing.toFloat()
+        var last = 0L; var lastSet = 0L; var idle = 0
+        var lastAcc = -1f
         fun diff(a: Float, b: Float): Float = ((b - a + 540f) % 360f) - 180f
         while (true) {
             delay(16); val now = android.os.SystemClock.uptimeMillis()
             val dt = if (last == 0L) 16L else (now - last).coerceIn(1L, 100L); last = now
             val f = ms.fix
             val u = ms.user
-            if (f == null && u == null) break
+            if (f == null && u == null) continue
+            if (dLat.isNaN() || dLon.isNaN()) {
+                dLat = f?.lat ?: u!!.latitude
+                dLon = f?.lon ?: u!!.longitude
+                lastAcc = -1f
+            }
             val k = 1.0 - Math.exp(-dt / 260.0)
             val moving = f != null && f.speed > 1.2f && f.hasBearing
             val tLat = if (f != null) {
@@ -333,35 +354,43 @@ fun MapScreen(ms: MapState, visible: Boolean, onOpenStop: (Int) -> Unit, onOpenL
             val dx = (tLon - dLon) * 83_000; val dy = (tLat - dLat) * 111_000
             dLat += (tLat - dLat) * k; dLon += (tLon - dLon) * k
             val wantBear = if (moving && f != null) f.bearing else ms.heading
-            val bearK = (1.0 - Math.exp(-dt / 140.0)).toFloat()
-            val posMoved = dx * dx + dy * dy > 0.01
-            val bearDelta = if (!wantBear.isNaN()) Math.abs(diff(dBear, wantBear)) else 0f
-            if (!wantBear.isNaN() && bearDelta > 0.5f) {
-                dBear = (dBear + diff(dBear, wantBear) * bearK + 360f) % 360f
+            val bearK = (1.0 - Math.exp(-dt / 120.0)).toFloat()
+            val posMoved = dx * dx + dy * dy > 0.01 || lastAcc < 0f || Math.abs(acc - lastAcc) > 1f
+            var coneChanged = false
+            if (ms.track != 2 && !wantBear.isNaN()) {
+                val bearDelta = Math.abs(diff(dBear, wantBear))
+                if (bearDelta > 0.5f) {
+                    dBear = (dBear + diff(dBear, wantBear) * bearK + 360f) % 360f
+                    coneChanged = true
+                }
             }
             var camMoved = false
             if (ms.track > 0) {
                 val cb = if (ms.track == 2) (if (wantBear.isNaN()) camBear else wantBear) else 0f
                 val camDelta = Math.abs(diff(camBear, cb))
-                if (camDelta > 0.8f) {
+                if (camDelta > 0.6f) {
                     camBear = (camBear + diff(camBear, cb) * bearK + 360f) % 360f
                     camMoved = true
                 }
                 val z = m.cameraPosition.zoom
                 val nz = if (z < 15.2) z + (16.2 - z) * k else z
                 if (posMoved || camMoved || Math.abs(nz - z) > 0.01) {
-                    // Keep the viewing cone locked to the exact same smoothed angle as the map camera in compass mode
-                    if (ms.track == 2 && !wantBear.isNaN()) dBear = camBear
                     m.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(dLat, dLon)).bearing(camBear.toDouble()).zoom(nz).tilt(0.0).build()))
                 }
             }
-            val changed = posMoved || camMoved || bearDelta > 0.5f
-            if (changed && (camMoved || now - lastSet >= 33)) {
-                lastSet = now; shownLat = dLat; shownLon = dLon; shownBear = dBear
-                val uj = MapKit.userPoint(dLat, dLon, acc, if (wantBear.isNaN() && ms.heading.isNaN()) Float.NaN else dBear)
-                st.src("user")?.setGeoJson(uj)
+            // In track == 2 the cone is viewport-locked straight up, so skip GeoJSON churn on pure rotations!
+            val needGeo = posMoved || (ms.track != 2 && coneChanged) || (ms.track == 2 && !wantBear.isNaN() && shownBear.isNaN())
+            if (needGeo && now - lastSet >= 33) {
+                lastSet = now; lastAcc = acc; shownLat = dLat; shownLon = dLon
+                shownBear = if (ms.track == 2) camBear else dBear
+                val bOut = when {
+                    wantBear.isNaN() && ms.heading.isNaN() -> Float.NaN
+                    ms.track == 2 -> camBear
+                    else -> dBear
+                }
+                st.src("user")?.setGeoJson(MapKit.userPoint(dLat, dLon, acc, bOut))
             }
-            idle = if (changed) 0 else idle + 1
+            idle = if (posMoved || camMoved || coneChanged) 0 else idle + 1
             if (ms.track == 0 && idle > 30) break
         }
     }
