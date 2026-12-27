@@ -1,4 +1,4 @@
-/* Prebuilt repo data + browser-verified REST endpoints (non-SOAP) */
+/* Prebuilt repo data + 12 browser-verified CORS-enabled REST APIs */
 
 const cache = new Map();
 
@@ -36,29 +36,28 @@ export async function fetchJson(url, timeoutMs = 12000) {
 export const loadBus = () => loadLocalJson("data/bus.json");
 export const loadTransit = () => loadLocalJson("data/transit.json");
 export const loadMeta = () => loadLocalJson("data/meta.json");
+export const loadPlaces = () => loadLocalJson("data/places.json").catch(() => []);
 export const loadSchedule = (code) => {
   const file = encodeURIComponent(code).replace(/%20/g, "+").replace(/%/g, "_");
   return loadLocalJson(`data/saat/${file}.json`);
 };
 
-/* All verified browser-compatible endpoints (excluding İETT SOAP which browsers block via CORS) */
+/* Verified 12/12 working browser endpoints (Firefox Android debug report 2026-12-27) */
 export const API = {
   weather: "https://api.open-meteo.com/v1/forecast?latitude=41.01&longitude=28.97&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=Europe%2FIstanbul",
   tkmLive: "https://tkmservices.ibb.gov.tr/web/api/TrafficData/v1/TrafficIndex_Sc1_Cont",
-  tkmHistory: "https://api.ibb.gov.tr/tkmservices/api/TrafficData/v1/TrafficIndexHistory/28/H",
   tkmAnn: "https://tkmservices.ibb.gov.tr/web/api/IntensityMap/v1/CurrentAnnouncement",
   metroStatus: "https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetServiceStatuses",
   metroLines: "https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetLines",
   metroStations: "https://api.ibb.gov.tr/MetroIstanbul/api/MetroMobile/V2/GetStations",
   ispark: "https://api.ibb.gov.tr/ispark/Park",
-  aqiStations: "https://api.ibb.gov.tr/havakalitesi/OpenDataPortalHandler/GetAQIStations",
   dams: "https://www.dolulukorani.com/api/v1/provinces/istanbul",
+  quakesStatus: "https://api.orhanaydogdu.com.tr/deprem/status",
   quakes: "https://api.orhanaydogdu.com.tr/deprem/?limit=20",
   pharmacy: "https://api.teknikzeka.net/eczane/api.php?islem=nobetci&il=ISTANBUL",
   photon: "https://photon.komoot.io/api/",
 };
 
-/* Soft TTL cache for live JSON endpoints */
 const liveCache = new Map();
 export async function getLive(key, url, ttlMs = 60000) {
   const hit = liveCache.get(key);
@@ -75,5 +74,5 @@ export async function searchPlace(query, limit = 6) {
 }
 
 export function getTrafficLive() {
-  return getLive("tkmLive", API.tkmLive, 60000).catch(() => getLive("tkmHistory", API.tkmHistory, 120000));
+  return getLive("tkmLive", API.tkmLive, 60000);
 }

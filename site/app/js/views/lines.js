@@ -3,6 +3,7 @@
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, istanbulNow, infoNote, emptyState, trackUsage } from "../core.js";
 import { loadBus, loadSchedule, loadMeta } from "../data.js";
 import { createMap, drawRouteLine } from "../map.js";
+import { loadShapes, pickVariant, decodeVariant } from "../shapes.js";
 
 export function renderLines(root) {
   const wrap = h("div", { class: "view-enter" });
@@ -98,12 +99,21 @@ export function renderLineDetail(root, code) {
     mapCtx = createMap(mapEl, { zoom: 12 });
     let lineLayer = null;
 
+    let shapesReady = false;
     const drawMap = () => {
       if (lineLayer) mapCtx.map.removeLayer(lineLayer);
-      const stops = (rt[dir] || []).map((id) => bus.stops[id]).filter(Boolean);
-      const coords = stops.map((s) => [s[1], s[2]]);
+      let coords = [];
+      if (shapesReady) {
+        const v = pickVariant(code, dir);
+        if (v) coords = decodeVariant(v);
+      }
+      if (coords.length < 2) {
+        const stops = (rt[dir] || []).map((id) => bus.stops[id]).filter(Boolean);
+        coords = stops.map((s) => [s[1], s[2]]);
+      }
       if (coords.length) lineLayer = drawRouteLine(mapCtx, coords, { color: "#F2B05E" });
     };
+    loadShapes().then(() => { shapesReady = true; drawMap(); }).catch(() => {});
 
     const dirHost = h("div", { style: { marginTop: "14px" } });
     const dayHost = h("div", { style: { marginTop: "10px" } });

@@ -1,25 +1,7 @@
-/* Şehir durumu, İSPARK otoparklar & Nöbetçi eczaneler */
+/* Şehir durumu, İSPARK otoparklar & Nöbetçi eczaneler (100% browser-verified APIs) */
 
-import { h, clear, icon, fold, pageHead, backBtn, searchBox, weatherLabel, fmtDate, infoNote, emptyState } from "../core.js";
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, weatherLabel, infoNote, emptyState } from "../core.js";
 import { API, getLive } from "../data.js";
-
-function trafficSparkline(rows) {
-  const vals = rows.slice(0, 24).reverse().map((r) => Number(r.TrafficIndex)).filter(Number.isFinite);
-  if (vals.length < 2) return null;
-  const w = 320, ht = 72, pad = 6;
-  const min = Math.min(...vals, 0);
-  const max = Math.max(...vals, 100);
-  const pts = vals.map((v, i) => {
-    const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
-    const y = ht - pad - ((v - min) / (max - min || 1)) * (ht - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", `0 0 ${w} ${ht}`);
-  svg.setAttribute("class", "sparkline");
-  svg.innerHTML = `<polyline fill="none" stroke="var(--accent-solid)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
-  return svg;
-}
 
 export function renderCity(root) {
   const wrap = h("div", { class: "view-enter" });
@@ -30,7 +12,6 @@ export function renderCity(root) {
   const trafficCard = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Trafik verisi yükleniyor…"));
   const damCard = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Baraj doluluğu yükleniyor…"));
   const quakeBox = h("div", { class: "card-stack" }, h("div", { class: "loading-row" }, "Son depremler yükleniyor…"));
-  const aqiBox = h("div", { class: "card" }, h("div", { class: "loading-row" }, "Hava kalitesi istasyonları yükleniyor…"));
 
   const loadAll = () => {
     getLive("weather", API.weather, 120000).then(({ data }) => {
@@ -51,31 +32,22 @@ export function renderCity(root) {
       ));
     }).catch(() => { clear(weatherCard); weatherCard.appendChild(infoNote("Hava durumuna erişilemedi.", "err")); });
 
-    Promise.allSettled([
-      getLive("tkmLive", API.tkmLive, 60000),
-      getLive("tkmHistory", API.tkmHistory, 120000),
-    ]).then(([liveRes, histRes]) => {
+    getLive("tkmLive", API.tkmLive, 60000).then(({ data }) => {
       clear(trafficCard);
-      const live = liveRes.status === "fulfilled" ? liveRes.value.data : null;
-      const hist = histRes.status === "fulfilled" && Array.isArray(histRes.value.data) ? histRes.value.data : [];
-      if (!live && !hist.length) { trafficCard.appendChild(infoNote("Trafik verisine erişilemedi.", "err")); return; }
-      const total = live?.TI ?? hist[0]?.TrafficIndex ?? "—";
+      if (!data || typeof data.TI !== "number") { trafficCard.appendChild(infoNote("Trafik verisine erişilemedi.")); return; }
+      const tone = data.TI >= 65 ? "err" : data.TI >= 40 ? "warn" : "ok";
       trafficCard.appendChild(h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "10px" } },
         h("div", {},
           h("div", { class: "stat-label" }, icon("traffic"), "Trafik yoğunluğu · İBB TKM"),
-          h("div", { class: "stat-val", style: { marginTop: "6px" } }, `%${total}`),
+          h("div", { class: "stat-val", style: { marginTop: "6px" } }, `%${data.TI}`),
         ),
-        live ? h("div", { class: "chips" },
-          h("span", { class: "pill" }, `Avrupa %${live.TI_Av ?? "—"}`),
-          h("span", { class: "pill" }, `Anadolu %${live.TI_An ?? "—"}`),
-        ) : null,
+        h("div", { class: "chips" },
+          h("span", { class: "pill" }, `Avrupa %${data.TI_Av ?? "—"}`),
+          h("span", { class: "pill" }, `Anadolu %${data.TI_An ?? "—"}`),
+        ),
       ));
-      const spark = trafficSparkline(hist);
-      if (spark) {
-        trafficCard.appendChild(spark);
-        trafficCard.appendChild(h("div", { class: "row-sub" }, "Son 24 saatlik yoğunluk eğrisi"));
-      }
-    });
+      trafficCard.appendChild(h("div", { class: "bar-track" }, h("div", { class: `bar-fill ${tone}`, style: { width: `${Math.min(100, data.TI)}%` } })));
+    }).catch(() => { clear(trafficCard); trafficCard.appendChild(infoNote("Trafik verisine erişilemedi.", "err")); });
 
     getLive("dams", API.dams, 300000).then(({ data }) => {
       clear(damCard);
@@ -101,7 +73,7 @@ export function renderCity(root) {
 
     getLive("quakes", API.quakes, 120000).then(({ data }) => {
       clear(quakeBox);
-      const list = (data?.result || []).slice(0, 10);
+      const list = (data?.result || []).slice(0, 12);
       if (!list.length) { quakeBox.appendChild(infoNote("Deprem verisi bulunamadı.")); return; }
       list.forEach((q) => {
         const mag = Number(q.mag) || 0;
@@ -115,18 +87,6 @@ export function renderCity(root) {
         ));
       });
     }).catch(() => { clear(quakeBox); quakeBox.appendChild(infoNote("Deprem verisine erişilemedi.", "err")); });
-
-    getLive("aqiStations", API.aqiStations, 300000).then(({ data }) => {
-      clear(aqiBox);
-      const arr = Array.isArray(data) ? data : [];
-      aqiBox.appendChild(h("div", { class: "stat-label" }, icon("wind"), "Hava kalitesi istasyonları"));
-      aqiBox.appendChild(h("div", { class: "row-sub wrap", style: { marginTop: "6px" } },
-        `${arr.length} aktif istasyon haritada görüntülenebilir.`,
-      ));
-      aqiBox.appendChild(h("div", { style: { marginTop: "10px" } },
-        h("a", { class: "btn tonal", href: "#/map" }, icon("layers"), "Haritada incele"),
-      ));
-    }).catch(() => { clear(aqiBox); aqiBox.appendChild(infoNote("İstasyon listesine erişilemedi.")); });
   };
 
   wrap.appendChild(pageHead("Şehir durumu", "İstanbul için canlı hava, trafik, baraj ve deprem bilgileri.",
@@ -135,7 +95,6 @@ export function renderCity(root) {
   wrap.appendChild(weatherCard);
   wrap.appendChild(trafficCard);
   wrap.appendChild(damCard);
-  wrap.appendChild(aqiBox);
   wrap.appendChild(h("div", { class: "section-label" }, "Son depremler (Kandilli Rasathanesi)"));
   wrap.appendChild(quakeBox);
   loadAll();

@@ -1,10 +1,10 @@
 # Publishes the website in site/ to GitHub Pages (custom domain: vardimi.site, set by site/CNAME).
-# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+# Copies prebuilt app assets (shapes.bin, places.json) into site/app/data/ during deploy.
 name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "app/src/main/assets/shapes.bin", "app/src/main/assets/places.json", ".github/workflows/site.yml"]
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
@@ -14,6 +14,11 @@ jobs:
     environment: { name: github-pages, url: "${{ steps.dep.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+      - name: Include prebuilt app assets for Beta web app
+        run: |
+          mkdir -p site/app/data
+          [ -f app/src/main/assets/shapes.bin ] && cp app/src/main/assets/shapes.bin site/app/data/shapes.bin
+          [ -f app/src/main/assets/places.json ] && cp app/src/main/assets/places.json site/app/data/places.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

@@ -1,24 +1,52 @@
-/* Nasıl Giderim? — Point-to-point route finder using prebuilt data & Photon */
+/* Nasıl Giderim? — Auto-resolving multi-mode route finder (İETT + Vapur + Minibüs + Raylı + Photon) */
 
 import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, kmBetween, fmtDist, infoNote, emptyState, toast } from "../core.js";
-import { loadBus, searchPlace } from "../data.js";
+import { loadBus, loadTransit, searchPlace } from "../data.js";
 
 export function renderRoute(root) {
   const wrap = h("div", { class: "view-enter" });
   root.appendChild(wrap);
   wrap.appendChild(backBtn("Daha fazla", "#/more"));
-  wrap.appendChild(pageHead("Nasıl Giderim?", "Başlangıç ve varış seçin; doğrudan veya tek aktarmalı hatları listeleyelim."));
+  wrap.appendChild(pageHead("Nasıl Giderim?", "Başlangıç ve varış yazın; doğrudan veya tek aktarmalı hatları bulalım."));
 
   let fromPt = null;
   let toPt = null;
   let busData = null;
+  let transitData = null;
+
+  const ensureData = async () => {
+    if (!busData) busData = await loadBus().catch(() => null);
+    if (!transitData) transitData = await loadTransit().catch(() => null);
+  };
 
   const resBox = h("div", { class: "card-stack", style: { marginTop: "14px" } });
 
-  const makePicker = (label, onPick) => {
+  const resolveText = async (raw) => {
+    const q = fold(raw);
+    if (!q || q.length < 2) return null;
+    await ensureData();
+    if (busData) {
+      const exactStop = Object.entries(busData.stops).find(([code, s]) => code === q || fold(s[0]) === q);
+      if (exactStop) return { title: exactStop[1][0], lat: exactStop[1][1], lon: exactStop[1][2] };
+      const partStop = Object.entries(busData.stops).find(([, s]) => fold(s[0]).includes(q));
+      if (partStop) return { title: partStop[1][0], lat: partStop[1][1], lon: partStop[1][2] };
+    }
+    try {
+      const places = await searchPlace(raw, 1);
+      if (places.length) {
+        const f = places[0];
+        const [lon, lat] = f.geometry?.coordinates || [];
+        if (Number.isFinite(lat)) return { title: f.properties?.name || raw, lat, lon };
+      }
+    } catch {}
+    return null;
+  };
+
+  const makePicker = (label, onPick, onClear) => {
     const pickBox = h("div", { class: "card-stack", style: { marginTop: "6px", display: "none" } });
     let seq = 0;
     const sbox = searchBox(label, "", (raw) => {
+      if (onClear) onClear();
       clearTimeout(sbox._t);
       sbox._t = setTimeout(async () => {
         const q = fold(raw);
@@ -26,7 +54,7 @@ export function renderRoute(root) {
         if (q.length < 2) { pickBox.style.display = "none"; clear(pickBox); return; }
         pickBox.style.display = "flex";
         clear(pickBox);
-        if (!busData) busData = await loadBus().catch(() => null);
+        await ensureData();
         if (id !== seq) return;
         const add = (title, sub, lat, lon) => {
           pickBox.appendChild(h("button", {
@@ -63,13 +91,13 @@ export function renderRoute(root) {
             });
           } catch {}
         }
-      }, 220);
+      }, 200);
     });
     return { sbox, pickBox };
   };
 
-  const fromPicker = makePicker("Başlangıç (durak veya yer)…", (pt) => { fromPt = pt; });
-  const toPicker = makePicker("Varış (durak veya yer)…", (pt) => { toPt = pt; });
+  const fromPicker = makePicker("Başlangıç (durak veya yer)…", (pt) => { fromPt = pt; }, () => { fromPt = null; });
+  const toPicker = makePicker("Varış (durak veya yer)…", (pt) => { toPt = pt; }, () => { toPt = null; });
 
   const useGpsBtn = h("button", {
     class: "chip",
@@ -90,72 +118,116 @@ export function renderRoute(root) {
 
   const findRoutes = async () => {
     clear(resBox);
+    resBox.appendChild(h("div", { class: "loading-row" }, "Konumlar çözümleniyor ve hatlar aranıyor…"));
+    await ensureData();
+
+    if (!fromPt && fromPicker.sbox.input.value.trim()) fromPt = await resolveText(fromPicker.sbox.input.value);
+    if (!toPt && toPicker.sbox.input.value.trim()) toPt = await resolveText(toPicker.sbox.input.value);
+
+    clear(resBox);
     if (!fromPt || !toPt) {
-      resBox.appendChild(infoNote("Lütfen listeden bir başlangıç ve bir varış noktası seçin."));
+      resBox.appendChild(infoNote("Lütfen geçerli bir başlangıç ve varış noktası girin veya öneri listesinden seçin."));
       return;
     }
-    resBox.appendChild(h("div", { class: "loading-row" }, "Uygun hatlar hesaplanıyor…"));
-    if (!busData) busData = await loadBus().catch(() => null);
-    if (!busData) { clear(resBox); resBox.appendChild(infoNote("Hat verileri yüklenemedi.", "err")); return; }
+    if (!busData) {
+      resBox.appendChild(infoNote("Hat verileri yüklenemedi.", "err"));
+      return;
+    }
 
-    const nearStops = (pt, maxKm = 1.2) => Object.entries(busData.stops)
+    fromPicker.sbox.input.value = fromPt.title;
+    toPicker.sbox.input.value = toPt.title;
+
+    const nearBusStops = (pt, maxKm = 1.5) => Object.entries(busData.stops)
       .map(([code, s]) => ({ code, s, d: kmBetween(pt.lat, pt.lon, s[1], s[2]) }))
       .filter((x) => x.d <= maxKm)
       .sort((a, b) => a.d - b.d)
-      .slice(0, 28);
+      .slice(0, 36);
 
-    const aStops = nearStops(fromPt);
-    const bStops = nearStops(toPt);
-    clear(resBox);
-
-    if (!aStops.length || !bStops.length) {
-      resBox.appendChild(emptyState("route", "Yakında durak bulunamadı", "Seçilen noktaların 1,2 km çevresinde kayıtlı durak yok."));
-      return;
-    }
-
-    const aMap = new Map(aStops.map((x) => [x.code, x]));
-    const bMap = new Map(bStops.map((x) => [x.code, x]));
+    const aStops = nearBusStops(fromPt);
+    const bStops = nearBusStops(toPt);
     const direct = [];
     const linesFromA = new Map();
     const linesToB = new Map();
 
-    for (const [lCode, rt] of Object.entries(busData.routes)) {
-      for (const dir of ["G", "D"]) {
-        const seq = rt[dir] || [];
-        let firstA = -1, lastB = -1;
-        for (let i = 0; i < seq.length; i++) {
-          if (firstA < 0 && aMap.has(seq[i])) firstA = i;
-          if (bMap.has(seq[i])) lastB = i;
+    if (aStops.length && bStops.length) {
+      const aMap = new Map(aStops.map((x) => [x.code, x]));
+      const bMap = new Map(bStops.map((x) => [x.code, x]));
+      for (const [lCode, rt] of Object.entries(busData.routes)) {
+        for (const dir of ["G", "D"]) {
+          const seq = rt[dir] || [];
+          let firstA = -1, lastB = -1;
+          for (let i = 0; i < seq.length; i++) {
+            if (firstA < 0 && aMap.has(seq[i])) firstA = i;
+            if (bMap.has(seq[i])) lastB = i;
+          }
+          if (firstA >= 0 && lastB > firstA) {
+            direct.push({
+              mode: "bus",
+              code: lCode,
+              title: (busData.lines.find((l) => l[0] === lCode) || [lCode, lCode])[1],
+              stops: lastB - firstA,
+              board: aMap.get(seq[firstA]).s[0],
+              alight: bMap.get(seq[lastB]).s[0],
+              walk: aMap.get(seq[firstA]).d + bMap.get(seq[lastB]).d,
+              href: `#/lines/${encodeURIComponent(lCode)}`,
+            });
+          }
+          if (firstA >= 0 && !linesFromA.has(lCode)) linesFromA.set(lCode, seq.slice(firstA, firstA + 30));
+          if (lastB >= 0 && !linesToB.has(lCode)) linesToB.set(lCode, seq.slice(Math.max(0, lastB - 30), lastB + 1));
         }
-        if (firstA >= 0 && lastB > firstA) {
-          direct.push({
-            code: lCode,
-            dir,
-            stops: lastB - firstA,
-            board: aMap.get(seq[firstA]),
-            alight: bMap.get(seq[lastB]),
-            walk: aMap.get(seq[firstA]).d + bMap.get(seq[lastB]).d,
-          });
-        }
-        if (firstA >= 0 && !linesFromA.has(lCode)) linesFromA.set(lCode, seq.slice(firstA, firstA + 25));
-        if (lastB >= 0 && !linesToB.has(lCode)) linesToB.set(lCode, seq.slice(Math.max(0, lastB - 25), lastB + 1));
       }
     }
 
-    direct.sort((x, y) => (x.stops + x.walk * 8) - (y.stops + y.walk * 8));
+    /* Also check Vapur / Minibüs / Raylı direct routes from transit.json */
+    if (transitData) {
+      const nearT = (pt, maxKm = 1.5) => Object.entries(transitData.stops)
+        .map(([id, s]) => ({ id, s, d: kmBetween(pt.lat, pt.lon, s[1], s[2]) }))
+        .filter((x) => x.d <= maxKm)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, 28);
+      const tA = new Map(nearT(fromPt).map((x) => [x.id, x]));
+      const tB = new Map(nearT(toPt).map((x) => [x.id, x]));
+      for (const r of transitData.routes) {
+        for (const d of (r.d || [])) {
+          const seq = d.s || [];
+          let fa = -1, lb = -1;
+          for (let i = 0; i < seq.length; i++) {
+            if (fa < 0 && tA.has(seq[i])) fa = i;
+            if (tB.has(seq[i])) lb = i;
+          }
+          if (fa >= 0 && lb > fa) {
+            direct.push({
+              mode: r.m,
+              code: r.n,
+              title: r.g || r.n,
+              stops: lb - fa,
+              board: tA.get(seq[fa]).s[0],
+              alight: tB.get(seq[lb]).s[0],
+              walk: tA.get(seq[fa]).d + tB.get(seq[lb]).d,
+              href: `#/transit/${r.m}/${encodeURIComponent(r.id)}`,
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    direct.sort((x, y) => (x.stops + x.walk * 7) - (y.stops + y.walk * 7));
     if (direct.length) {
-      resBox.appendChild(h("div", { class: "section-label" }, `Doğrudan ulaşım (${Math.min(direct.length, 10)})`));
-      direct.slice(0, 10).forEach((d) => {
-        const info = busData.lines.find((l) => l[0] === d.code);
+      resBox.appendChild(h("div", { class: "section-label" }, `Doğrudan seçenekler (${Math.min(direct.length, 12)})`));
+      direct.slice(0, 12).forEach((d) => {
         resBox.appendChild(menuRow({
-          badge: d.code,
-          title: info ? info[1] : d.code,
-          sub: `${d.stops} durak · ${d.board.s[0]} → ${d.alight.s[0]} · ${fmtDist(d.walk)} yürüyüş`,
-          href: `#/lines/${encodeURIComponent(d.code)}`,
+          badge: d.code.length > 7 ? d.code.slice(0, 6) : d.code,
+          badgeCls: d.mode === "bus" ? "" : d.mode,
+          title: d.title,
+          sub: `${d.stops} durak · ${d.board} → ${d.alight} · ${fmtDist(d.walk)} yürüyüş`,
+          href: d.href,
         }));
       });
-    } else {
-      /* 1-transfer fallback */
+    }
+
+    /* Always show 1-transfer bus suggestions if fewer than 4 direct options */
+    if (direct.length < 4 && linesFromA.size && linesToB.size) {
       const transfers = [];
       const toBStopToLine = new Map();
       for (const [l2, seq2] of linesToB.entries()) {
@@ -171,13 +243,12 @@ export function renderRoute(root) {
             const key = `${l1}>${l2}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            transfers.push({ l1, l2, stop: busData.stops[sc], code: sc });
+            transfers.push({ l1, l2, stop: busData.stops[sc] });
             if (transfers.length >= 6) break;
           }
         }
         if (transfers.length >= 6) break;
       }
-
       if (transfers.length) {
         resBox.appendChild(h("div", { class: "section-label" }, "Tek aktarmalı öneriler"));
         transfers.forEach((tr) => {
@@ -188,9 +259,11 @@ export function renderRoute(root) {
             href: `#/lines/${encodeURIComponent(tr.l1)}`,
           }));
         });
-      } else {
-        resBox.appendChild(emptyState("route", "Uygun hat bulunamadı", "Bu iki nokta arasında doğrudan veya tek aktarmalı İETT hattı eşleşmedi."));
       }
+    }
+
+    if (!resBox.children.length) {
+      resBox.appendChild(emptyState("route", "Uygun hat bulunamadı", "Seçilen noktalar arasında doğrudan veya tek aktarmalı hat eşleşmedi. Daha merkezi bir durak veya semt deneyin."));
     }
   };
 
@@ -206,4 +279,5 @@ export function renderRoute(root) {
     ),
   ));
   wrap.appendChild(resBox);
+  ensureData();
 }

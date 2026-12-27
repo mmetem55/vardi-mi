@@ -13,23 +13,15 @@ const ACCENTS = [
 ];
 
 const DEBUG_ENDPOINTS = [
-  ["İETT Web", "Hat Durumu (GetLineStatus)", "https://iett.istanbul/tr/RouteStation/GetLineStatus?rcode=15F"],
-  ["İETT Web", "Güzergâhlar (GetAllRoute)", "https://iett.istanbul/tr/RouteStation/GetAllRoute?rcode=15F"],
-  ["İETT Web", "Güzergâh Çizgisi (GetRoutePinV2)", "https://iett.istanbul/tr/RouteStation/GetRoutePinV2?q=15F_G_D0"],
-  ["İETT Web", "Duyurular (Homepage)", "https://iett.istanbul/tr/Announcement/GetAnnouncementForHomepage?langid=1"],
-  ["İETT Web", "Durak Varış (GetStationInfo)", "https://iett.istanbul/tr/RouteStation/GetStationInfo?dcode=262541&langid=1"],
   ["İBB REST", "Metro İstanbul Hatlar", API.metroLines],
   ["İBB REST", "Metro İstanbul Sefer Durumu", API.metroStatus],
   ["İBB REST", "Metro İstanbul İstasyonlar", API.metroStations],
   ["İBB REST", "İSPARK Otopark", API.ispark],
-  ["İBB REST", "Hava Kalitesi İstasyonları", API.aqiStations],
-  ["İBB REST", "TKM Trafik Geçmişi (28/H)", API.tkmHistory],
   ["İBB REST", "TKM Anlık Trafik (Avr/And)", API.tkmLive],
   ["İBB REST", "TKM Trafik Duyuruları", API.tkmAnn],
-  ["İBB REST", "İBB Açık Veri (CKAN)", "https://data.ibb.gov.tr/api/3/action/package_search?q=iett&rows=1"],
   ["Diğer", "Nöbetçi Eczane (TeknikZeka)", API.pharmacy],
-  ["Diğer", "Deprem Status (Orhan Aydoğdu)", "https://api.orhanaydogdu.com.tr/deprem/status"],
-  ["Diğer", "Deprem Veri (limit=5)", "https://api.orhanaydogdu.com.tr/deprem/?limit=5"],
+  ["Diğer", "Deprem Status (Orhan Aydoğdu)", API.quakesStatus],
+  ["Diğer", "Deprem Veri (limit=20)", API.quakes],
   ["Diğer", "Baraj Doluluk (dolulukorani.com)", API.dams],
   ["Diğer", "Yer Arama (Photon)", `${API.photon}?q=taksim&limit=1`],
   ["Diğer", "Hava Durumu (Open-Meteo)", API.weather],
@@ -213,7 +205,7 @@ export function renderSettings(root) {
         `Tarih: ${new Date().toISOString()}`,
         `Tarayıcı: ${navigator.userAgent}`,
         `Ekran: ${window.innerWidth}x${window.innerHeight} (dpr=${window.devicePixelRatio || 1}) | Çevrimiçi: ${navigator.onLine ? "evet" : "hayır"}`,
-        `Toplam uç nokta: ${DEBUG_ENDPOINTS.length} (İETT SOAP hariç)`,
+        `Toplam uç nokta: ${DEBUG_ENDPOINTS.length} (tarayıcıdan erişilebilen 12 doğrulanmış kaynak)`,
         "=".repeat(64),
       ];
       logBox.textContent = lines.join("\n");
@@ -268,7 +260,7 @@ export function renderSettings(root) {
 
   wrap.appendChild(h("div", { class: "card" },
     metaLine,
-    infoNote("İETT canlı araç konum servisi (SOAP) tarayıcıdan erişime kapalıdır. Aşağıdaki test kalan tüm uç noktaları ayrıntılı olarak dener."),
+    infoNote("Tarayıcı testinde doğrulanan 12 canlı kaynak aşağıda listelenir. Tarayıcı güvenliğine takılan uç noktalar çıkarılmıştır."),
     h("div", { class: "chips", style: { marginTop: "12px" } }, testBtn, copyBtn),
     logBox,
     testOut,
