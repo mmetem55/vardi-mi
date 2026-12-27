@@ -336,19 +336,13 @@ private fun DatabaseCard(hats: Int, stops: Int, prog: Pair<Int, Int>) {
 private fun LockScreenCard(onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
     val enabled by UiPrefs.lockEnabled.collectAsState()
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (!ok) Toast.makeText(ctx, R.string.notify_denied, Toast.LENGTH_LONG).show()
-    }
     SectionCard("Kilit ekranı modu") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text("Kilit ekranı modu", style = MaterialTheme.typography.titleSmall)
-                Hint("Harita, hat, durak, nasıl giderim, favoriler ve hızlı dönüş bildirimi kilit ekranında gösterilir.")
+                Hint("Ana sayfa, harita, hat, durak, Nasıl Giderim?, favoriler ve duyurular kilit ekranında gösterilir.")
             }
             Switch(enabled, { v ->
-                if (v && Build.VERSION.SDK_INT >= 33 && !Notifier.allowed(ctx)) {
-                    permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
                 UiPrefs.setLockEnabled(v)
                 (ctx as? android.app.Activity)?.let { com.mmetem55.vardimi.system.LockScreen.apply(it) }
             })

@@ -179,7 +179,7 @@ object Repo {
         limiter = RateLimiter(ctx.getSharedPreferences("limits", Context.MODE_PRIVATE))
         favPrefs = ctx.getSharedPreferences("fav", Context.MODE_PRIVATE)
         appCtx = ctx.applicationContext
-        UiPrefs.init(ctx); Net.init(ctx); UsageTracker.init(ctx)
+        UiPrefs.init(ctx); SecureStore.init(ctx); Net.init(ctx); UsageTracker.init(ctx)
         notifyOn.value = favPrefs.getBoolean("notify", true)
         bottomUp.value = favPrefs.getBoolean("bottomUp", true)
         favLines.value = favPrefs.getStringSet("lines", emptySet())!!.toSet(); favStops.value = favPrefs.getStringSet("stops", emptySet())!!.toSet()

@@ -40,4 +40,8 @@ object Native {
     external fun shapesInit(buf: ByteArray)
     /** Zero-copy decode directly from the resident native shapes.bin buffer. */
     external fun decodeShapeAt(off: Int, len: Int): DoubleArray?
+    /** Lightweight authenticated encryption (ChaCha20 + HMAC-SHA256) in Rust for on-device storage. */
+    external fun vaultSeal(key: ByteArray, nonce: ByteArray, plain: ByteArray): ByteArray?
+    /** Verifies HMAC-SHA256 tag in constant time before decrypting; returns null if invalid or tampered. */
+    external fun vaultOpen(key: ByteArray, sealed: ByteArray): ByteArray?
 }

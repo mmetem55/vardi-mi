@@ -4,10 +4,11 @@ mod live;
 mod places;
 mod router;
 mod shapes;
+mod vault;
 mod ways;
 
 use jni::objects::{JByteArray, JDoubleArray, JFloatArray, JIntArray, JObject, JString};
-use jni::sys::{jboolean, jdouble, jdoubleArray, jint, jintArray, jlong, jsize, jstring};
+use jni::sys::{jboolean, jbyteArray, jdouble, jdoubleArray, jint, jintArray, jlong, jsize, jstring};
 use jni::JNIEnv;
 
 fn read_doubles(env: &JNIEnv, arr: &JDoubleArray) -> Vec<f64> {
@@ -51,6 +52,13 @@ fn read_bytes(env: &JNIEnv, arr: &JByteArray) -> Vec<u8> {
         return Vec::new();
     }
     env.convert_byte_array(arr).unwrap_or_default()
+}
+
+fn make_byte_array(env: &JNIEnv, data: &[u8]) -> jbyteArray {
+    match env.byte_array_from_slice(data) {
+        Ok(arr) => arr.into_raw(),
+        Err(_) => std::ptr::null_mut(),
+    }
 }
 
 fn make_int_array(env: &JNIEnv, data: &[i32]) -> jintArray {
@@ -449,6 +457,38 @@ pub extern "system" fn Java_com_mmetem55_vardimi_Native_decodeShapeAt(
 ) -> jdoubleArray {
     match shapes::decode_at(off, len) {
         Some(coords) => make_double_array(&env, &coords),
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_vaultSeal(
+    env: JNIEnv,
+    _this: JObject,
+    key: JByteArray,
+    nonce: JByteArray,
+    plain: JByteArray,
+) -> jbyteArray {
+    let k = read_bytes(&env, &key);
+    let n = read_bytes(&env, &nonce);
+    let p = read_bytes(&env, &plain);
+    match vault::seal(&k, &n, &p) {
+        Some(sealed) => make_byte_array(&env, &sealed),
+        None => std::ptr::null_mut(),
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_com_mmetem55_vardimi_Native_vaultOpen(
+    env: JNIEnv,
+    _this: JObject,
+    key: JByteArray,
+    sealed: JByteArray,
+) -> jbyteArray {
+    let k = read_bytes(&env, &key);
+    let s = read_bytes(&env, &sealed);
+    match vault::open(&k, &s) {
+        Some(plain) => make_byte_array(&env, &plain),
         None => std::ptr::null_mut(),
     }
 }

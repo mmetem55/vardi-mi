@@ -292,9 +292,12 @@ pub fn extract_soap_result(xml: &str, method: &str) -> String {
                 i += 1;
             }
         } else {
-            let ch = inner[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
+            if let Some(ch) = inner[i..].chars().next() {
+                out.push(ch);
+                i += ch.len_utf8();
+            } else {
+                break;
+            }
         }
     }
     out

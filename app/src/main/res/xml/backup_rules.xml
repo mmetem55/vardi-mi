@@ -6,4 +6,5 @@
     <include domain="sharedpref" path="ui.xml" />
     <include domain="sharedpref" path="usage.xml" />
     <include domain="sharedpref" path="legal.xml" />
+    <include domain="sharedpref" path="vardimi_vault.xml" />
 </full-backup-content>

@@ -496,8 +496,7 @@ pub fn stops_geojson(lat: &[f64], lon: &[f64], codes: &[i32]) -> String {
         out.extend_from_slice(br#"}}"#);
     }
     out.extend_from_slice(br#"]}"#);
-    // SAFETY: only ASCII bytes are ever pushed.
-    unsafe { String::from_utf8_unchecked(out) }
+    String::from_utf8(out).unwrap_or_default()
 }
 
 
@@ -642,6 +641,5 @@ pub fn traffic_geojson(
         out.extend_from_slice(br#"]}}"#);
     }
     out.extend_from_slice(br#"]}"#);
-    // SAFETY: only ASCII bytes are ever pushed.
-    unsafe { String::from_utf8_unchecked(out) }
+    String::from_utf8(out).unwrap_or_default()
 }

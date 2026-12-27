@@ -26,7 +26,7 @@ impl Hasher for FxHasher {
     fn write(&mut self, bytes: &[u8]) {
         let mut i = 0;
         while i + 8 <= bytes.len() {
-            let w = u64::from_ne_bytes(bytes[i..i + 8].try_into().unwrap());
+            let w = u64::from_ne_bytes([bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3], bytes[i + 4], bytes[i + 5], bytes[i + 6], bytes[i + 7]]);
             self.add(w);
             i += 8;
         }

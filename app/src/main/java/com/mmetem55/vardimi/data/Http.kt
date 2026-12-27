@@ -9,6 +9,27 @@ import java.net.URL
 
 object Http {
     private const val NS = "http://tempuri.org/"
+    private const val MAX_BODY_BYTES = 16 * 1024 * 1024 // 16 MiB cap prevents OOM/DoS on oversized responses
+
+    private fun readBounded(stream: java.io.InputStream, maxBytes: Int = MAX_BODY_BYTES): String {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        stream.use { input ->
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                total += n
+                if (total > maxBytes) throw java.io.IOException("Response exceeded limit")
+                out.write(buf, 0, n)
+            }
+        }
+        return out.toString(Charsets.UTF_8.name())
+    }
+
+    private fun assertHttps(c: HttpURLConnection) {
+        if (!c.url.protocol.equals("https", ignoreCase = true)) throw SecurityException("HTTPS downgrade blocked")
+    }
     const val UA = "VardiMi/0.3.1 (open-source Android; github.com/mmetem55/vardi-mi)"
     /** Cheap sanity check before a response is cached: well-formed JSON with at least [min] top-level items. */
     fun looksJson(s: String, min: Int = 1): Boolean = runCatching {
@@ -65,7 +86,7 @@ object Http {
             try { return block() } catch (e: java.io.IOException) {
                 val temporary = e !is Status || ((e.code == 429 || e.code >= 500) && !e.isPolicyFault)
                 // no route to the host is not going to heal within seconds
-                if (attempt >= retries || !temporary || e is java.net.UnknownHostException) throw e
+                if (attempt >= retries || !temporary || e is java.net.UnknownHostException || e is javax.net.ssl.SSLException) throw e
                 attempt++
                 Thread.sleep(600L * attempt * attempt)
             }
@@ -83,7 +104,7 @@ object Http {
             c.setRequestProperty("User-Agent", UA); c.setRequestProperty("Accept", "application/json")
             if (post) { c.requestMethod = "POST"; c.doOutput = true; c.outputStream.use { } }
             if (c.responseCode != 200) throw Status(c.responseCode)
-            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertHttps(c); return readBounded(c.inputStream)
         } finally { c.disconnect() }
     }
 
@@ -99,7 +120,7 @@ object Http {
             headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
             val code = c.responseCode
             if (code != 200) throw Status(code, readErrorSnippet(c))
-            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertHttps(c); return readBounded(c.inputStream)
         } finally { c.disconnect() }
     }
 
@@ -126,7 +147,7 @@ object Http {
             c.outputStream.use { it.write(encoded.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
             if (code != 200) throw Status(code, readErrorSnippet(c))
-            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertHttps(c); return readBounded(c.inputStream)
         } finally { c.disconnect() }
     }
 
@@ -196,9 +217,9 @@ object Http {
         try {
             c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs
             c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("Accept", "application/json"); c.setRequestProperty("User-Agent", UA)
-            c.outputStream.use { it.write(json.toByteArray()) }
+            c.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
             if (c.responseCode != 200) throw Status(c.responseCode)
-            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertHttps(c); return readBounded(c.inputStream)
         } finally { c.disconnect() }
     }
 
@@ -247,7 +268,7 @@ object Http {
             c.setRequestProperty("Content-Type", "text/xml; charset=utf-8")
             c.setRequestProperty("SOAPAction", "\"$NS$method\"")
             c.setRequestProperty("User-Agent", UA)
-            c.outputStream.use { it.write(body.toByteArray()) }
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
             if (code != 200) {
                 val detail = readErrorSnippet(c)
@@ -257,7 +278,7 @@ object Http {
                 throw st
             }
             if (isIett) resetIett()
-            val txt = c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            assertHttps(c); val txt = readBounded(c.inputStream)
             return runCatching { Native.extractSoapResult(txt, method) }.getOrElse {
                 val s = txt.indexOf("Result>")
                 if (s < 0) return ""
