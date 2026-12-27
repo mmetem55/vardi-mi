@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Deprem verisi ve Veri Kaynakları ekranı api.orhanaydogdu.com.tr/deprem API'sine geçirildi**
 - **Pusula animasyonu senkronize edildi ve AFAD için Android 7-9 SSL uyumlu yedek kaynak eklendi**
 - **Pusula döngüsü ms.user yedeğiyle düzeltildi ve AFAD test adresi güncellendi**
 - **Pusula Android 7-17 uyumlu 3 kademeli sensör yedeği ile düzeltildi**
