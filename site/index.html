@@ -78,8 +78,7 @@ button,summary{cursor:pointer}
 .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .ib svg.fill{fill:currentColor;stroke:none}
 .menu{position:relative}
-.pop{display:none;position:absolute;right:0;top:48px;width:240px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
-.pop.on{display:grid;gap:14px}
+.pop{position:absolute;right:0;top:48px;width:240px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .pop .lbl{font-size:13px;color:var(--muted);margin-bottom:6px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .seg button{min-height:40px;background:transparent;border:1px solid var(--line);border-radius:6px;font-size:13px}
@@ -201,7 +200,51 @@ footer p{max-width:70ch}
   .fare{display:none}
   .defs div{grid-template-columns:minmax(0,1fr);gap:2px}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* Touch and press */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+*{-webkit-tap-highlight-color:transparent}
+a,button,summary,input,label{touch-action:manipulation}
+button,.btn,summary,.nav a,.brand{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus:not(:focus-visible){outline:none}
+.btn,.ib,.tab,.ex button,.seg button,.sw button{transition:transform .18s var(--ease),background-color .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),opacity .18s var(--ease)}
+.btn:active,.ib:active,.tab:active,.ex button:active,.seg button:active,.sw button:active{transform:scale(.96);transition-duration:.06s}
+
+/* Finish */
+.btn,.tab,.ex button{border-radius:999px}
+.search{border-radius:999px;padding-inline:18px}
+.frame,.shot{border-radius:24px;box-shadow:0 18px 36px -18px rgb(0 0 0/.35)}
+.nav a{position:relative}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform .25s var(--ease)}
+.nav a[aria-current="true"]{color:var(--ink)}
+.nav a[aria-current="true"]::after{transform:scaleX(1)}
+.res li,.vars li{transition:background-color .18s var(--ease)}
+@media (hover:hover){.res li:hover{background:var(--subtle)}}
+
+/* Menu and disclosure */
+.pop{display:grid;gap:14px;visibility:hidden;opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top right;transition:opacity .16s var(--ease),transform .16s var(--ease),visibility 0s .16s}
+.pop.on{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+summary::after{transition:transform .25s var(--ease)}
+details[open]>summary::after{transform:rotate(180deg)}
+details[open]>:not(summary){animation:rise .3s var(--ease)}
+
+/* Motion */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes phone{from{opacity:0;transform:translateY(32px)}}
+.hero-visual .frame{animation:phone .8s var(--ease) both}
+.hero-visual .frame:nth-child(2){animation-delay:.12s}
+.panel.enter .pts li{animation:rise .35s var(--ease) both}
+.panel.enter .pts li:nth-child(2){animation-delay:.04s}
+.panel.enter .pts li:nth-child(3){animation-delay:.08s}
+.panel.enter .pts li:nth-child(4){animation-delay:.12s}
+.panel.enter .shot{animation:phone .45s var(--ease) both}
+.panel.enter .shot:nth-child(2){animation-delay:.07s}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+.facts div{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -484,7 +527,7 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-al]").forEach(function(n){n.setAttribute("aria-label",d[n.getAttribute("data-i18n-al")])});
   renderLook();renderTabs();renderRelease();loadLog();renderNote();renderExamples();search();show();
 }
-$("lang").addEventListener("click",function(){lang=lang==="tr"?"en":"tr";try{localStorage.setItem("vm-lang",lang)}catch(e){}applyLang()});
+$("lang").addEventListener("click",function(){lang=lang==="tr"?"en":"tr";try{localStorage.setItem("vm-lang",lang)}catch(e){}smooth(applyLang)});
 
 var HUES=[18,212,162,348,40];
 function setHue(h){document.documentElement.style.setProperty("--l",{18:"40%",212:"42%",162:"26%",348:"43%",40:"30%"}[h]);document.documentElement.style.setProperty("--h",h)}
@@ -497,7 +540,7 @@ function renderLook(){
   var sw=$("sw");if(!sw.childNodes.length)HUES.forEach(function(x,i){var b=document.createElement("button");b.type="button";b.style.setProperty("--c",x);b.setAttribute("aria-label",["Turuncu / Orange","Mavi / Blue","Yeşil / Green","Kırmızı / Red","Sarı / Amber"][i]);b.addEventListener("click",function(){setHue(x);try{localStorage.setItem("vm-hue",x)}catch(e){}renderLook()});sw.appendChild(b)});
   Array.prototype.forEach.call(sw.children,function(b,i){b.setAttribute("aria-pressed",HUES[i]===h?"true":"false")});
 }
-document.querySelectorAll("#seg-theme button").forEach(function(b){b.addEventListener("click",function(){setTheme(b.getAttribute("data-v"))})});
+document.querySelectorAll("#seg-theme button").forEach(function(b){b.addEventListener("click",function(){smooth(function(){setTheme(b.getAttribute("data-v"))})})});
 $("look").addEventListener("click",function(e){e.stopPropagation();var on=!$("pop").classList.contains("on");$("pop").classList.toggle("on",on);$("look").setAttribute("aria-expanded",on?"true":"false")});
 document.addEventListener("click",function(e){if(!e.target.closest(".menu")){$("pop").classList.remove("on");$("look").setAttribute("aria-expanded","false")}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){$("pop").classList.remove("on");$("look").setAttribute("aria-expanded","false")}});
@@ -507,8 +550,9 @@ function renderTabs(){
   var d=T[lang].tabs,tb=$("tabs");tb.textContent="";
   d.forEach(function(t,i){
     var b=document.createElement("button");b.type="button";b.className="tab";b.setAttribute("role","tab");b.id="tab"+i;b.setAttribute("aria-selected",i===tabIx?"true":"false");b.setAttribute("aria-controls","panel");b.tabIndex=i===tabIx?0:-1;b.textContent=t[0];
-    b.addEventListener("click",function(){tabIx=i;renderTabs();$("tab"+i).focus({preventScroll:true})});
-    b.addEventListener("keydown",function(e){if(/^Arrow/.test(e.key)){tabIx=(i+(/Right|Down/.test(e.key)?1:d.length-1))%d.length;renderTabs();$("tab"+tabIx).focus()}});
+    b.addEventListener("click",function(){tabIx=i;renderTabs();$("tab"+i).focus({preventScroll:true});enter()});
+    b.addEventListener("pointerdown",function(){t[1].forEach(function(n){new Image().src="assets/img/"+n+".webp"})});
+    b.addEventListener("keydown",function(e){if(/^Arrow/.test(e.key)){tabIx=(i+(/Right|Down/.test(e.key)?1:d.length-1))%d.length;renderTabs();$("tab"+tabIx).focus();enter()}});
     tb.appendChild(b);
   });
   var t=d[tabIx],p=$("panel");p.setAttribute("aria-labelledby","tab"+tabIx);p.textContent="";
@@ -518,6 +562,12 @@ function renderTabs(){
   t[1].forEach(function(n){var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src="assets/img/"+n+".webp";im.alt=t[0];im.width=540;im.height=1230;im.loading="lazy";sh.appendChild(im);box.appendChild(sh)});
   p.appendChild(txt);p.appendChild(box);
 }
+
+function enter(){var p=$("panel");p.classList.remove("enter");void p.offsetWidth;p.classList.add("enter")}
+function smooth(fn){if(document.startViewTransition&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.startViewTransition(fn);else fn()}
+var links=document.querySelectorAll(".nav a");
+function spy(){var cur=null,best=-1e9;links.forEach(function(a){var t=document.querySelector(a.getAttribute("href")).getBoundingClientRect().top;if(t<=160&&t>best){best=t;cur=a}});links.forEach(function(a){a.setAttribute("aria-current",a===cur?"true":"false")})}
+addEventListener("scroll",spy,{passive:true});spy();
 
 var hats=null;
 function fold(s){return s.replace(/İ/g,"i").replace(/I/g,"i").replace(/ı/g,"i").toLocaleLowerCase("tr").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c")}
