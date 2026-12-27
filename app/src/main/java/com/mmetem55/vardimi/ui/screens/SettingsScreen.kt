@@ -339,7 +339,6 @@ private fun LockScreenCard(onOpenSettings: () -> Unit) {
     SectionCard("Kilit ekranı modu") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text("Kilit ekranı modu", style = MaterialTheme.typography.titleSmall)
                 Hint("Ana sayfa, harita, hat, durak, Nasıl Giderim?, favoriler ve duyurular kilit ekranında gösterilir.")
             }
             Switch(enabled, { v ->
