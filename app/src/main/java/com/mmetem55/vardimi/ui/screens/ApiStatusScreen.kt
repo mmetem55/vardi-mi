@@ -226,8 +226,8 @@ private val ENDPOINTS = listOf(
         "https://api.teknikzeka.net/eczane/api.php?islem=nobetci&il=ISTANBUL"
     ),
     EndpointSpec(
-        "afad", "Diğer Servisler", "AFAD Son Depremler",
-        "https://servisnet.afad.gov.tr/apigateway/deprem/apiv2/event/filter?limit=1&orderby=timedesc"
+        "quakes", "Diğer Servisler", "Son Depremler API (Kandilli/AFAD)",
+        "https://api.orhanaydogdu.com.tr/deprem/status"
     ),
     EndpointSpec(
         "dams", "Diğer Servisler", "Baraj Doluluk (dolulukorani.com)",
