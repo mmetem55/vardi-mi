@@ -4,6 +4,7 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Yerel şifreli kasa yedeklemeden izole edildi, Android yedekleme için geçici aktarım eklendi**
 - **Kilit ekranı bildirimi kaldırıldı, güvenlik/bellek iyileştirmeleri ve Rust şifreli kasa eklendi**
 - **Kilit ekranı üst çubuğu tüm ekranlarla zenginleştirildi ve küçültülebilir yapıldı**
 - **Kilit ekranı üst çubuğu yeniden tasarlandı ve ayarlar tek seçeneğe indirildi**
