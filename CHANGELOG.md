@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Özel gün bildirimleri düz ve sade hale getirildi**
 - **Özel gün bildirimleri resimsiz, 11 ayrı çok katmanlı XML vektör ikon ile yenilendi**
 - **Özel gün bildirimleri temalı ikonlar, dairesel rozet ve BigPictureStyle banner ile donatıldı**
 - **Özel günler için 11 XML vektör ikonu, doğru ay-yıldız geometrisi ve detaylı motifler eklendi**
