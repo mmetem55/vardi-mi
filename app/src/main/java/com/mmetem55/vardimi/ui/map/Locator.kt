@@ -12,7 +12,11 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.view.Surface
+import android.view.WindowManager
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -26,31 +30,200 @@ import org.maplibre.android.geometry.LatLng
 /** One position sample with the extras a moving marker needs. [speed] is m/s, [bearing] degrees from north. */
 class Fix(val lat: Double, val lon: Double, val speed: Float, val bearing: Float, val hasBearing: Boolean, val acc: Float, val time: Long)
 
-/** Rotation-vector compass, low-pass filtered, corrected to true north. */
+/**
+ * Android 7–17 (API 24–37) resilient compass with automatic hardware fallback chain:
+ *  1. TYPE_ROTATION_VECTOR (9-axis fused: accel + mag + gyro)
+ *  2. TYPE_GEOMAGNETIC_ROTATION_VECTOR (6-axis fused: accel + mag, no gyro)
+ *  3. TYPE_ACCELEROMETER + TYPE_MAGNETIC_FIELD (classic raw fusion via getRotationMatrix)
+ *
+ * Includes a 1.2s watchdog for devices like Meizu Note 8 (Flyme / Android 8.1) whose
+ * virtual rotation-vector HAL registers cleanly yet emits no valid events.
+ */
 object Compass {
-    @Suppress("DEPRECATION")
+    private const val MODE_ROTATION = 0
+    private const val MODE_GEOMAG = 1
+    private const val MODE_ACCEL_MAG = 2
+
     fun start(ctx: Context, declination: () -> Float, onHeading: (Float) -> Unit): () -> Unit {
-        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        val sensor = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) ?: return {}
-        val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
-        val rm = FloatArray(9); val rm2 = FloatArray(9); val o = FloatArray(3)
-        var sx = 0.0; var sy = 0.0; var last = 0L; var init = false
-        val l = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                val now = e.timestamp / 1_000_000; if (now - last < 66) return; last = now
-                SensorManager.getRotationMatrixFromVector(rm, e.values)
-                val (ax, ay) = when (wm.defaultDisplay.rotation) { android.view.Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X; android.view.Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y; android.view.Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X; else -> SensorManager.AXIS_X to SensorManager.AXIS_Y }
-                SensorManager.remapCoordinateSystem(rm, ax, ay, rm2); SensorManager.getOrientation(rm2, o)
-                val a = o[0].toDouble()
-                if (!init) { sx = Math.cos(a); sy = Math.sin(a); init = true } else { sx += 0.3 * (Math.cos(a) - sx); sy += 0.3 * (Math.sin(a) - sy) }
-                onHeading(((Math.toDegrees(Math.atan2(sy, sx)) + declination() + 360) % 360).toFloat())
+        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return {}
+        val handler = Handler(Looper.getMainLooper())
+        val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+
+        val rm = FloatArray(9)
+        val rm2 = FloatArray(9)
+        val orientation = FloatArray(3)
+        val rv4 = FloatArray(4)
+
+        val accel = FloatArray(3)
+        val mag = FloatArray(3)
+        var hasAccel = false
+        var hasMag = false
+
+        var sx = 0.0
+        var sy = 0.0
+        var initHeading = false
+        var lastEmitMs = 0L
+        var stopped = false
+        var mode = -1
+        var gotValidEvent = false
+
+        fun displayRotation(): Int {
+            return if (Build.VERSION.SDK_INT >= 30) {
+                runCatching { ctx.display?.rotation }.getOrNull() ?: Surface.ROTATION_0
+            } else {
+                @Suppress("DEPRECATION")
+                runCatching { wm?.defaultDisplay?.rotation }.getOrNull() ?: Surface.ROTATION_0
             }
-            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
         }
-        sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI)
-        return { sm.unregisterListener(l) }
+
+        fun emitFromMatrix(matrix: FloatArray) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastEmitMs < 66L) return
+            val (ax, ay) = when (displayRotation()) {
+                Surface.ROTATION_90 -> SensorManager.AXIS_Y to SensorManager.AXIS_MINUS_X
+                Surface.ROTATION_180 -> SensorManager.AXIS_MINUS_X to SensorManager.AXIS_MINUS_Y
+                Surface.ROTATION_270 -> SensorManager.AXIS_MINUS_Y to SensorManager.AXIS_X
+                else -> SensorManager.AXIS_X to SensorManager.AXIS_Y
+            }
+            if (!SensorManager.remapCoordinateSystem(matrix, ax, ay, rm2)) return
+            SensorManager.getOrientation(rm2, orientation)
+            val rad = orientation[0].toDouble()
+            if (!rad.isFinite()) return
+
+            lastEmitMs = now
+            gotValidEvent = true
+            val c = Math.cos(rad)
+            val s = Math.sin(rad)
+            if (!initHeading) {
+                sx = c
+                sy = s
+                initHeading = true
+            } else {
+                sx += 0.28 * (c - sx)
+                sy += 0.28 * (s - sy)
+            }
+            val decl = runCatching { declination() }.getOrDefault(0f)
+            val deg = ((Math.toDegrees(Math.atan2(sy, sx)) + decl + 360.0) % 360.0).toFloat()
+            if (deg.isFinite()) onHeading(deg)
+        }
+
+        var listener: SensorEventListener? = null
+        var watchdog: Runnable? = null
+
+        fun unregisterCurrent() {
+            watchdog?.let { handler.removeCallbacks(it) }
+            watchdog = null
+            listener?.let { runCatching { sm.unregisterListener(it) }.let {} }
+            listener = null
+        }
+
+        fun activate(nextMode: Int) {
+            if (stopped || nextMode > MODE_ACCEL_MAG) return
+            unregisterCurrent()
+            mode = nextMode
+            gotValidEvent = false
+
+            val l = object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) {
+                    if (stopped) return
+                    when (e.sensor.type) {
+                        Sensor.TYPE_ROTATION_VECTOR, Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR -> {
+                            val vals = e.values
+                            if (vals.size < 3) return
+                            if (vals[0] == 0f && vals[1] == 0f && vals[2] == 0f) return
+                            if (vals.size > 4) {
+                                System.arraycopy(vals, 0, rv4, 0, 4)
+                                runCatching { SensorManager.getRotationMatrixFromVector(rm, rv4) }.getOrNull() ?: return
+                            } else {
+                                runCatching { SensorManager.getRotationMatrixFromVector(rm, vals) }.getOrNull() ?: return
+                            }
+                            emitFromMatrix(rm)
+                        }
+                        Sensor.TYPE_ACCELEROMETER -> {
+                            if (e.values.size < 3) return
+                            if (!hasAccel) {
+                                accel[0] = e.values[0]; accel[1] = e.values[1]; accel[2] = e.values[2]
+                                hasAccel = true
+                            } else {
+                                val alpha = 0.25f
+                                accel[0] += alpha * (e.values[0] - accel[0])
+                                accel[1] += alpha * (e.values[1] - accel[1])
+                                accel[2] += alpha * (e.values[2] - accel[2])
+                            }
+                            if (hasMag && SensorManager.getRotationMatrix(rm, null, accel, mag)) {
+                                emitFromMatrix(rm)
+                            }
+                        }
+                        Sensor.TYPE_MAGNETIC_FIELD -> {
+                            if (e.values.size < 3) return
+                            if (!hasMag) {
+                                mag[0] = e.values[0]; mag[1] = e.values[1]; mag[2] = e.values[2]
+                                hasMag = true
+                            } else {
+                                val alpha = 0.25f
+                                mag[0] += alpha * (e.values[0] - mag[0])
+                                mag[1] += alpha * (e.values[1] - mag[1])
+                                mag[2] += alpha * (e.values[2] - mag[2])
+                            }
+                            if (hasAccel && SensorManager.getRotationMatrix(rm, null, accel, mag)) {
+                                emitFromMatrix(rm)
+                            }
+                        }
+                    }
+                }
+                override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+            }
+            listener = l
+
+            val registered = when (nextMode) {
+                MODE_ROTATION -> {
+                    val s = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+                    s != null && sm.registerListener(l, s, SensorManager.SENSOR_DELAY_UI, handler)
+                }
+                MODE_GEOMAG -> {
+                    val s = sm.getDefaultSensor(Sensor.TYPE_GEOMAGNETIC_ROTATION_VECTOR)
+                    s != null && sm.registerListener(l, s, SensorManager.SENSOR_DELAY_UI, handler)
+                }
+                else -> {
+                    val a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                    val m = sm.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+                    if (a != null && m != null) {
+                        val ra = sm.registerListener(l, a, SensorManager.SENSOR_DELAY_UI, handler)
+                        val rmOk = sm.registerListener(l, m, SensorManager.SENSOR_DELAY_UI, handler)
+                        ra && rmOk
+                    } else {
+                        false
+                    }
+                }
+            }
+
+            if (!registered) {
+                activate(nextMode + 1)
+                return
+            }
+
+            // Watchdog: if a virtual rotation sensor silently emits no valid readings, drop down automatically.
+            if (nextMode < MODE_ACCEL_MAG) {
+                val r = Runnable {
+                    if (!stopped && !gotValidEvent && mode == nextMode) {
+                        activate(nextMode + 1)
+                    }
+                }
+                watchdog = r
+                handler.postDelayed(r, 1200L)
+            }
+        }
+
+        activate(MODE_ROTATION)
+
+        return {
+            stopped = true
+            unregisterCurrent()
+        }
     }
-    fun declination(lat: Double, lon: Double): Float = GeomagneticField(lat.toFloat(), lon.toFloat(), 50f, System.currentTimeMillis()).declination
+
+    fun declination(lat: Double, lon: Double): Float =
+        runCatching { GeomagneticField(lat.toFloat(), lon.toFloat(), 50f, System.currentTimeMillis()).declination }.getOrDefault(0f)
 }
 
 /** Location without a Google dependency. */
