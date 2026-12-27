@@ -2,6 +2,7 @@
 
 ## 0.3.2
 
+- **Kilit ekranı bildirimi kaldırıldı, güvenlik/bellek iyileştirmeleri ve Rust şifreli kasa eklendi**
 - **Kilit ekranı üst çubuğu tüm ekranlarla zenginleştirildi ve küçültülebilir yapıldı**
 - **Kilit ekranı üst çubuğu yeniden tasarlandı ve ayarlar tek seçeneğe indirildi**
 - **Android 7-17 uyumlu kilit ekranı modu ve hızlı geçiş HUD'ı eklendi**
