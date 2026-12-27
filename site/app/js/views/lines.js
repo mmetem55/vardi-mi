@@ -1,233 +1,207 @@
-import { h, fold, store, istanbulNow, searchBox, rowLink, failNote, ICONS } from "../core.js";
-import { loadBus, loadSchedule, loadMeta, iettSoap } from "../data.js";
-import { createMap, clearMaps } from "../map.js";
+/* İETT Hatları & Detay — Prebuilt repo schedules, route map & stop sequence */
 
-function lineRow(l) {
-  return rowLink(
-    `#/hat/${encodeURIComponent(l[0])}`,
-    l[0],
-    l[1],
-    `${l[2].toLocaleString("tr-TR")} km · yaklaşık ${l[3]} dk`
-  );
-}
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, istanbulNow, infoNote, emptyState } from "../core.js";
+import { loadBus, loadSchedule, loadMeta } from "../data.js";
+import { createMap, drawRouteLine } from "../map.js";
 
-export function renderLines(view, isCurrent, retry) {
-  const savedQ = store("q") || "";
-  const { el: searchEl, input } = searchBox("Hat kodu veya güzergah ara", savedQ);
-  const examples = h("div", { class: "ex" },
-    ["25G", "15F", "34", "11ÜS", "500T", "Kadıköy"].map((s) =>
-      h("button", { type: "button", onclick: () => { input.value = s; input.dispatchEvent(new Event("input")); } }, s)
-    )
-  );
-  const favBox = h("div");
-  const list = h("ul", { class: "list", "aria-live": "polite" }, h("li", { class: "empty" }, "Hatlar yükleniyor…"));
-  view.append(
-    h("div", { class: "page-head" }, h("h1", {}, "İETT hatları")),
-    h("p", { class: "muted" }, "Kayıtlı hat, güzergah ve sefer saatleri."),
-    searchEl,
-    examples,
-    favBox,
-    list
-  );
+export function renderLines(root) {
+  const wrap = h("div", { class: "view-enter" });
+  root.appendChild(wrap);
+  wrap.appendChild(backBtn("Daha fazla", "#/more"));
+  wrap.appendChild(pageHead("İETT Hatları", "Hat kodu veya güzergâh adıyla arayın."));
 
-  loadBus().then((d) => {
-    if (!isCurrent()) return;
-    function draw() {
-      const q = fold(input.value.trim());
-      store("q", input.value);
-      const favs = store("fav") || [];
-      favBox.replaceChildren();
-      if (!q && favs.length) {
-        favBox.append(
-          h("h2", {}, "Favoriler"),
-          h("ul", { class: "list" }, d.lines.filter((l) => favs.includes(l[0])).map(lineRow)),
-          h("h2", {}, "Tüm hatlar")
-        );
-      }
-      const found = d.lines
-        .filter((l) => !q || fold(`${l[0]} ${l[1]}`).includes(q))
-        .sort((a, b) => (q ? (fold(b[0]).startsWith(q) ? 1 : 0) - (fold(a[0]).startsWith(q) ? 1 : 0) : 0));
-      list.replaceChildren(...found.slice(0, 60).map(lineRow));
-      if (!found.length) {
-        list.append(h("li", { class: "empty" }, "Eşleşen hat bulunamadı."));
-      } else if (found.length > 60) {
-        list.append(h("li", { class: "empty" }, `${found.length} hattın ilk 60'ı gösteriliyor. Aramayı daraltın.`));
-      }
-    }
-    input.addEventListener("input", draw);
-    draw();
-  }).catch(() => {
-    if (isCurrent()) failNote(list, "Hat verisi yüklenemedi.", retry);
-  });
-}
+  const listBox = h("div", { class: "card-stack", style: { marginTop: "14px" } });
+  let busData = null;
 
-let lastLiveAt = 0;
-
-function queryLive(code, box, mapEl) {
-  if (Date.now() - lastLiveAt < 15000) {
-    box.replaceChildren(h("p", { class: "muted" }, "Yeni sorgu için birkaç saniye bekleyin."));
-    return;
-  }
-  lastLiveAt = Date.now();
-  box.replaceChildren(h("p", { class: "muted" }, "Canlı araç konumu sorgulanıyor…"));
-  iettSoap("FiloDurum/SeferGerceklesme.asmx", "GetHatOtoKonum_json", { HatKodu: code })
-    .then((arr) => {
-      if (!Array.isArray(arr)) throw new Error("Beklenmeyen yanıt");
-      let count = 0;
-      arr.forEach((v) => {
-        const o = {};
-        for (const k in v) o[k.toLowerCase()] = v[k];
-        const la = parseFloat(o.enlem);
-        const lo = parseFloat(o.boylam);
-        if (!mapEl.map || !isFinite(la) || !isFinite(lo)) return;
-        count++;
-        L.circleMarker([la, lo], {
-          radius: 7,
-          color: "#ffffff",
-          weight: 2,
-          fillColor: "#1d5fd1",
-          fillOpacity: 1,
-        }).bindTooltip(String(o.kapino || "Araç")).addTo(mapEl.map);
-      });
-      box.replaceChildren(
-        h("p", { class: "muted" }, count ? `${count} canlı araç haritada gösteriliyor.` : "Bu hatta şu an araç görünmüyor.")
-      );
-    })
-    .catch(() => {
-      failNote(box, "Tarayıcı güvenlik kısıtlaması (CORS) nedeniyle canlı konum doğrudan alınamadı. Android uygulamasında kullanılabilir.");
-    });
-}
-
-export function renderLineDetail(view, code, isCurrent, retry) {
-  const body = h("div", {}, h("p", { class: "empty" }, "Yükleniyor…"));
-  view.append(body);
-
-  loadBus().then((d) => {
-    if (!isCurrent()) return;
-    const info = d.lines.find((l) => l[0] === code);
-    const dirs = d.routes[code] || {};
-    const keys = Object.keys(dirs);
-    if (!info) {
-      failNote(body, "Bu hat bulunamadı.");
+  const draw = (raw = "") => {
+    clear(listBox);
+    if (!busData) { listBox.appendChild(h("div", { class: "loading-row" }, "Hatlar yükleniyor…")); return; }
+    const q = fold(raw);
+    const items = q
+      ? busData.lines.filter((l) => fold(l[0]).includes(q) || fold(l[1]).includes(q)).slice(0, 60)
+      : busData.lines.slice(0, 40);
+    if (!items.length) {
+      listBox.appendChild(emptyState("bus", "Hat bulunamadı", "Farklı bir hat kodu veya semt adı deneyin."));
       return;
     }
+    items.forEach((l) => {
+      listBox.appendChild(menuRow({
+        badge: l[0],
+        title: l[1],
+        sub: [l[2] ? `${String(l[2]).replace(".", ",")} km` : "", l[3] ? `${l[3]} dk` : "", l[4] || ""].filter(Boolean).join(" · "),
+        href: `#/lines/${encodeURIComponent(l[0])}`,
+      }));
+    });
+  };
 
-    let dir = keys[0];
-    let day = istanbulNow().day;
-    const content = h("div");
+  const sbox = searchBox("Hat ara (ör. 15F, 500T, Kadıköy)…", "", (v) => draw(v));
+  wrap.appendChild(sbox.el);
+  wrap.appendChild(listBox);
+
+  loadBus().then((d) => { busData = d; draw(sbox.input.value); }).catch(() => {
+    clear(listBox);
+    listBox.appendChild(infoNote("Hat verileri yüklenemedi. Sayfayı yenilemeyi deneyin.", "err"));
+  });
+}
+
+export function renderLineDetail(root, code) {
+  const wrap = h("div", { class: "view-enter" });
+  root.appendChild(wrap);
+  wrap.appendChild(backBtn("Hatlar", "#/lines"));
+
+  const body = h("div");
+  body.appendChild(h("div", { class: "loading-row" }, "Hat bilgileri yükleniyor…"));
+  wrap.appendChild(body);
+
+  let mapCtx = null;
+
+  Promise.all([loadBus(), loadSchedule(code).catch(() => null), loadMeta().catch(() => null)]).then(([bus, sched, meta]) => {
+    clear(body);
+    const info = bus.lines.find((l) => l[0] === code) || [code, code, "", "", ""];
+    const rt = bus.routes[code] || {};
+    const dirs = ["G", "D"].filter((k) => (rt[k]?.length || 0) > 0 || (sched?.[istanbulNow().dayKey]?.[k]?.length || 0) > 0);
+    let dir = dirs[0] || "G";
+    const now = istanbulNow();
+    let day = now.dayKey;
 
     const favBtn = h("button", {
-      class: "btn",
+      class: `icon-btn ${isFav("lines", code) ? "active" : ""}`,
       type: "button",
+      "aria-label": isFav("lines", code) ? "Favorilerden çıkar" : "Favorilere ekle",
       onclick: () => {
-        const favs = store("fav") || [];
-        const i = favs.indexOf(code);
-        if (i > -1) favs.splice(i, 1);
-        else favs.push(code);
-        store("fav", favs);
-        syncFav();
+        const added = toggleFav("lines", { id: code, name: info[1] });
+        favBtn.classList.toggle("active", added);
+        clear(favBtn);
+        favBtn.appendChild(icon(added ? "starFill" : "star"));
       },
-    });
-    function syncFav() {
-      const on = (store("fav") || []).includes(code);
-      favBtn.replaceChildren(ICONS.star(), on ? "Favorilerden çıkar" : "Favorilere ekle");
-      favBtn.setAttribute("aria-pressed", String(on));
-    }
-    syncFav();
+    }, icon(isFav("lines", code) ? "starFill" : "star"));
 
-    function btnGroup(items, current, onPick) {
-      return h("div", { class: "bar" },
-        items.map(([k, lbl]) =>
-          h("button", {
-            class: "btn",
-            type: "button",
-            "aria-pressed": String(k === current),
-            onclick: () => onPick(k),
-          }, lbl)
-        )
-      );
+    body.appendChild(pageHead(info[0], info[1], favBtn));
+
+    const metaParts = [
+      info[2] ? `${String(info[2]).replace(".", ",")} km` : "",
+      info[3] ? `Yaklaşık ${info[3]} dk` : "",
+      info[4] || "",
+      meta?.tarife ? `Tarife: ${meta.tarife}` : "",
+    ].filter(Boolean);
+    if (metaParts.length) {
+      body.appendChild(h("div", { class: "chips", style: { marginBottom: "14px" } },
+        metaParts.map((t) => h("span", { class: "pill" }, t)),
+      ));
     }
 
-    function draw() {
-      clearMaps();
-      const pts = (dirs[dir] || [])
-        .map((id) => {
-          const s = d.stops[id];
-          return s ? [s[0], s[1], s[2], id] : null;
-        })
-        .filter(Boolean);
+    body.appendChild(infoNote("Canlı araç konumu tarayıcıdan erişilemiyor; planlanan sefer saatleri ve güzergâh gösteriliyor."));
 
-      const mapEl = createMap(pts, "Hat güzergahı", { drawLine: true });
-      const liveBox = h("div");
-      const timesBox = h("div", {}, h("p", { class: "muted" }, "Sefer saatleri yükleniyor…"));
+    const mapEl = h("div", { class: "mini-map", style: { marginTop: "14px" } });
+    body.appendChild(mapEl);
+    mapCtx = createMap(mapEl, { zoom: 12 });
+    let lineLayer = null;
 
-      content.replaceChildren(
-        keys.length > 1
-          ? btnGroup(keys.map((k) => {
-              const a = dirs[k];
-              const last = d.stops[a[a.length - 1]];
-              return [k, `${last ? last[0] : k} yönü`];
-            }), dir, (k) => { dir = k; draw(); })
-          : null,
-        mapEl,
-        h("div", { class: "bar" },
-          h("button", { class: "btn", type: "button", onclick: () => queryLive(code, liveBox, mapEl) }, "Canlı araçları sorgula")
-        ),
-        liveBox,
-        h("h2", {}, "Planlanan seferler"),
-        btnGroup([["I", "Hafta içi"], ["C", "Cumartesi"], ["P", "Pazar"]], day, (k) => { day = k; draw(); }),
-        timesBox,
-        h("h2", {}, `Duraklar (${pts.length})`),
-        h("ul", { class: "list" }, pts.map((p, i) => rowLink(`#/durak/${p[3]}`, String(i + 1), p[0], d.stops[p[3]][3])))
-      );
+    const drawMap = () => {
+      if (lineLayer) mapCtx.map.removeLayer(lineLayer);
+      const stops = (rt[dir] || []).map((id) => bus.stops[id]).filter(Boolean);
+      const coords = stops.map((s) => [s[1], s[2]]);
+      if (coords.length) lineLayer = drawRouteLine(mapCtx, coords, { color: "#F2B05E" });
+    };
 
-      Promise.all([loadSchedule(code), loadMeta()])
-        .then(([sched, meta]) => {
-          if (!isCurrent()) return;
-          const list = (sched[day] || {})[dir] || [];
-          const now = istanbulNow();
-          let markedNext = false;
-          if (!list.length) {
-            timesBox.replaceChildren(h("p", { class: "muted" }, "Bu gün ve yön için kayıtlı sefer yok."));
-            return;
-          }
-          timesBox.replaceChildren(
-            h("div", { class: "times" },
-              list.map((x) => {
-                const m = (+x.slice(0, 2)) * 60 + (+x.slice(3, 5));
-                let cls = "";
-                if (day === now.day) {
-                  if (m < now.min) cls = "past";
-                  else if (!markedNext) { cls = "next"; markedNext = true; }
-                }
-                return h("span", { class: cls }, x);
-              })
-            ),
-            h("p", { class: "muted" },
-              `Kayıtlı tarife: ${meta.tarife.split("-").reverse().join(".")}. Saatler ilk duraktan kalkışı gösterir.`
-            )
-          );
-        })
-        .catch(() => {
-          if (isCurrent()) failNote(timesBox, "Bu hat için kayıtlı sefer saati bulunamadı.");
+    const dirHost = h("div", { style: { marginTop: "14px" } });
+    const dayHost = h("div", { style: { marginTop: "10px" } });
+    const timeHost = h("div", { style: { marginTop: "12px" } });
+    const stopsHost = h("div", { class: "card-stack", style: { marginTop: "10px" } });
+
+    const renderDynamic = () => {
+      drawMap();
+      clear(timeHost);
+      const list = sched?.[day]?.[dir] || [];
+      if (!list.length) {
+        timeHost.appendChild(infoNote("Bu gün ve yön için kayıtlı sefer saati bulunmuyor."));
+      } else {
+        const grid = h("div", { class: "time-grid" });
+        let nextMarked = false;
+        list.forEach((raw) => {
+          const clean = String(raw).replace("*", "");
+          const [hh, mm] = clean.split(":").map(Number);
+          const mins = hh * 60 + mm;
+          const isToday = day === now.dayKey;
+          const past = isToday && mins < now.mins;
+          const isNext = isToday && !nextMarked && mins >= now.mins;
+          if (isNext) nextMarked = true;
+          grid.appendChild(h("div", {
+            class: `time-cell ${past ? "past" : ""} ${isNext ? "next" : ""}`,
+            title: String(raw).includes("*") ? "Özel / notlu sefer" : "",
+          }, raw));
         });
+        timeHost.appendChild(h("div", { class: "card" },
+          h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+            h("strong", { style: { fontSize: "14px" } }, `Sefer saatleri (${list.length})`),
+            list.some((x) => String(x).includes("*")) ? h("span", { class: "row-sub", style: { margin: 0 } }, "* notlu sefer") : null,
+          ),
+          grid,
+        ));
+      }
+
+      clear(stopsHost);
+      const stIds = rt[dir] || [];
+      stIds.forEach((id, idx) => {
+        const s = bus.stops[id];
+        if (!s) return;
+        stopsHost.appendChild(h("a", { class: "menu-row", href: `#/stops/${encodeURIComponent(id)}`, style: { minHeight: "58px", padding: "10px 14px" } },
+          h("span", { class: "stop-seq" }, String(idx + 1)),
+          h("div", { class: "row-body" },
+            h("div", { class: "row-title" }, s[0]),
+            h("div", { class: "row-sub" }, `${s[3] || "İstanbul"} · Kod ${id}`),
+          ),
+          h("span", { class: "row-chev" }, icon("chev")),
+        ));
+      });
+    };
+
+    if (dirs.length > 1) {
+      const btns = [];
+      dirHost.appendChild(h("div", { class: "segmented" },
+        dirs.map((d) => {
+          const b = h("button", {
+            type: "button",
+            class: dir === d ? "active" : "",
+            onclick: () => {
+              dir = d;
+              btns.forEach((x) => x.el.classList.toggle("active", x.d === dir));
+              renderDynamic();
+            },
+          }, d === "G" ? "Gidiş" : "Dönüş");
+          btns.push({ d, el: b });
+          return b;
+        }),
+      ));
     }
 
-    body.replaceChildren(
-      h("div", { class: "bar", style: "margin-top:0" },
-        h("a", { class: "btn", href: "#/hat" }, ICONS.back(), "Hatlar")
-      ),
-      h("h1", {}, `${code} ${info[1]}`),
-      h("p", { class: "meta-row" },
-        h("span", {}, `${info[2].toLocaleString("tr-TR")} km`),
-        h("span", {}, `yaklaşık ${info[3]} dk`),
-        info[4] ? h("span", {}, info[4]) : null
-      ),
-      h("div", { class: "bar" }, favBtn),
-      content
-    );
-    draw();
+    const dayBtns = [];
+    dayHost.appendChild(h("div", { class: "segmented" },
+      [["I", "Hafta içi"], ["C", "Cumartesi"], ["P", "Pazar"]].map(([k, lbl]) => {
+        const b = h("button", {
+          type: "button",
+          class: day === k ? "active" : "",
+          onclick: () => {
+            day = k;
+            dayBtns.forEach((x) => x.el.classList.toggle("active", x.k === day));
+            renderDynamic();
+          },
+        }, lbl);
+        dayBtns.push({ k, el: b });
+        return b;
+      }),
+    ));
+
+    body.appendChild(dirHost);
+    body.appendChild(dayHost);
+    body.appendChild(timeHost);
+    body.appendChild(h("div", { class: "section-label" }, "Güzergâh durakları"));
+    body.appendChild(stopsHost);
+    renderDynamic();
   }).catch(() => {
-    if (isCurrent()) failNote(body, "Hat verisi yüklenemedi.", retry);
+    clear(body);
+    body.appendChild(infoNote("Hat verileri yüklenemedi.", "err"));
   });
+
+  return () => { if (mapCtx) mapCtx.destroy(); };
 }

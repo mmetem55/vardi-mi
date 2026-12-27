@@ -1,65 +1,141 @@
-import { clearMaps } from "./map.js";
+/* Vardı mı? Beta — Hash router & navigation shell */
+
+import { applyAppearance, clear, icon, h } from "./core.js";
+import { renderHome } from "./views/home.js";
+import { renderMapView } from "./views/map.js";
+import { renderFavorites } from "./views/favorites.js";
+import { renderNews } from "./views/news.js";
+import { renderMore } from "./views/more.js";
 import { renderLines, renderLineDetail } from "./views/lines.js";
-import { renderStopDetail, renderNearby } from "./views/stops.js";
-import { renderTransitList, renderTransitDetail } from "./views/transit.js";
-import { renderCity } from "./views/city.js";
-import { renderAbout } from "./views/about.js";
+import { renderStops, renderStopDetail } from "./views/stops.js";
+import { renderTransit } from "./views/transit.js";
+import { renderCity, renderParks, renderPharmacy } from "./views/city.js";
+import { renderSettings } from "./views/settings.js";
 
-const view = document.getElementById("view");
-let token = 0;
+const NAV_ITEMS = [
+  { id: "home", label: "Ana sayfa", icon: "home", href: "#/" },
+  { id: "map", label: "Harita", icon: "map", href: "#/map" },
+  { id: "fav", label: "Favoriler", icon: "star", href: "#/fav" },
+  { id: "news", label: "Duyurular", icon: "news", href: "#/news" },
+  { id: "more", label: "Daha fazla", icon: "grid", href: "#/more" },
+];
 
-function toggleTheme() {
-  const root = document.documentElement;
-  const cur = root.getAttribute("data-theme");
-  const prefersDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  const next = cur ? (cur === "dark" ? "light" : "dark") : (prefersDark ? "light" : "dark");
-  root.setAttribute("data-theme", next);
-  try { localStorage.setItem("vm-theme", next); } catch { /* noop */ }
+function initBrandMarks() {
+  document.querySelectorAll(".brand-mark").forEach((el) => {
+    clear(el);
+    el.appendChild(icon("bus"));
+  });
 }
 
-const themeBtn = document.getElementById("theme-toggle");
-if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+function initNav() {
+  const rail = document.getElementById("rail-nav");
+  const bottom = document.getElementById("bottom-nav");
+  clear(rail);
+  clear(bottom);
+  NAV_ITEMS.forEach((it) => {
+    rail.appendChild(
+      h("a", { class: "rail-item", href: it.href, "data-nav": it.id },
+        icon(it.icon),
+        h("span", {}, it.label),
+      ),
+    );
+    bottom.appendChild(
+      h("a", { class: "bnav-item", href: it.href, "data-nav": it.id },
+        h("span", { class: "nav-pill" }, icon(it.icon)),
+        h("span", { class: "label" }, it.label),
+      ),
+    );
+  });
+}
+
+function activeNavFor(path) {
+  if (path === "/" || path === "") return "home";
+  if (path.startsWith("/map")) return "map";
+  if (path.startsWith("/fav")) return "fav";
+  if (path.startsWith("/news")) return "news";
+  return "more";
+}
+
+function syncNav(path) {
+  const id = activeNavFor(path);
+  document.querySelectorAll("[data-nav]").forEach((el) => {
+    const active = el.getAttribute("data-nav") === id;
+    el.classList.toggle("active", active);
+    if (active) el.setAttribute("aria-current", "page");
+    else el.removeAttribute("aria-current");
+  });
+}
+
+function syncTopbarActions(path) {
+  const box = document.getElementById("topbar-actions");
+  if (!box) return;
+  clear(box);
+  if (path !== "/settings") {
+    box.appendChild(
+      h("a", { class: "icon-btn", href: "#/settings", "aria-label": "Ayarlar" }, icon("settings")),
+    );
+  }
+}
+
+let cleanup = null;
 
 function route() {
-  token++;
-  const currentToken = token;
-  const isCurrent = () => currentToken === token;
-  clearMaps();
-
-  const parts = location.hash.replace(/^#\/?/, "").split("/");
-  const section = parts[0] || "hat";
-  let arg = null;
-  try { arg = parts[1] ? decodeURIComponent(parts[1]) : null; } catch { arg = null; }
-
-  view.replaceChildren();
-  view.style.animation = "none";
-  void view.offsetWidth;
-  view.style.animation = "";
-
-  if (section === "hat") {
-    arg ? renderLineDetail(view, arg, isCurrent, route) : renderLines(view, isCurrent, route);
-  } else if (section === "durak" && arg) {
-    renderStopDetail(view, arg, isCurrent, route);
-  } else if (section === "yakin") {
-    renderNearby(view, isCurrent);
-  } else if (section === "ulasim") {
-    arg ? renderTransitDetail(view, arg, isCurrent, route) : renderTransitList(view, isCurrent, route);
-  } else if (section === "sehir") {
-    renderCity(view, isCurrent);
-  } else if (section === "hakkinda") {
-    renderAbout(view);
-  } else {
-    renderLines(view, isCurrent, route);
+  if (cleanup) {
+    try { cleanup(); } catch {}
+    cleanup = null;
   }
+  const raw = location.hash.slice(1) || "/";
+  const path = raw.startsWith("/") ? raw : `/${raw}`;
+  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const main = document.getElementById("main");
+  const isMap = parts[0] === "map";
+  document.body.classList.toggle("is-map", isMap);
+  syncNav(path);
+  syncTopbarActions(path);
 
-  const activeNav = section === "durak" ? "hat" : section;
-  document.querySelectorAll(".nav a").forEach((a) => {
-    if (a.getAttribute("href") === `#/${activeNav}`) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
+  clear(main);
+  if (!isMap) window.scrollTo(0, 0);
 
-  window.scrollTo(0, 0);
+  let ret = null;
+  if (parts.length === 0) {
+    ret = renderHome(main);
+  } else if (parts[0] === "map") {
+    ret = renderMapView(main, parts.slice(1));
+  } else if (parts[0] === "fav") {
+    ret = renderFavorites(main);
+  } else if (parts[0] === "news") {
+    ret = renderNews(main);
+  } else if (parts[0] === "more") {
+    ret = renderMore(main);
+  } else if (parts[0] === "lines" && parts[1]) {
+    ret = renderLineDetail(main, parts[1]);
+  } else if (parts[0] === "lines") {
+    ret = renderLines(main);
+  } else if (parts[0] === "stops" && parts[1]) {
+    ret = renderStopDetail(main, parts[1]);
+  } else if (parts[0] === "stops") {
+    ret = renderStops(main);
+  } else if (parts[0] === "transit") {
+    ret = renderTransit(main, parts[1] || "f", parts[2] || null);
+  } else if (parts[0] === "city") {
+    ret = renderCity(main);
+  } else if (parts[0] === "parks") {
+    ret = renderParks(main);
+  } else if (parts[0] === "pharmacy") {
+    ret = renderPharmacy(main);
+  } else if (parts[0] === "settings") {
+    ret = renderSettings(main);
+  } else {
+    ret = renderHome(main);
+  }
+  if (typeof ret === "function") cleanup = ret;
 }
 
-addEventListener("hashchange", route);
+initBrandMarks();
+initNav();
+applyAppearance();
+window.addEventListener("hashchange", route);
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if ((localStorage.getItem("vm_theme_mode") || "dark") === "system") applyAppearance();
+});
 route();

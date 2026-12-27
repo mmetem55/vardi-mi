@@ -1,135 +1,154 @@
-import { h, kmBetween, fmtDist, searchBox, rowLink, failNote, ICONS } from "../core.js";
-import { loadBus, fetchJson, API } from "../data.js";
+/* Duraklar & Detay — Search, nearby stops, Photon lookup & passing lines */
+
+import { h, clear, icon, fold, pageHead, backBtn, searchBox, menuRow, isFav, toggleFav, kmBetween, fmtDist, infoNote, emptyState, toast } from "../core.js";
+import { loadBus } from "../data.js";
 import { createMap } from "../map.js";
 
-export function renderStopDetail(view, id, isCurrent, retry) {
-  const body = h("div", {}, h("p", { class: "empty" }, "Yükleniyor…"));
-  view.append(body);
+export function renderStops(root) {
+  const wrap = h("div", { class: "view-enter" });
+  root.appendChild(wrap);
+  wrap.appendChild(backBtn("Daha fazla", "#/more"));
 
-  loadBus().then((d) => {
-    if (!isCurrent()) return;
-    const s = d.stops[id];
-    if (!s) {
-      failNote(body, "Durak bulunamadı.");
+  const listBox = h("div", { class: "card-stack", style: { marginTop: "14px" } });
+  let busData = null;
+
+  const draw = (raw = "") => {
+    clear(listBox);
+    if (!busData) { listBox.appendChild(h("div", { class: "loading-row" }, "Duraklar yükleniyor…")); return; }
+    const q = fold(raw);
+    if (!q) {
+      listBox.appendChild(infoNote("Durak adı, ilçe veya 6 haneli durak koduyla arama yapın ya da yakınınızdaki durakları listeleyin."));
       return;
     }
-    const passing = Object.keys(d.routes).filter((c) =>
-      Object.keys(d.routes[c]).some((k) => d.routes[c][k].includes(id))
-    );
+    const hits = Object.entries(busData.stops)
+      .filter(([code, s]) => code.includes(q) || fold(s[0]).includes(q) || fold(s[3]).includes(q))
+      .slice(0, 50);
+    if (!hits.length) {
+      listBox.appendChild(emptyState("stop", "Durak bulunamadı", "Farklı bir durak adı veya kod deneyin."));
+      return;
+    }
+    hits.forEach(([code, s]) => {
+      listBox.appendChild(menuRow({
+        iconName: "stop",
+        tone: "neutral",
+        title: s[0],
+        sub: `${[s[3], s[4]].filter(Boolean).join(" · ") || "İstanbul"} · Kod ${code}`,
+        href: `#/stops/${encodeURIComponent(code)}`,
+      }));
+    });
+  };
 
-    body.replaceChildren(
-      h("div", { class: "bar", style: "margin-top:0" },
-        h("a", { class: "btn", href: "#/yakin" }, ICONS.back(), "Yakınımda")
-      ),
-      h("h1", {}, s[0]),
-      h("p", { class: "muted" }, [s[3], s[4] ? `${s[4]} yönü` : ""].filter(Boolean).join(" · ")),
-      createMap([[s[0], s[1], s[2]]], "Durağın konumu"),
-      h("div", { class: "bar" },
-        h("a", {
-          class: "btn main",
-          href: `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${s[1]},${s[2]}`,
-          target: "_blank",
-          rel: "noopener",
-        }, "Yürüyüş tarifi al")
-      ),
-      h("h2", {}, `Bu duraktan geçen hatlar (${passing.length})`),
-      h("ul", { class: "list" },
-        d.lines
-          .filter((l) => passing.includes(l[0]))
-          .map((l) => rowLink(`#/hat/${encodeURIComponent(l[0])}`, l[0], l[1], `${l[2].toLocaleString("tr-TR")} km · yaklaşık ${l[3]} dk`))
-      )
+  const findNearby = () => {
+    if (!navigator.geolocation) { toast("Tarayıcınız konum özelliğini desteklemiyor."); return; }
+    if (!busData) { toast("Durak verisi henüz yükleniyor."); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const near = Object.entries(busData.stops)
+          .map(([code, s]) => ({ code, s, d: kmBetween(latitude, longitude, s[1], s[2]) }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 20);
+        clear(listBox);
+        listBox.appendChild(h("div", { class: "section-label" }, "Size en yakın duraklar"));
+        near.forEach(({ code, s, d }) => {
+          listBox.appendChild(menuRow({
+            iconName: "stop",
+            title: s[0],
+            sub: `${fmtDist(d)} · ${s[3] || "İstanbul"} · Kod ${code}`,
+            href: `#/stops/${encodeURIComponent(code)}`,
+          }));
+        });
+      },
+      () => toast("Konum izni alınamadı."),
+      { enableHighAccuracy: true, timeout: 8000 },
     );
-  }).catch(() => {
-    if (isCurrent()) failNote(body, "Durak verisi yüklenemedi.", retry);
+  };
+
+  wrap.appendChild(pageHead("Duraklar", "15.000'den fazla İstanbul otobüs durağı.",
+    h("button", { class: "btn tonal", type: "button", onclick: findNearby }, icon("locate"), "Yakınımda"),
+  ));
+  const sbox = searchBox("Durak adı, ilçe veya kod…", "", (v) => draw(v));
+  wrap.appendChild(sbox.el);
+  wrap.appendChild(listBox);
+
+  loadBus().then((d) => { busData = d; draw(sbox.input.value); }).catch(() => {
+    clear(listBox);
+    listBox.appendChild(infoNote("Durak verileri yüklenemedi.", "err"));
   });
 }
 
-export function renderNearby(view, isCurrent) {
-  const out = h("div");
-  const placeOut = h("ul", { class: "list" });
+export function renderStopDetail(root, code) {
+  const wrap = h("div", { class: "view-enter" });
+  root.appendChild(wrap);
+  wrap.appendChild(backBtn("Duraklar", "#/stops"));
 
-  let timer = null;
-  const { el: searchEl, input } = searchBox("Yer veya semt ara (Photon)");
-  input.addEventListener("input", () => {
-    clearTimeout(timer);
-    const q = input.value.trim();
-    if (q.length < 2) { placeOut.replaceChildren(); return; }
-    timer = setTimeout(() => {
-      placeOut.replaceChildren(h("li", { class: "empty" }, "Aranıyor…"));
-      const url = `${API.photon}?q=${encodeURIComponent(q + " Istanbul")}&limit=6`;
-      fetchJson(url).then(({ data }) => {
-        if (!isCurrent()) return;
-        const feats = data.features || [];
-        if (!feats.length) {
-          placeOut.replaceChildren(h("li", { class: "empty" }, "Eşleşen yer bulunamadı."));
-          return;
-        }
-        placeOut.replaceChildren(...feats.map((f) => {
-          const p = f.properties || {};
-          const [lo, la] = f.geometry.coordinates;
-          const label = p.name || p.street || "Konum";
-          const sub = [p.district, p.city || p.county].filter(Boolean).join(", ");
-          return h("li", {},
-            h("button", {
-              class: "row",
-              type: "button",
-              onclick: () => showNearestAt(la, lo, label),
-            },
-              h("span", { class: "grow" }, h("b", {}, label), sub ? h("span", {}, sub) : null),
-              h("span", { class: "chev" }, ICONS.chevron())
-            )
-          );
-        }));
-      }).catch(() => {
-        if (isCurrent()) failNote(placeOut, "Yer arama şu an yanıt vermiyor.");
-      });
-    }, 280);
-  });
+  const body = h("div");
+  body.appendChild(h("div", { class: "loading-row" }, "Durak bilgileri yükleniyor…"));
+  wrap.appendChild(body);
+  let mapCtx = null;
 
-  function showNearestAt(la, lo, title) {
-    out.replaceChildren(h("p", { class: "empty" }, "En yakın duraklar hesaplanıyor…"));
-    loadBus().then((d) => {
-      if (!isCurrent()) return;
-      const near = Object.keys(d.stops)
-        .map((id) => {
-          const s = d.stops[id];
-          return { id, s, k: kmBetween(la, lo, s[1], s[2]) };
-        })
-        .sort((a, b) => a.k - b.k)
-        .slice(0, 15);
-      out.replaceChildren(
-        h("h2", {}, `${title} çevresindeki duraklar`),
-        createMap(near.map((x) => [x.s[0], x.s[1], x.s[2]]), "Yakındaki duraklar"),
-        h("ul", { class: "list" },
-          near.map((x) => rowLink(`#/durak/${x.id}`, fmtDist(x.k), x.s[0], x.s[4] ? `${x.s[4]} yönü` : x.s[3]))
-        )
-      );
-    }).catch(() => {
-      if (isCurrent()) failNote(out, "Durak verisi yüklenemedi.");
-    });
-  }
-
-  function locateMe() {
-    out.replaceChildren(h("p", { class: "empty" }, "Konum alınıyor…"));
-    if (!navigator.geolocation) {
-      failNote(out, "Tarayıcınız konum özelliğini desteklemiyor.");
+  loadBus().then((bus) => {
+    clear(body);
+    const s = bus.stops[code];
+    if (!s) {
+      body.appendChild(emptyState("stop", "Durak bulunamadı", `Kod ${code} için kayıtlı durak yok.`));
       return;
     }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => showNearestAt(pos.coords.latitude, pos.coords.longitude, "Konumunuz"),
-      () => failNote(out, "Konum alınamadı. Tarayıcı izinlerini kontrol edin veya yukarıdan yer arayın.", locateMe),
-      { enableHighAccuracy: true, timeout: 12000 }
-    );
-  }
 
-  view.append(
-    h("h1", {}, "Yakınımda"),
-    h("p", { class: "muted" }, "Konumunuz yalnızca tarayıcınızda işlenir. İsterseniz yer arayarak çevredeki durakları listeleyebilirsiniz."),
-    h("div", { class: "bar" },
-      h("button", { class: "btn main", type: "button", onclick: locateMe }, "Konumumu kullan")
-    ),
-    searchEl,
-    placeOut,
-    out
-  );
+    const favBtn = h("button", {
+      class: `icon-btn ${isFav("stops", code) ? "active" : ""}`,
+      type: "button",
+      "aria-label": isFav("stops", code) ? "Favorilerden çıkar" : "Favorilere ekle",
+      onclick: () => {
+        const added = toggleFav("stops", { id: code, name: s[0] });
+        favBtn.classList.toggle("active", added);
+        clear(favBtn);
+        favBtn.appendChild(icon(added ? "starFill" : "star"));
+      },
+    }, icon(isFav("stops", code) ? "starFill" : "star"));
+
+    body.appendChild(pageHead(s[0], `${[s[3], s[4]].filter(Boolean).join(" · ") || "İstanbul"} · Kod ${code}`, favBtn));
+
+    const mapEl = h("div", { class: "mini-map" });
+    body.appendChild(mapEl);
+    mapCtx = createMap(mapEl, { center: [s[1], s[2]], zoom: 16 });
+    mapCtx.L.circleMarker([s[1], s[2]], {
+      radius: 8, fillColor: "#F2B05E", color: "#000", weight: 2, fillOpacity: 1,
+    }).addTo(mapCtx.map).bindPopup(`<strong>${s[0]}</strong>`).openPopup();
+
+    body.appendChild(h("div", { class: "chips", style: { marginTop: "12px" } },
+      h("a", { class: "btn tonal", href: `#/map/${s[1]}/${s[2]}/${encodeURIComponent(s[0])}` }, icon("map"), "Büyük haritada aç"),
+      h("a", { class: "btn", href: `https://www.openstreetmap.org/directions?to=${s[1]},${s[2]}`, target: "_blank", rel: "noopener" }, icon("ext"), "Yol tarifi"),
+    ));
+
+    const passing = [];
+    for (const [lCode, rt] of Object.entries(bus.routes)) {
+      if ((rt.G || []).includes(code) || (rt.D || []).includes(code)) {
+        const info = bus.lines.find((l) => l[0] === lCode);
+        passing.push({ code: lCode, name: info ? info[1] : lCode });
+      }
+    }
+    passing.sort((a, b) => a.code.localeCompare(b.code, "tr"));
+
+    body.appendChild(h("div", { class: "section-label" }, `Bu duraktan geçen hatlar (${passing.length})`));
+    if (!passing.length) {
+      body.appendChild(infoNote("Bu durak için kayıtlı hat bulunamadı."));
+    } else {
+      const stack = h("div", { class: "card-stack" });
+      passing.forEach((l) => {
+        stack.appendChild(menuRow({
+          badge: l.code,
+          title: l.name,
+          sub: "Sefer saatleri ve güzergâh",
+          href: `#/lines/${encodeURIComponent(l.code)}`,
+        }));
+      });
+      body.appendChild(stack);
+    }
+  }).catch(() => {
+    clear(body);
+    body.appendChild(infoNote("Durak verileri yüklenemedi.", "err"));
+  });
+
+  return () => { if (mapCtx) mapCtx.destroy(); };
 }
