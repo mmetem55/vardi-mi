@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vardı mı? | İstanbul toplu ulaşım uygulaması</title>
-<meta name="description" content="Vardı mı?, İstanbul'da otobüs, metro, metrobüs, minibüs ve vapuru canlı gösteren; yol tarifi, İSPARK, hava durumu, nöbetçi eczane ve şehir verilerini sunan ücretsiz Android uygulamasıdır. Reklamsız, hesapsız ve açık kaynaklıdır.">
+<title>Vardı mı? — İstanbul toplu ulaşım uygulaması</title>
+<meta name="description" content="İstanbul'da otobüs, metro, metrobüs, minibüs ve vapuru canlı gösteren ücretsiz, reklamsız ve açık kaynaklı Android uygulaması.">
 <link rel="canonical" href="https://vardimi.site/">
-<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0d100f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://vardimi.site/">
-<meta property="og:title" content="Vardı mı? | İstanbul toplu ulaşım uygulaması">
+<meta property="og:title" content="Vardı mı? — İstanbul toplu ulaşım uygulaması">
 <meta property="og:site_name" content="Vardı mı?">
-<meta property="og:description" content="Otobüs, metro, metrobüs ve vapur canlı. Ücretsiz, reklamsız, hesapsız.">
+<meta property="og:description" content="Otobüs, metro, metrobüs, minibüs ve vapur canlı. Ücretsiz, reklamsız, hesapsız.">
 <meta property="og:image" content="https://vardimi.site/assets/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,295 +27,264 @@
 <link rel="preload" href="assets/fonts/outfit-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Vardı mı?","alternateName":["Vardi mi","Vardı mı İstanbul"],"url":"https://vardimi.site/","inLanguage":["tr","en"]}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vardı mı?","operatingSystem":"Android 7.0+","applicationCategory":"TravelApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://vardimi.site/","codeRepository":"https://github.com/mmetem55/vardi-mi","description":"İstanbul toplu ulaşımı için açık kaynak, hesapsız ve reklamsız Android uygulaması."}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Vardı mı?","operatingSystem":"Android 7.0+","applicationCategory":"TravelApplication","offers":{"@type":"Offer","price":"0","priceCurrency":"TRY"},"license":"https://www.gnu.org/licenses/gpl-3.0.html","url":"https://vardimi.site/","codeRepository":"https://github.com/mmetem55/vardi-mi","description":"İstanbul toplu ulaşımı için açık kaynaklı, hesapsız ve reklamsız Android uygulaması."}</script>
 <script>try{var t=localStorage.getItem("vm-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <style>
 @font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(assets/fonts/outfit-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Outfit";font-style:normal;font-weight:600 800;font-display:swap;src:url(assets/fonts/outfit-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 :root{
-  --bg:#f6f5f1;
+  --bg:#fafafa;
   --surface:#ffffff;
-  --surface-2:#eceae2;
-  --ink:#121513;
-  --muted:#525954;
-  --line:#dcd9cf;
+  --subtle:#f2f2f0;
+  --ink:#111111;
+  --muted:#525252;
+  --line:#e2e2df;
   --h:18;
-  --accent:hsl(var(--h) 82% 45%);
-  --accent-ink:#ffffff;
-  --accent-tint:hsl(var(--h) 78% 94%);
-  --ok:#0e7c5b;
-  --band-bg:#121614;
-  --band-fg:#f1f3ef;
-  --band-muted:#a3aea7;
-  --band-line:#28312c;
-  --shadow-device:0 18px 40px -10px rgba(18,21,19,.24);
-  --shadow-pop:0 14px 36px -8px rgba(18,21,19,.2);
+  --accent:hsl(var(--h) 85% 44%);
+  --on-accent:#ffffff;
+  --inv-bg:#111111;
+  --inv-fg:#f7f7f5;
+  --inv-muted:#b0b0aa;
+  --inv-line:#2b2b29;
   --font-d:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-b:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --ease:cubic-bezier(.22,1,.36,1);
-  --gut:max(18px,env(safe-area-inset-left,0px));
-  --gut-r:max(18px,env(safe-area-inset-right,0px));
+  --gut:max(20px,env(safe-area-inset-left,0px));
+  --gut-r:max(20px,env(safe-area-inset-right,0px));
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0d100f;
-    --surface:#141816;
-    --surface-2:#1c221f;
-    --ink:#ecefe9;
-    --muted:#9ba59e;
-    --line:#272e2a;
+    --bg:#0e0e0e;
+    --surface:#161616;
+    --subtle:#1c1c1a;
+    --ink:#f2f2f0;
+    --muted:#a3a39d;
+    --line:#282826;
     --accent:hsl(var(--h) 92% 62%);
-    --accent-ink:#121513;
-    --accent-tint:hsl(var(--h) 40% 17%);
-    --ok:#4cd39e;
-    --band-bg:#161c19;
-    --band-fg:#eef2ec;
-    --band-muted:#9ca8a0;
-    --band-line:#2c3631;
-    --shadow-device:0 22px 46px -12px rgba(0,0,0,.62);
-    --shadow-pop:0 18px 42px -10px rgba(0,0,0,.6);
+    --on-accent:#111111;
+    --inv-bg:#181817;
+    --inv-fg:#f2f2f0;
+    --inv-muted:#a3a39d;
+    --inv-line:#2f2f2d;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --bg:#0d100f;
-  --surface:#141816;
-  --surface-2:#1c221f;
-  --ink:#ecefe9;
-  --muted:#9ba59e;
-  --line:#272e2a;
+  --bg:#0e0e0e;
+  --surface:#161616;
+  --subtle:#1c1c1a;
+  --ink:#f2f2f0;
+  --muted:#a3a39d;
+  --line:#282826;
   --accent:hsl(var(--h) 92% 62%);
-  --accent-ink:#121513;
-  --accent-tint:hsl(var(--h) 40% 17%);
-  --ok:#4cd39e;
-  --band-bg:#161c19;
-  --band-fg:#eef2ec;
-  --band-muted:#9ca8a0;
-  --band-line:#2c3631;
-  --shadow-device:0 22px 46px -12px rgba(0,0,0,.62);
-  --shadow-pop:0 18px 42px -10px rgba(0,0,0,.6);
+  --on-accent:#111111;
+  --inv-bg:#181817;
+  --inv-fg:#f2f2f0;
+  --inv-muted:#a3a39d;
+  --inv-line:#2f2f2d;
   color-scheme:dark;
 }
 
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:72px;scrollbar-color:var(--line) transparent;scrollbar-width:thin}
-body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.58 var(--font-b);padding-top:env(safe-area-inset-top,0px);overflow-x:hidden;caret-color:var(--accent)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--font-b);padding-top:env(safe-area-inset-top,0px);overflow-x:hidden;caret-color:var(--accent)}
 img{max-width:100%;display:block}
 a{color:inherit;text-underline-offset:3px}
-h1,h2,h3{font-family:var(--font-d);margin:0;text-wrap:balance;letter-spacing:-.025em;line-height:1.06}
+h1,h2,h3{font-family:var(--font-d);margin:0;text-wrap:balance;letter-spacing:-.025em;line-height:1.05}
 p{margin:0}
 ul,ol{margin:0;padding:0;list-style:none}
-::selection{background:var(--accent);color:var(--accent-ink)}
-:focus-visible{outline:2.5px solid var(--accent);outline-offset:3px;border-radius:8px}
+::selection{background:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 :focus:not(:focus-visible){outline:none}
 *{-webkit-tap-highlight-color:transparent}
 a,button,summary,input{touch-action:manipulation}
 button,.btn,.chip,.iconbtn,.tab,summary,.nav a{-webkit-user-select:none;user-select:none}
 
-.wrap{width:100%;max-width:1120px;margin-inline:auto;padding-left:var(--gut);padding-right:var(--gut-r)}
+.wrap{width:100%;max-width:1080px;margin-inline:auto;padding-left:var(--gut);padding-right:var(--gut-r)}
 
 /* Header */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:12px;height:56px}
-.brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font:800 19px/1 var(--font-d);letter-spacing:-.03em;margin-right:auto;white-space:nowrap}
-.brand img{width:28px;height:28px;border-radius:7px}
-.nav{display:flex;align-items:center;gap:2px}
-.nav a{padding:7px 11px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;color:var(--muted);transition:color .16s var(--ease),background-color .16s var(--ease)}
-.nav a:hover{color:var(--ink);background:var(--surface-2)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:56px}
+.brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font:800 18px/1 var(--font-d);letter-spacing:-.03em;margin-right:auto;white-space:nowrap}
+.brand img{width:26px;height:26px;border-radius:6px}
+.nav{display:flex;align-items:center;gap:20px}
+.nav a{text-decoration:none;font-size:14px;font-weight:600;color:var(--muted);transition:color .15s var(--ease)}
+.nav a:hover{color:var(--ink)}
 .ctl{display:flex;align-items:center;gap:6px}
-.chip,.iconbtn{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px var(--font-b);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background-color .16s var(--ease),border-color .16s var(--ease)}
-.chip{padding:0 12px;min-width:44px}
-.iconbtn{width:36px}
-.chip:hover,.iconbtn:hover{background:var(--surface-2)}
-.iconbtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.chip,.iconbtn{height:34px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 12.5px var(--font-b);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:6px;transition:background-color .15s var(--ease)}
+.chip{padding:0 10px;min-width:42px}
+.iconbtn{width:34px}
+.chip:hover,.iconbtn:hover{background:var(--subtle)}
+.iconbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* Appearance menu */
 .menu{position:relative}
-.pop{position:absolute;right:0;top:44px;width:236px;background:var(--surface);border-radius:14px;padding:14px;box-shadow:var(--shadow-pop);display:none;z-index:30}
+.pop{position:absolute;right:0;top:42px;width:228px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:none;z-index:30}
 .pop.on{display:grid;gap:12px}
-.pop h4{margin:0 0 6px;font:700 11.5px var(--font-b);color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;background:var(--surface-2);padding:3px;border-radius:10px}
-.seg button{height:32px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 13px var(--font-b);cursor:pointer}
+.pop h4{margin:0 0 6px;font:700 11px var(--font-b);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--subtle);padding:2px;border-radius:6px}
+.seg button{height:30px;border:0;border-radius:4px;background:transparent;color:var(--muted);font:600 12.5px var(--font-b);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
-.sw{display:flex;gap:10px}
-.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;background:hsl(var(--c) 82% 45%)}
+.sw{display:flex;gap:8px}
+.sw button{width:28px;height:28px;border-radius:999px;border:2px solid transparent;cursor:pointer;padding:0;background:hsl(var(--c) 85% 44%)}
 .sw button[aria-pressed="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--surface) inset}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:12px;font:700 15.5px var(--font-b);text-decoration:none;border:0;cursor:pointer;transition:filter .16s var(--ease),background-color .16s var(--ease),transform .12s var(--ease)}
-.btn:active{transform:scale(.98)}
-.btn svg{width:19px;height:19px;flex:none;fill:currentColor}
-.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 22px;border-radius:6px;font:700 15px var(--font-b);text-decoration:none;border:0;cursor:pointer;transition:filter .15s var(--ease),background-color .15s var(--ease)}
+.btn svg{width:18px;height:18px;flex:none;fill:currentColor}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
 .btn.primary:hover{filter:brightness(1.06)}
-.btn.secondary{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
-.btn.secondary:hover{background:var(--surface-2)}
+.btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.secondary:hover{background:var(--subtle)}
 
 /* Hero */
-.hero{padding-block:clamp(28px,5vw,54px) clamp(20px,3vw,32px)}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,4vw,52px);align-items:center}
-h1{font-size:clamp(38px,6vw,68px);font-weight:800;letter-spacing:-.03em;line-height:1.01}
+.hero{padding-block:clamp(36px,6vw,72px) clamp(28px,4vw,48px)}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,64px);align-items:center}
+h1{font-size:clamp(40px,6.4vw,72px);font-weight:800;letter-spacing:-.035em;line-height:1}
 h1 em{font-style:normal;color:var(--accent)}
-.signal{display:flex;height:4px;width:132px;margin-top:18px;border-radius:2px;overflow:hidden}
-.signal i{flex:1}
-.signal i:nth-child(1){background:#1ea866}
-.signal i:nth-child(2){background:#e9b71c}
-.signal i:nth-child(3){background:#ee7b17}
-.signal i:nth-child(4){background:#d63434}
-.lead{margin-top:18px;font-size:clamp(16px,2vw,18px);color:var(--muted);max-width:34em}
-.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.fine{margin-top:14px;font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-.fine b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
-.platform-note{margin-top:12px;font-size:13.5px;color:var(--ink);background:var(--surface-2);border-radius:10px;padding:9px 12px;max-width:34em}
+.lead{margin-top:20px;font-size:clamp(16px,2vw,18px);color:var(--muted);max-width:34em;line-height:1.55}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.fine{margin-top:16px;font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}
+.fine b{color:var(--ink);font-weight:600}
+.platform-note{margin-top:14px;font-size:13.5px;color:var(--ink);background:var(--subtle);padding:10px 12px;max-width:34em;border-radius:6px}
 
-.stage{position:relative;height:clamp(340px,42vw,470px);display:flex;justify-content:center;align-items:flex-end;overflow:hidden;border-radius:16px;background:var(--surface-2)}
-.phone{position:absolute;bottom:-54px;border:6px solid #0c0e0d;border-radius:30px;overflow:hidden;background:#0c0e0d;box-shadow:var(--shadow-device)}
-.phone img{width:100%;height:auto}
-.phone.c{width:clamp(162px,20vw,224px);z-index:3}
-.phone.l{width:clamp(132px,16.5vw,184px);left:calc(50% - clamp(188px,24vw,278px));transform:rotate(-5deg);bottom:-44px;z-index:2}
-.phone.r{width:clamp(132px,16.5vw,184px);right:calc(50% - clamp(188px,24vw,278px));transform:rotate(5deg);bottom:-44px;z-index:2}
-.wx{position:absolute;left:12px;top:12px;z-index:5;display:none;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.hero-visual{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;padding:24px 20px 0;background:var(--subtle);border-radius:8px;overflow:hidden}
+.wx{position:absolute;left:16px;top:14px;z-index:2;display:none;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
 .wx.on{display:inline-flex}
-.wx b{font:800 15px var(--font-d);font-variant-numeric:tabular-nums}
+.wx b{font:800 14px var(--font-d);font-variant-numeric:tabular-nums}
+.frame{border:5px solid #111111;border-bottom:0;border-radius:20px 20px 0 0;overflow:hidden;background:#111111}
+.frame.main{margin-top:24px}
+.frame.alt{margin-top:52px}
+.frame img{width:100%;height:auto;display:block}
 
-/* Transit line badge strip */
+/* Line strip */
 .line-strip{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:12px}
-.line-strip ul{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
-.rz{display:inline-flex;align-items:center;justify-content:center;min-width:46px;height:30px;padding:0 10px;border-radius:8px;font:800 13.5px var(--font-d);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:#121513;flex:none}
+.line-strip ul{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.rz{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:28px;padding:0 9px;border-radius:4px;font:800 12.5px var(--font-d);font-variant-numeric:tabular-nums;color:#111111;flex:none}
 .rz.lime{background:#d7f1a4}.rz.pink{background:#f1b8dc}.rz.sand{background:#eedca2}.rz.green{background:#c5ebc0}.rz.m1{background:#d93638;color:#fff}.rz.m2{background:#129456;color:#fff}.rz.m3{background:#1397d4;color:#fff}.rz.m4{background:#df1d84;color:#fff}.rz.m5{background:#733996;color:#fff}.rz.m6{background:#c09d62;color:#241905}.rz.f1{background:#7e7e42;color:#fff}.rz.mb{background:#2965e0;color:#fff}.rz.sea{background:#1284a8;color:#fff}
 
 /* Sections */
-section{padding-block:clamp(28px,4.2vw,48px)}
-.sec-h{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;max-width:44em}
+section{padding-block:clamp(36px,5vw,60px);border-bottom:1px solid var(--line)}
+section.no-rule{border-bottom:0}
+.sec-h{margin-bottom:24px;max-width:42em}
 .sec-h h2{font-size:clamp(26px,3.6vw,36px);font-weight:800}
-.sec-h p{color:var(--muted);font-size:15.5px}
+.sec-h p{margin-top:8px;color:var(--muted);font-size:16px}
 
-/* Ledger stats row */
-.ledger{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.led{padding:18px 14px 16px 0}
-.led+.led{padding-left:18px;border-left:1px solid var(--line)}
-.led b{display:block;font:800 clamp(26px,3.2vw,36px)/1 var(--font-d);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.led span{display:block;margin-top:6px;color:var(--muted);font-size:13.5px}
+/* Stats ledger */
+.stats-sec{padding-block:0}
+.ledger{display:grid;grid-template-columns:repeat(4,1fr)}
+.led{padding:24px 20px 24px 0}
+.led+.led{padding-left:20px;border-left:1px solid var(--line)}
+.led b{display:block;font:800 clamp(28px,3.6vw,40px)/1 var(--font-d);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.led span{display:block;margin-top:6px;color:var(--muted);font-size:14px}
 
-/* Feature tabs + panel */
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:14px}
+/* Feature tabs (Swiss underline bar, zero boxes) */
+.tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:28px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:600 13.5px var(--font-b);cursor:pointer;transition:background-color .16s var(--ease),color .16s var(--ease),border-color .16s var(--ease)}
+.tab{flex:none;padding:10px 0 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:600 14.5px var(--font-b);cursor:pointer;margin-bottom:-1px;transition:color .15s var(--ease),border-color .15s var(--ease)}
 .tab:hover{color:var(--ink)}
-.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.panel{display:grid;grid-template-columns:1fr auto;gap:clamp(20px,4vw,48px);align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(20px,3.5vw,36px);overflow:hidden}
-.panel h3{font-size:clamp(23px,3vw,32px);font-weight:700}
-.panel .pts{margin-top:14px;display:grid;gap:10px;max-width:34em}
-.panel .pts li{display:flex;gap:11px;align-items:flex-start;font-size:15.5px;color:var(--ink)}
-.panel .pts li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-top:9px}
-.panel .shots{display:flex;gap:12px;align-items:flex-end;align-self:end;margin-bottom:calc(-1 * clamp(20px,3.5vw,36px))}
-.panel .shot{width:clamp(170px,21vw,224px);height:clamp(280px,31vw,372px);border:6px solid #0c0e0d;border-bottom:0;border-radius:28px 28px 0 0;overflow:hidden;background:#0c0e0d;box-shadow:var(--shadow-device)}
-.panel .shot img{width:100%;height:auto;object-fit:cover;object-position:top}
-.panel .shots.two .shot{width:clamp(140px,16vw,186px);height:clamp(270px,30vw,360px)}
-.panel .shots.two .shot+.shot{height:clamp(242px,27vw,322px)}
-.panel .txt{min-width:0}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{display:grid;grid-template-columns:1fr auto;gap:clamp(24px,5vw,64px);align-items:start}
+.panel h3{font-size:clamp(22px,2.8vw,30px);font-weight:700}
+.panel .pts{margin-top:16px;display:grid;gap:12px;max-width:34em}
+.panel .pts li{padding-left:16px;position:relative;font-size:15.5px;color:var(--ink)}
+.panel .pts li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:2px;background:var(--accent)}
+.panel .shots{display:flex;gap:12px;align-items:flex-end}
+.panel .shot{width:clamp(180px,22vw,220px);border:5px solid #111111;border-radius:20px;overflow:hidden;background:#111111}
+.panel .shot img{width:100%;height:auto;display:block}
+.panel .shots.two .shot{width:clamp(144px,16vw,184px)}
 
-/* Line finder */
-.finder{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,3vw,28px)}
-.search{display:flex;align-items:center;gap:10px;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
-.search:focus-within{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
-.search svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+/* Line finder (minimal borderless ledger) */
+.search{display:flex;align-items:center;gap:10px;height:48px;border-bottom:2px solid var(--ink);max-width:34em;background:transparent}
+.search:focus-within{border-bottom-color:var(--accent)}
+.search svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 16px var(--font-b);outline:none}
 .search input::placeholder{color:var(--muted)}
 .search input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
-.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.ex button{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:600 13px var(--font-b);cursor:pointer;transition:background-color .15s var(--ease),color .15s var(--ease)}
-.ex button:hover{color:var(--ink);background:var(--surface-2)}
-.res{margin-top:14px;display:grid;border-top:1px solid var(--line)}
-.res li{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ex button{height:28px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--muted);font:600 12.5px var(--font-b);cursor:pointer}
+.ex button:hover{color:var(--ink);border-color:var(--ink)}
+.res{margin-top:20px;border-top:1px solid var(--line)}
+.res li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
 .res .nm{min-width:0;flex:1}
 .res .nm b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
 .res .nm span{color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
-.res .fare{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
-.res .empty{display:block;color:var(--muted);border-bottom:0;padding:14px 2px}
-.finder .foot{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.res .fare{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.res .empty{display:block;color:var(--muted);padding:14px 0}
+.finder-foot{margin-top:12px;font-size:13.5px;color:var(--muted)}
 
 /* Release notes */
-.release{display:grid;grid-template-columns:.72fr 1.28fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.rel-meta{padding:22px 24px 22px 0;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
-.rel-meta h3{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.release{display:grid;grid-template-columns:.68fr 1.32fr;gap:clamp(24px,4vw,48px)}
+.rel-meta{display:flex;flex-direction:column;gap:16px}
+.rel-meta h3{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
 .rel-meta .meta{color:var(--muted);font-size:14px;margin-top:4px}
-.rel-dl{font:800 36px/1 var(--font-d);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.rel-list{padding:22px 0 22px 26px;border-left:1px solid var(--line)}
-.rel-list h3{font-size:18px;font-weight:700;margin-bottom:12px}
+.rel-dl{font:800 32px/1 var(--font-d);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rel-list h3{font-size:16px;font-weight:700;margin-bottom:12px}
 .notes{display:grid;gap:9px}
-.notes li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
-.notes li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-top:9px}
+.notes li{padding-left:16px;position:relative;font-size:15px;color:var(--ink)}
+.notes li::before{content:"";position:absolute;left:0;top:11px;width:6px;height:2px;background:var(--ink)}
 
-/* Privacy hairline index */
-.priv-grid{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--line)}
-.pv{padding:20px 24px 20px 0;border-bottom:1px solid var(--line)}
-.pv:nth-child(even){padding-left:24px;padding-right:0;border-left:1px solid var(--line)}
-.pv h3{font-size:19px;font-weight:700;display:flex;align-items:center;gap:9px}
-.pv h3 svg{width:18px;height:18px;flex:none;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pv p{margin-top:6px;color:var(--muted);font-size:14.5px;max-width:38em}
-.sec-note{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;color:var(--ink);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.sec-note strong{font-weight:700}
-.src{margin-top:16px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;color:var(--muted);font-size:13.5px}
-.src span.p{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:12.5px}
+/* Privacy hairline grid */
+.priv-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px 48px}
+.pv{padding-top:16px;border-top:1px solid var(--ink)}
+.pv h3{font-size:18px;font-weight:700}
+.pv p{margin-top:6px;color:var(--muted);font-size:15px}
+.src{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted);line-height:1.8}
+.src strong{color:var(--ink);font-weight:600;margin-right:6px}
 
 /* Download band */
-.dl{background:var(--band-bg);color:var(--band-fg);border-radius:16px;padding:clamp(22px,4vw,40px)}
-.dl-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(20px,4vw,44px);align-items:center}
+.dl-sec{padding-block:clamp(32px,4.5vw,52px);border-bottom:1px solid var(--line)}
+.dl{background:var(--inv-bg);color:var(--inv-fg);border-radius:8px;padding:clamp(28px,4.5vw,48px)}
+.dl-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(24px,4vw,52px);align-items:center}
 .dl h2{font-size:clamp(28px,4vw,40px);font-weight:800}
-.dl .sub{margin-top:8px;color:var(--band-muted);font-size:16px;max-width:32em}
-.dl .btn.primary{margin-top:20px}
-.dl .vmeta{margin-top:12px;color:var(--band-muted);font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}
-.dl .vmeta b{color:var(--band-fg);font-weight:600}
-.steps{display:grid;gap:10px;margin-top:20px}
-.steps li{display:flex;gap:11px;align-items:flex-start;color:var(--band-fg);font-size:14.5px}
-.steps b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font:800 12.5px var(--font-d)}
-details.more{margin-top:18px;border-top:1px solid var(--band-line);padding-top:12px}
-details.more summary{cursor:pointer;font-weight:600;font-size:14.5px;color:var(--band-fg);list-style:none;display:flex;gap:8px;align-items:center}
+.dl .sub{margin-top:8px;color:var(--inv-muted);font-size:16px;max-width:30em}
+.dl .btn.primary{margin-top:22px}
+.dl .vmeta{margin-top:12px;color:var(--inv-muted);font-size:13.5px;display:flex;flex-wrap:wrap;gap:4px 14px;font-variant-numeric:tabular-nums}
+.dl .vmeta b{color:var(--inv-fg);font-weight:600}
+.steps{display:grid;gap:10px;margin-top:22px}
+.steps li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:var(--inv-fg)}
+.steps b{flex:none;width:22px;height:22px;border-radius:4px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font:800 12px var(--font-d)}
+details.more{margin-top:20px;border-top:1px solid var(--inv-line);padding-top:14px}
+details.more summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--inv-fg);list-style:none;display:flex;gap:8px;align-items:center}
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::after{content:"+";font:700 18px var(--font-d);color:var(--accent)}
 details.more[open] summary::after{content:"–"}
-.vars{margin-top:10px;display:grid;gap:7px}
-.vars li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.06)}
+.vars{margin-top:10px;display:grid;gap:6px}
+.vars li{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border-radius:4px;background:rgba(255,255,255,.06)}
 .vars a{font-weight:600;text-decoration:none}
 .vars a:hover{text-decoration:underline}
-.vars small{color:var(--band-muted);display:block;font-size:12.5px}
-.vars .sz{color:var(--band-muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.qrtile{background:rgba(255,255,255,.06);border:1px solid var(--band-line);border-radius:14px;padding:18px;display:grid;justify-items:center;gap:9px;text-align:center}
-.qrtile #qr{background:#fff;padding:12px;border-radius:12px;line-height:0;width:168px;max-width:100%}
+.vars small{color:var(--inv-muted);display:block;font-size:12.5px}
+.vars .sz{color:var(--inv-muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qrtile{display:grid;justify-items:center;gap:10px;text-align:center}
+.qrtile #qr{background:#ffffff;padding:12px;border-radius:6px;line-height:0;width:168px;max-width:100%}
 .qrtile #qr svg{width:100%;height:auto;display:block}
-.qrtile b{font:700 15.5px var(--font-d)}
-.qrtile p{font-size:13.5px;color:var(--band-muted);max-width:16em}
+.qrtile b{font:700 15px var(--font-d)}
+.qrtile p{font-size:13.5px;color:var(--inv-muted);max-width:16em}
 
-/* FAQ hairline accordion */
-.faq{max-width:48em;border-top:1px solid var(--line)}
+/* FAQ */
+.faq{max-width:46em;border-top:1px solid var(--line)}
 details.q{border-bottom:1px solid var(--line)}
-details.q summary{cursor:pointer;padding:15px 0;font:700 16px var(--font-b);list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center}
+details.q summary{cursor:pointer;padding:16px 0;font:700 16px var(--font-b);list-style:none;display:flex;justify-content:space-between;gap:14px;align-items:center}
 details.q summary::-webkit-details-marker{display:none}
-details.q summary::after{content:"+";font:700 21px var(--font-d);color:var(--accent);flex:none}
-details.q[open] summary::after{content:"–"}
+details.q summary::after{content:"+";font:700 20px var(--font-d);color:var(--muted);flex:none}
+details.q[open] summary::after{content:"–";color:var(--accent)}
 details.q p{padding-bottom:16px;color:var(--muted);font-size:15px;max-width:62ch}
 
 /* Footer */
-footer{border-top:1px solid var(--line);padding-block:24px calc(24px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:13.5px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:flex-start}
+footer{padding-block:28px calc(28px + env(safe-area-inset-bottom,0px));color:var(--muted);font-size:13.5px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:flex-start}
 footer p{max-width:52em}
-footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px}
 footer a{font-weight:600;color:var(--ink);text-decoration:none}
 footer a:hover{text-decoration:underline}
 
-@media (max-width:920px){
+@media (max-width:860px){
   .hero .wrap{grid-template-columns:1fr}
   .nav{display:none}
-  .ledger{grid-template-columns:repeat(3,1fr)}
-  .led:nth-child(4){padding-left:0;border-left:0;border-top:1px solid var(--line)}
-  .led:nth-child(5){border-top:1px solid var(--line)}
   .panel{grid-template-columns:1fr}
   .panel .shots{justify-self:center}
   .release{grid-template-columns:1fr}
-  .rel-meta{padding-right:0}
-  .rel-list{padding-left:0;border-left:0;border-top:1px solid var(--line)}
   .dl-grid{grid-template-columns:1fr}
 }
 @media (max-width:600px){
@@ -323,17 +292,15 @@ footer a:hover{text-decoration:underline}
   .led:nth-child(odd){padding-left:0;border-left:0}
   .led:nth-child(even){padding-left:16px;border-left:1px solid var(--line)}
   .led:nth-child(n+3){border-top:1px solid var(--line)}
-  .priv-grid{grid-template-columns:1fr}
-  .pv,.pv:nth-child(even){padding:16px 0;border-left:0}
-  .panel .shots.two{width:100%}
-  .panel .shots.two .shot{width:calc(50% - 6px)}
+  .priv-grid{grid-template-columns:1fr;gap:20px}
   .btn{width:100%}
   .res .fare{display:none}
+  .panel .shots.two{width:100%}
+  .panel .shots.two .shot{width:calc(50% - 6px)}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important}
-  .btn:active{transform:none}
 }
 </style>
 </head>
@@ -341,7 +308,7 @@ footer a:hover{text-decoration:underline}
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="#" aria-label="Vardı mı?"><img src="assets/img/icon-192.png" alt="" width="28" height="28">Vardı mı?</a>
+    <a class="brand" href="#" aria-label="Vardı mı?"><img src="assets/img/icon-192.png" alt="" width="26" height="26">Vardı mı?</a>
     <nav class="nav" aria-label="Bölümler">
       <a href="#ozellikler" data-i18n="nav_features">Özellikler</a>
       <a href="#hatlar" data-i18n="nav_lines">Hatlar</a>
@@ -378,12 +345,11 @@ footer a:hover{text-decoration:underline}
 </header>
 
 <main>
-  <section class="hero">
+  <section class="hero no-rule">
     <div class="wrap">
       <div>
         <h1><span data-i18n="h1a">İstanbul'da toplu ulaşım,</span> <em data-i18n="h1b">canlı.</em></h1>
-        <div class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <p class="lead" data-i18n="lead">Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yol durumunu anında görün; “Nasıl giderim?” ile en uygun rotayı bulun.</p>
+        <p class="lead" data-i18n="lead">Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Araç konumlarını, varış sürelerini ve yol durumunu anında görün.</p>
         <div class="cta">
           <a class="btn primary" id="dl-main" href="https://github.com/mmetem55/vardi-mi/releases/latest" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.6 9.5l1.9-3.3a.4.4 0 0 0-.7-.4l-1.9 3.4a11.7 11.7 0 0 0-9.8 0L5.2 5.8a.4.4 0 0 0-.7.4l1.9 3.3A11 11 0 0 0 1 18h22a11 11 0 0 0-5.4-8.5zM7 15.3a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2zm10 0a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2z"/></svg>
@@ -392,18 +358,16 @@ footer a:hover{text-decoration:underline}
           <a class="btn secondary" href="#hatlar" data-i18n="try_lines">Hat ara</a>
         </div>
         <p class="fine" id="dl-fine">
-          <span class="dot" aria-hidden="true"></span>
-          <span data-i18n="eyebrow">Ücretsiz · Reklamsız · Hesap yok</span>
           <span id="v-line" hidden></span>
           <span data-i18n="req">Android 7.0 ve üzeri</span>
+          <span data-i18n="eyebrow">Ücretsiz · Reklamsız · Hesapsız</span>
         </p>
         <p class="platform-note" id="dl-note" hidden></p>
       </div>
-      <div class="stage" role="img" aria-label="Vardı mı? uygulama ekran görüntüleri">
+      <div class="hero-visual" role="img" aria-label="Vardı mı? uygulama ekran görüntüleri">
         <div class="wx" id="wx"><b id="wx-t"></b><span id="wx-d"></span></div>
-        <div class="phone l"><img src="assets/img/traffic.webp" alt="" width="540" height="1230" loading="eager"></div>
-        <div class="phone r"><img src="assets/img/route.webp" alt="" width="540" height="1230" loading="eager"></div>
-        <div class="phone c"><img src="assets/img/home.webp" alt="" width="540" height="1230" loading="eager"></div>
+        <div class="frame main"><img src="assets/img/home.webp" alt="" width="540" height="1230" loading="eager"></div>
+        <div class="frame alt"><img src="assets/img/traffic.webp" alt="" width="540" height="1230" loading="eager"></div>
       </div>
     </div>
   </section>
@@ -428,14 +392,13 @@ footer a:hover{text-decoration:underline}
     </div>
   </div>
 
-  <section aria-label="Sayılarla Vardı mı?">
+  <section class="stats-sec" aria-label="Sayılarla Vardı mı?">
     <div class="wrap">
       <div class="ledger">
         <div class="led"><b id="n-hat">781</b><span data-i18n="n1">İETT hattı</span></div>
         <div class="led"><b id="n-durak">15.139</b><span data-i18n="n2">otobüs durağı</span></div>
         <div class="led"><b id="n-minibus">375</b><span data-i18n="n3">minibüs ve dolmuş</span></div>
-        <div class="led"><b id="n-deniz">94</b><span data-i18n="n4">deniz ulaşımı hattı</span></div>
-        <div class="led"><b>0</b><span data-i18n="n6">hesap, reklam, izleme</span></div>
+        <div class="led"><b id="n-deniz">94</b><span data-i18n="n4">deniz hattı</span></div>
       </div>
     </div>
   </section>
@@ -443,8 +406,8 @@ footer a:hover{text-decoration:underline}
   <section id="ozellikler">
     <div class="wrap">
       <div class="sec-h">
-        <h2 data-i18n="feat_h">Yolculuğun her adımı tek uygulamada</h2>
-        <p data-i18n="feat_p">Hat ve durak aramaktan canlı konuma, yol tarifinden otopark, hava durumu ve nöbetçi eczaneye kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.</p>
+        <h2 data-i18n="feat_h">Özellikler</h2>
+        <p data-i18n="feat_p">Hat, durak, yol tarifi, otopark, hava durumu ve nöbetçi eczane tek yerde.</p>
       </div>
       <div class="tabs" role="tablist" id="tabs" aria-label="Özellikler"></div>
       <div class="panel" id="panel" role="tabpanel"></div>
@@ -455,17 +418,15 @@ footer a:hover{text-decoration:underline}
     <div class="wrap">
       <div class="sec-h">
         <h2 data-i18n="find_h">Hat rehberi</h2>
-        <p data-i18n="find_p">781 İETT hattını arayın. Hat kodunu veya güzergahtaki bir yeri yazmanız yeterli.</p>
+        <p data-i18n="find_p">781 İETT hattını kod veya güzergaha göre arayın.</p>
       </div>
-      <div class="finder">
-        <label class="search" for="q">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-          <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="25G, Kadıköy, Sarıyer…" data-i18n-ph="find_ph">
-        </label>
-        <div class="ex" id="ex"></div>
-        <ul class="res" id="res" aria-live="polite"></ul>
-        <p class="foot" data-i18n="find_foot">Canlı araç konumu, tahmini varış ve sefer saatleri için uygulamayı kullanın.</p>
-      </div>
+      <label class="search" for="q">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="25G, Kadıköy, Sarıyer…" data-i18n-ph="find_ph">
+      </label>
+      <div class="ex" id="ex"></div>
+      <ul class="res" id="res" aria-live="polite"></ul>
+      <p class="finder-foot" data-i18n="find_foot">Canlı konum ve sefer saatleri için uygulamayı kullanın.</p>
     </div>
   </section>
 
@@ -485,7 +446,7 @@ footer a:hover{text-decoration:underline}
             <p class="meta" data-i18n="news_dl">toplam indirme</p>
           </div>
           <div>
-            <a class="btn secondary" style="min-height:42px;font-size:14px" href="https://github.com/mmetem55/vardi-mi/releases" rel="noopener" data-i18n="all_rel">Tüm sürümler</a>
+            <a class="btn secondary" style="min-height:40px;font-size:14px" href="https://github.com/mmetem55/vardi-mi/releases" rel="noopener" data-i18n="all_rel">Tüm sürümler</a>
           </div>
         </div>
         <div class="rel-list">
@@ -499,53 +460,38 @@ footer a:hover{text-decoration:underline}
   <section id="gizlilik">
     <div class="wrap">
       <div class="sec-h">
-        <h2 data-i18n="priv_h">Verileriniz sizde kalır</h2>
-        <p data-i18n="priv_p">Uygulama İBB ve İETT servislerine doğrudan telefonunuzdan bağlanır. Aradaki bir sunucuya veri gönderilmez.</p>
+        <h2 data-i18n="priv_h">Gizlilik</h2>
+        <p data-i18n="priv_p">Uygulama veri kaynaklarına doğrudan telefonunuzdan bağlanır.</p>
       </div>
       <div class="priv-grid">
         <div class="pv">
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="p1_h">Hesap yok</span></h3>
-          <p data-i18n="p1_p">Kayıt veya giriş gerekmez. Yerel veriler Rust motoru ve Android Keystore ile şifrelenerek saklanır.</p>
+          <h3 data-i18n="p1_h">Hesap gerektirmez</h3>
+          <p data-i18n="p1_p">Kayıt veya giriş olmadan kullanılır.</p>
         </div>
         <div class="pv">
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span data-i18n="p2_h">Reklam yok</span></h3>
-          <p data-i18n="p2_p">Reklam ve izleme kitaplığı içermez. HTTPS indirme koruması ve sıkı bellek sınırları uygulanır.</p>
+          <h3 data-i18n="p2_h">Reklam içermez</h3>
+          <p data-i18n="p2_p">Reklam ve izleme bileşeni yoktur.</p>
         </div>
         <div class="pv">
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg><span data-i18n="p3_h">Konum isteğe bağlı</span></h3>
-          <p data-i18n="p3_p">Yalnızca yakın durakları ve güzergahları göstermek için kullanılır.</p>
+          <h3 data-i18n="p3_h">İsteğe bağlı konum</h3>
+          <p data-i18n="p3_p">Yalnızca yakın durakları ve rotaları göstermek için kullanılır.</p>
         </div>
         <div class="pv">
-          <h3><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span data-i18n="p4_h">Açık kaynak</span></h3>
-          <p data-i18n="p4_p">GPL-3.0 lisansıyla GitHub'da herkese açıktır. Android 7–9 için TLS 1.3 (Conscrypt) desteği dahildir.</p>
+          <h3 data-i18n="p4_h">Açık kaynak</h3>
+          <p data-i18n="p4_p">GPL-3.0 lisansıyla GitHub üzerinde erişilebilir.</p>
         </div>
       </div>
-      <div class="sec-note">
-        <strong data-i18n="hl_title">Yeni özellikler:</strong>
-        <span data-i18n="hl_body">Kilit ekranı modu (Android 7–17), yerel şifreli kasa (Android Keystore) ve izole yedekleme, Kandilli Rasathanesi deprem verisi.</span>
-      </div>
-      <div class="src">
-        <span data-i18n="src_l">Veri kaynakları:</span>
-        <span class="p">İBB Açık Veri</span>
-        <span class="p">İETT</span>
-        <span class="p">Metro İstanbul</span>
-        <span class="p">İSPARK</span>
-        <span class="p">Kandilli Rasathanesi API</span>
-        <span class="p">Open-Meteo</span>
-        <span class="p">dolulukorani.com</span>
-        <span class="p">TeknikZeka API</span>
-        <span class="p">OpenStreetMap</span>
-      </div>
+      <p class="src"><strong data-i18n="src_l">Veri kaynakları:</strong>İBB Açık Veri · İETT · Metro İstanbul · İSPARK · Kandilli Rasathanesi API · Open-Meteo · dolulukorani.com · TeknikZeka API · OpenStreetMap</p>
     </div>
   </section>
 
-  <section id="indir">
+  <section class="dl-sec" id="indir">
     <div class="wrap">
       <div class="dl">
         <div class="dl-grid">
           <div>
-            <h2 data-i18n="dl_h">Android'e indirin</h2>
-            <p class="sub" data-i18n="dl_sub">Mağaza hesabı gerekmez. Dosyayı indirip kurmanız yeterlidir.</p>
+            <h2 data-i18n="dl_h">Android için indirin</h2>
+            <p class="sub" data-i18n="dl_sub">Kurulum dosyasını doğrudan indirip yükleyin.</p>
             <a class="btn primary" id="dl-main2" href="https://github.com/mmetem55/vardi-mi/releases/latest" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
               <span data-i18n="dl_btn">Uygulamayı indir</span>
@@ -553,39 +499,37 @@ footer a:hover{text-decoration:underline}
             <p class="vmeta" id="vmeta"></p>
             <ol class="steps">
               <li><b>1</b><span data-i18n="s1">Dosyayı indirin ve açın.</span></li>
-              <li><b>2</b><span data-i18n="s2">Telefon izin isterse "bu kaynaktan yüklemeye izin ver" seçeneğini açın.</span></li>
-              <li><b>3</b><span data-i18n="s3">Kur'a dokunun. Güncellemeler de aynı şekilde, üzerine kurularak yapılır.</span></li>
+              <li><b>2</b><span data-i18n="s2">Gerekirse bu kaynaktan yüklemeye izin verin.</span></li>
+              <li><b>3</b><span data-i18n="s3">Kurulumu tamamlayın. Güncellemeler üzerine kurulur.</span></li>
             </ol>
             <details class="more" id="more">
-              <summary data-i18n="other">Başka bir sürüm gerekiyorsa</summary>
+              <summary data-i18n="other">Diğer sürümler</summary>
               <ul class="vars" id="vars"></ul>
             </details>
           </div>
-          <div class="side" id="qrbox">
-            <div class="qrtile">
-              <div id="qr"></div>
-              <b data-i18n="qr_h">Telefonunuzda açın</b>
-              <p data-i18n="qr_p">Kamerayla tarayın, indirme sayfası açılır.</p>
-            </div>
+          <div class="qrtile" id="qrbox">
+            <div id="qr"></div>
+            <b data-i18n="qr_h">Telefonda açın</b>
+            <p data-i18n="qr_p">İndirme sayfası için kodu tarayın.</p>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="sss">
+  <section id="sss" class="no-rule">
     <div class="wrap">
       <div class="sec-h">
         <h2 data-i18n="faq_h">Sık sorulanlar</h2>
       </div>
       <div class="faq">
-        <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır, yalnızca Android 7.0 ve üzeri desteklenir.</p></details>
-        <details class="q"><summary data-i18n="q7">Neden mağazada yok?</summary><p data-i18n="a7">Uygulama bağımsız ve ücretsiz bir proje olduğundan dosya doğrudan GitHub'dan dağıtılır. Her sürüm imzalıdır; güncellemeler mevcut kurulumun üzerine yapılır ve ayarlarınız korunur.</p></details>
-        <details class="q"><summary data-i18n="q2">Resmî İETT veya İBB uygulaması mı?</summary><p data-i18n="a2">Hayır. Bağımsız ve açık kaynaklı bir projedir; İETT, İBB veya Metro İstanbul ile bağlantısı yoktur. Yalnızca bu kuruluşların kamuya açık verilerini kullanır.</p></details>
-        <details class="q"><summary data-i18n="q4">Canlı konum neden bazen sınırlı?</summary><p data-i18n="a4">İBB'nin canlı araç servisi saatte yaklaşık 100 isteğe izin verir. Uygulama 94 istekte durur ve bu sırada son bilinen veriyi gösterir.</p></details>
-        <details class="q"><summary data-i18n="q6">Tahmini varışlar ne kadar doğru?</summary><p data-i18n="a6">Tahmindir. Aracın konumu, durak sırası ve trafik hızından hesaplanır; gerçek süre trafiğe göre değişir.</p></details>
-        <details class="q"><summary data-i18n="q5">Verilerim nereye gidiyor?</summary><p data-i18n="a5">Hiçbir yere. Favoriler ve ayarlar cihazınızda şifreli saklanır. Hava durumu için yaklaşık konumunuz Open-Meteo'ya gider; diğer servisler yalnızca IP adresinizi görür.</p></details>
-        <details class="q"><summary data-i18n="q3">vardimi.com ile aynı mı?</summary><p data-i18n="a3">Hayır. vardimi.com okul servisi takip uygulamasıdır. Bu proje İstanbul toplu ulaşımı içindir ve o siteyle ilgisi yoktur.</p></details>
+        <details class="q"><summary data-i18n="q1">iPhone sürümü var mı?</summary><p data-i18n="a1">Hayır. Yalnızca Android 7.0 ve üzeri desteklenir.</p></details>
+        <details class="q"><summary data-i18n="q7">Neden mağazada yok?</summary><p data-i18n="a7">Bağımsız bir proje olduğundan sürümler doğrudan GitHub üzerinden paylaşılır. Güncellemeler ayarlarınızı koruyarak kurulur.</p></details>
+        <details class="q"><summary data-i18n="q2">Resmî İETT veya İBB uygulaması mı?</summary><p data-i18n="a2">Hayır. Bağımsız ve açık kaynaklı bir projedir; yalnızca kamuya açık verileri kullanır.</p></details>
+        <details class="q"><summary data-i18n="q4">Canlı konum neden bazen sınırlı?</summary><p data-i18n="a4">İBB canlı araç servisi saatlik istek sınırı uygular. Sınıra yaklaşıldığında son bilinen konum gösterilir.</p></details>
+        <details class="q"><summary data-i18n="q6">Tahmini varışlar kesin mi?</summary><p data-i18n="a6">Hayır, araç konumu ve trafik hızına göre hesaplanan tahminlerdir.</p></details>
+        <details class="q"><summary data-i18n="q5">Veriler nerede saklanır?</summary><p data-i18n="a5">Favoriler ve ayarlar cihazınızda tutulur. Hava durumu için yalnızca yaklaşık konum Open-Meteo servisine iletilir.</p></details>
+        <details class="q"><summary data-i18n="q3">vardimi.com ile aynı mı?</summary><p data-i18n="a3">Hayır. Bu proje İstanbul toplu ulaşımı içindir; vardimi.com ile ilgisi yoktur.</p></details>
       </div>
     </div>
   </section>
@@ -593,7 +537,7 @@ footer a:hover{text-decoration:underline}
 
 <footer>
   <div class="wrap">
-    <p data-i18n="foot_p">Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı, Kandilli Rasathanesi API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) ve TeknikZeka API kaynaklıdır; harita © OpenStreetMap katkıcıları ve OpenFreeMap'tendir. GNU GPL-3.0-or-later lisansıyla, garanti verilmeden sunulur.</p>
+    <p data-i18n="foot_p">Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı, Kandilli Rasathanesi API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) ve TeknikZeka API kaynaklıdır; harita © OpenStreetMap katkıcıları ve OpenFreeMap. GNU GPL-3.0-or-later lisansıyla sunulur.</p>
     <nav aria-label="Bağlantılar">
       <a href="https://github.com/mmetem55/vardi-mi" rel="noopener">GitHub</a>
       <a href="https://github.com/mmetem55/vardi-mi/releases" rel="noopener" data-i18n="foot_rel">Sürüm notları</a>
@@ -615,53 +559,52 @@ var T={
   tr:{
     look:"Görünüm",theme_h:"Tema",t_sys:"Sistem",t_light:"Açık",t_dark:"Koyu",accent_h:"Vurgu rengi",badge_ferry:"Vapur",
     nav_features:"Özellikler",nav_lines:"Hatlar",nav_news:"Yenilikler",nav_download:"İndir",nav_faq:"SSS",
-    eyebrow:"Ücretsiz · Reklamsız · Hesap yok",
+    eyebrow:"Ücretsiz · Reklamsız · Hesapsız",
     h1a:"İstanbul'da toplu ulaşım,",h1b:"canlı.",
-    lead:"Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Aracın nerede olduğunu, durağa kaç dakika kaldığını ve yol durumunu anında görün; “Nasıl giderim?” ile en uygun rotayı bulun.",
+    lead:"Otobüs, metro, metrobüs, minibüs ve vapur tek uygulamada. Araç konumlarını, varış sürelerini ve yol durumunu anında görün.",
     dl_android:"Android için indir",try_lines:"Hat ara",req:"Android 7.0 ve üzeri",
-    feat_h:"Yolculuğun her adımı tek uygulamada",feat_p:"Hat ve durak aramaktan canlı konuma, yol tarifinden otopark, hava durumu ve nöbetçi eczaneye kadar İETT ve İBB'nin açık verisini doğrudan telefonunuzda gösterir.",
-    find_h:"Hat rehberi",find_p:"781 İETT hattını arayın. Hat kodunu veya güzergahtaki bir yeri yazmanız yeterli.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Canlı araç konumu, tahmini varış ve sefer saatleri için uygulamayı kullanın.",
-    n1:"İETT hattı",n2:"otobüs durağı",n3:"minibüs ve dolmuş",n4:"deniz ulaşımı hattı",n6:"hesap, reklam, izleme",
+    feat_h:"Özellikler",feat_p:"Hat, durak, yol tarifi, otopark, hava durumu ve nöbetçi eczane tek yerde.",
+    find_h:"Hat rehberi",find_p:"781 İETT hattını kod veya güzergaha göre arayın.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Canlı konum ve sefer saatleri için uygulamayı kullanın.",
+    n1:"İETT hattı",n2:"otobüs durağı",n3:"minibüs ve dolmuş",n4:"deniz hattı",
     news_h:"Yenilikler",news_dl:"toplam indirme",news_list:"Bu sürümde",all_rel:"Tüm sürümler",loading:"Yükleniyor…",version:"Sürüm",
-    priv_h:"Verileriniz sizde kalır",priv_p:"Uygulama İBB ve İETT servislerine doğrudan telefonunuzdan bağlanır. Aradaki bir sunucuya veri gönderilmez.",
-    p1_h:"Hesap yok",p1_p:"Kayıt veya giriş gerekmez. Yerel veriler Rust motoru ve Android Keystore ile şifrelenerek saklanır.",
-    p2_h:"Reklam yok",p2_p:"Reklam ve izleme kitaplığı içermez. HTTPS indirme koruması ve sıkı bellek sınırları uygulanır.",
-    p3_h:"Konum isteğe bağlı",p3_p:"Yalnızca yakın durakları ve güzergahları göstermek için kullanılır.",
-    p4_h:"Açık kaynak",p4_p:"GPL-3.0 lisansıyla GitHub'da herkese açıktır. Android 7–9 için TLS 1.3 (Conscrypt) desteği dahildir.",
-    hl_title:"Yeni özellikler:",hl_body:"Kilit ekranı modu (Android 7–17), yerel şifreli kasa (Android Keystore) ve izole yedekleme, Kandilli Rasathanesi deprem verisi.",
+    priv_h:"Gizlilik",priv_p:"Uygulama veri kaynaklarına doğrudan telefonunuzdan bağlanır.",
+    p1_h:"Hesap gerektirmez",p1_p:"Kayıt veya giriş olmadan kullanılır.",
+    p2_h:"Reklam içermez",p2_p:"Reklam ve izleme bileşeni yoktur.",
+    p3_h:"İsteğe bağlı konum",p3_p:"Yalnızca yakın durakları ve rotaları göstermek için kullanılır.",
+    p4_h:"Açık kaynak",p4_p:"GPL-3.0 lisansıyla GitHub üzerinde erişilebilir.",
     src_l:"Veri kaynakları:",
-    dl_h:"Android'e indirin",dl_sub:"Mağaza hesabı gerekmez. Dosyayı indirip kurmanız yeterlidir.",dl_btn:"Uygulamayı indir",
-    s1:"Dosyayı indirin ve açın.",s2:"Telefon izin isterse \"bu kaynaktan yüklemeye izin ver\" seçeneğini açın.",s3:"Kur'a dokunun. Güncellemeler de aynı şekilde, üzerine kurularak yapılır.",
-    other:"Başka bir sürüm gerekiyorsa",qr_h:"Telefonunuzda açın",qr_p:"Kamerayla tarayın, indirme sayfası açılır.",
-    v_arm64:"Çoğu telefon",v_arm64d:"2017 ve sonrası cihazlar için önerilir",v_arm32:"Eski telefonlar",v_arm32d:"32 bit işlemcili cihazlar",v_univ:"Tüm cihazlar",v_univd:"Büyük dosya, her telefonda çalışır",v_x86:"Emülatör",v_x86d:"Bilgisayarda Android emülatörü için",rec:"Sizin için seçildi",
+    dl_h:"Android için indirin",dl_sub:"Kurulum dosyasını doğrudan indirip yükleyin.",dl_btn:"Uygulamayı indir",
+    s1:"Dosyayı indirin ve açın.",s2:"Gerekirse bu kaynaktan yüklemeye izin verin.",s3:"Kurulumu tamamlayın. Güncellemeler üzerine kurulur.",
+    other:"Diğer sürümler",qr_h:"Telefonda açın",qr_p:"İndirme sayfası için kodu tarayın.",
+    v_arm64:"Çoğu telefon",v_arm64d:"2017 ve sonrası cihazlar",v_arm32:"Eski telefonlar",v_arm32d:"32 bit işlemcili cihazlar",v_univ:"Tüm cihazlar",v_univd:"Her telefonda çalışır",v_x86:"Emülatör",v_x86d:"Bilgisayar emülatörü için",rec:"Önerilen",
     faq_h:"Sık sorulanlar",
-    q1:"iPhone sürümü var mı?",a1:"Hayır, yalnızca Android 7.0 ve üzeri desteklenir.",
-    q7:"Neden mağazada yok?",a7:"Uygulama bağımsız ve ücretsiz bir proje olduğundan dosya doğrudan GitHub'dan dağıtılır. Her sürüm imzalıdır; güncellemeler mevcut kurulumun üzerine yapılır ve ayarlarınız korunur.",
-    q2:"Resmî İETT veya İBB uygulaması mı?",a2:"Hayır. Bağımsız ve açık kaynaklı bir projedir; İETT, İBB veya Metro İstanbul ile bağlantısı yoktur. Yalnızca bu kuruluşların kamuya açık verilerini kullanır.",
-    q4:"Canlı konum neden bazen sınırlı?",a4:"İBB'nin canlı araç servisi saatte yaklaşık 100 isteğe izin verir. Uygulama 94 istekte durur ve bu sırada son bilinen veriyi gösterir.",
-    q6:"Tahmini varışlar ne kadar doğru?",a6:"Tahmindir. Aracın konumu, durak sırası ve trafik hızından hesaplanır; gerçek süre trafiğe göre değişir.",
-    q5:"Verilerim nereye gidiyor?",a5:"Hiçbir yere. Favoriler ve ayarlar cihazınızda şifreli saklanır. Hava durumu için yaklaşık konumunuz Open-Meteo'ya gider; diğer servisler yalnızca IP adresinizi görür.",
-    q3:"vardimi.com ile aynı mı?",a3:"Hayır. vardimi.com okul servisi takip uygulamasıdır. Bu proje İstanbul toplu ulaşımı içindir ve o siteyle ilgisi yoktur.",
-    foot_p:"Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı, Kandilli Rasathanesi API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) ve TeknikZeka API kaynaklıdır; harita © OpenStreetMap katkıcıları ve OpenFreeMap'tendir. GNU GPL-3.0-or-later lisansıyla, garanti verilmeden sunulur.",
+    q1:"iPhone sürümü var mı?",a1:"Hayır. Yalnızca Android 7.0 ve üzeri desteklenir.",
+    q7:"Neden mağazada yok?",a7:"Bağımsız bir proje olduğundan sürümler doğrudan GitHub üzerinden paylaşılır. Güncellemeler ayarlarınızı koruyarak kurulur.",
+    q2:"Resmî İETT veya İBB uygulaması mı?",a2:"Hayır. Bağımsız ve açık kaynaklı bir projedir; yalnızca kamuya açık verileri kullanır.",
+    q4:"Canlı konum neden bazen sınırlı?",a4:"İBB canlı araç servisi saatlik istek sınırı uygular. Sınıra yaklaşıldığında son bilinen konum gösterilir.",
+    q6:"Tahmini varışlar kesin mi?",a6:"Hayır, araç konumu ve trafik hızına göre hesaplanan tahminlerdir.",
+    q5:"Veriler nerede saklanır?",a5:"Favoriler ve ayarlar cihazınızda tutulur. Hava durumu için yalnızca yaklaşık konum Open-Meteo servisine iletilir.",
+    q3:"vardimi.com ile aynı mı?",a3:"Hayır. Bu proje İstanbul toplu ulaşımı içindir; vardimi.com ile ilgisi yoktur.",
+    foot_p:"Vardı mı? resmî bir İETT, İBB veya Metro İstanbul uygulaması değildir. Veriler İBB Açık Veri Portalı, Kandilli Rasathanesi API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) ve TeknikZeka API kaynaklıdır; harita © OpenStreetMap katkıcıları ve OpenFreeMap. GNU GPL-3.0-or-later lisansıyla sunulur.",
     foot_priv:"Gizlilik",foot_terms:"Kullanım koşulları",foot_mail:"İletişim",foot_rel:"Sürüm notları",foot_issue:"Sorun bildir",foot_sec:"Güvenlik",
-    ios:"Vardı mı? yalnızca Android için. Bağlantıyı Android telefonunuza gönderin veya aşağıdaki QR kodu tarayın.",
-    desk:"Bu bir Android uygulaması. Telefonunuzdan açın veya aşağıdaki QR kodu tarayın.",
+    ios:"Vardı mı? yalnızca Android içindir. İndirme sayfasını Android telefonunuzda açın veya QR kodu tarayın.",
+    desk:"Bu bir Android uygulamasıdır. Telefonunuzdan açın veya QR kodu tarayın.",
     no_res:"Eşleşen hat bulunamadı.",min:"dk",
     tabs:[
-      ["Ana sayfa",["home"],"Gününüzün özeti tek ekranda",["Hat, durak veya yer arama çubuğu; Avrupa ve Asya yakası trafik yoğunluğu üstte.","Yakınımda, Nasıl giderim, Hatlar, Trafik ve Metrobüs gibi hızlı erişim kısayolları.","Hava durumu, hava kalitesi, son deprem ve yakındaki otoparklar.","Favori hatlarınız ve size en yakın duraklar mesafesiyle."]],
-      ["Otobüs",["bus"],"Otobüs şu an nerede, hemen görün",["Hattın canlı araçları mini haritada ve durak sırasında, araç sayısıyla birlikte görünür.","Ana güzergah ve ek güzergahlar arasında geçiş, yön değiştirme.","Hafta içi, cumartesi ve pazar için sıradaki sefer, sıklık, ilk-son sefer ve kalkış saatleri.","Hatta özel duyurular ve her durağa tahmini varış süresi."]],
-      ["Harita ve trafik",["traffic","fleet"],"Yollar canlı renklenir, tüm filo tek haritada",["İBB trafik katmanı yeşilden kırmızıya yoğunluğu gösterir; trafik indeksi üstte durur.","Seçtiğiniz hat, gerçek yol geometrisiyle ve araçlarıyla birlikte çizilir.","Tüm filo ile binlerce aracı aynı haritada izleyin.","Canlı verinin yaşı ve saatlik istek kotası üstte görünür."]],
-      ["Nasıl giderim",["route"],"Nereden nereye, en iyi güzergah",["Konum ve hedefi girin; yürüyüş, otobüs ve aktarmalarla seçenekler süreleriyle listelenir.","En az yürüyüş, en az aktarma filtreleri; raylı, minibüs veya vapuru hariç tutma.","Seçtiğiniz yolculuğu haritada canlı gösterin."]],
-      ["Metrobüs",["metrobus"],"Metrobüs hattı canlı haritada",["34G gibi hatların araçları haritada anlık görünür.","Hat, yön ve son durak üstteki şeritten tek dokunuşla değişir.","Trafik indeksi, araç sayısı ve kalan kota aynı ekranda."]],
-      ["Raylı sistem",["rail"],"Metro, tramvay, füniküler ve Marmaray",["T5 gibi hatlarda istasyon arama ve yön seçimi.","Sıradaki sefer, sıklık, ilk ve son sefer; saat saat sefer çizelgesi.","İstasyon listesi, mesafeler ve ray çizgisi üzerinde durak sırası."]],
-      ["Minibüs",["minibus"],"Minibüs ve dolmuş hatları",["375 minibüs ve dolmuş hattı; yön ve gün tipine göre kalkış saatleri.","Konumunuza en yakın durak ve mesafesi.","Durak listesi ve ilk duraktan itibaren geçiş süreleri."]],
-      ["Vapur",["ferry"],"Şehir Hatları ve deniz ulaşımı",["94 deniz ulaşımı hattı; Boğaz turu dahil.","Hafta içi, cumartesi ve pazar sefer çizelgesi.","İskele sırası ve iskelelere varış süreleri."]],
-      ["Otopark",["park"],"İSPARK'ta anlık boş yer",["Kapasite ve boş yer sayısı, doluluk çubuğuyla.","Açık veya kapalı otopark, çalışma saati, ücretsiz süre ve ücret bilgisi.","Otopark veya ilçe arayın; yalnızca boş yeri olanları listeleyin."]],
-      ["Şehir verileri",["city","dam"],"Hava, hava kalitesi, deprem ve baraj",["Hava durumu ve günlük tahmin.","Konumunuza yakın istasyonların hava kalitesi.","Son depremler; büyüklük, zaman ve İstanbul'a uzaklık (Kandilli Rasathanesi API).","Baraj doluluk oranı, baraj baraj ve yedi günlük değişimle."]],
-      ["Şehir katmanları",["layers","pharmacy"],"İBB Açık Veri katmanları ve nöbetçi eczane",["İstanbulkart dolum noktaları, İBB Wi-Fi, elektrikli şarj ve taksi durakları.","Nöbetçi eczaneler adres ve uzaklıkla listelenir (TeknikZeka API).","Her kayıt için tek dokunuşla yol tarifi."]],
-      ["Duyurular",["news"],"İETT ve Metro İstanbul duyuruları",["İETT ve Metro İstanbul sekmeleri; sefer iptali ve güzergah değişikliği duyuruları hat rozetiyle.","Hat kodu veya ada göre arama ve yenileme.","Favori hat duyuruları için bildirim."]],
-      ["Özet",["wrapped"],"Aylık ve yıllık özetiniz",["Toplam hat ve durak açılışı, en sık kullanılan tür, en yoğun saat ve gün.","Ulaşım türü dağılımı ve en çok kullandığınız hatlar.","Yalnızca cihazınızda tutulur; sunucuya veri gönderilmez."]],
-      ["Kişiselleştirme",["colors"],"Uygulama sizin renginizde",["20 renk ve duvar kağıdı rengi; açık, koyu ve saf siyah tema.","Sistem dili, Türkçe veya English.","Bildirim, kilit ekranı modu ve veri tasarrufu ayarları."]]
+      ["Ana sayfa",["home"],"Günün özeti tek ekranda",["Hat, durak ve yer arama; Avrupa ve Asya trafik yoğunluğu üstte.","Yakınımda, Nasıl giderim, Hatlar, Trafik ve Metrobüs kısayolları.","Hava durumu, hava kalitesi, son depremler ve yakın otoparklar.","Favori hatlar ve en yakın duraklar."]],
+      ["Otobüs",["bus"],"Otobüsün konumunu görün",["Canlı araçlar haritada ve durak listesinde görünür.","Ana ve ek güzergah geçişi, yön değiştirme.","Gün tipine göre sefer saatleri ve tahmini varış süresi."]],
+      ["Harita",["traffic","fleet"],"Trafik ve tüm filo tek haritada",["İBB trafik yoğunluğu ve indeks bilgisi.","Seçilen hat ve araçları gerçek yol üzerinde çizilir.","Tüm filo görünümüyle araçları birlikte izleyin."]],
+      ["Nasıl giderim",["route"],"En uygun güzergah",["Başlangıç ve hedef seçin; yürüme ve aktarma seçeneklerini karşılaştırın.","En az yürüyüş ve en az aktarma filtreleri.","Seçilen rotayı haritada takip edin."]],
+      ["Metrobüs",["metrobus"],"Metrobüs canlı haritada",["Araçlar haritada anlık görünür.","Hat, yön ve son durak tek dokunuşla değişir.","Trafik indeksi ve araç sayısı aynı ekranda."]],
+      ["Raylı sistem",["rail"],"Metro, tramvay ve Marmaray",["İstasyon arama ve yön seçimi.","Sıradaki sefer, sıklık ve saatlik çizelge.","İstasyon sırası ve mesafeler."]],
+      ["Minibüs",["minibus"],"Minibüs ve dolmuş hatları",["375 hat; yön ve gün tipine göre kalkış saatleri.","En yakın durak ve mesafesi.","Durak listesi ve geçiş süreleri."]],
+      ["Vapur",["ferry"],"Şehir Hatları ve deniz ulaşımı",["94 deniz hattı, Boğaz turu dahil.","Gün tipine göre sefer çizelgesi.","İskele sırası ve varış süreleri."]],
+      ["Otopark",["park"],"İSPARK boş yer durumu",["Kapasite ve anlık boş yer sayısı.","Açık veya kapalı bilgisi, çalışma saati ve tarife.","İlçe veya otopark adına göre arama."]],
+      ["Şehir verileri",["city","dam"],"Hava, deprem ve barajlar",["Günlük hava durumu ve yakın istasyon hava kalitesi.","Son depremler (Kandilli Rasathanesi API).","Baraj doluluk oranları ve yedi günlük değişim."]],
+      ["Şehir katmanları",["layers","pharmacy"],"Katmanlar ve nöbetçi eczane",["İstanbulkart noktaları, Wi-Fi, şarj ve taksi durakları.","Adres ve uzaklıkla nöbetçi eczane listesi.","Her kayıt için tek dokunuşla yol tarifi."]],
+      ["Duyurular",["news"],"İETT ve Metro duyuruları",["Sefer iptali ve güzergah değişikliği bildirimleri.","Hat koduna göre arama.","Favori hatlar için bildirim desteği."]],
+      ["Özet",["wrapped"],"Kullanım özetiniz",["En sık kullanılan hatlar ve ulaşım türleri.","Aylık ve yıllık istatistikler.","Yalnızca cihazınızda saklanır."]],
+      ["Görünüm",["colors"],"Kişiselleştirme",["Açık, koyu ve saf siyah tema.","Türkçe ve İngilizce dil desteği.","Bildirim ve veri tasarrufu ayarları."]]
     ]
   },
   en:{
@@ -669,51 +612,50 @@ var T={
     nav_features:"Features",nav_lines:"Lines",nav_news:"What's new",nav_download:"Download",nav_faq:"FAQ",
     eyebrow:"Free · No ads · No account",
     h1a:"Istanbul public transport,",h1b:"live.",
-    lead:"Bus, metro, metrobus, minibus and ferry in one app. See where the vehicle is, how many minutes are left and how the roads are doing, instantly, and find the best route with “How do I get there?”.",
+    lead:"Bus, metro, metrobus, minibus and ferry in one app. See live vehicle positions, arrival times and road traffic instantly.",
     dl_android:"Download for Android",try_lines:"Find a line",req:"Android 7.0 or later",
-    feat_h:"Every step of the trip in one app",feat_p:"From searching lines and stops to live positions, route planning, car parks, weather and duty pharmacies, it shows İETT and İBB open data right on your phone.",
-    find_h:"Line guide",find_p:"Search 781 İETT lines. Type a line code or a place along the route.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Use the app for live vehicle positions, arrival estimates and timetables.",
-    n1:"İETT lines",n2:"bus stops",n3:"minibus & dolmuş",n4:"sea transport lines",n6:"accounts, ads, tracking",
+    feat_h:"Features",feat_p:"Lines, stops, route planning, car parks, weather and duty pharmacies in one place.",
+    find_h:"Line guide",find_p:"Search 781 İETT lines by code or route.",find_ph:"25G, Kadıköy, Sarıyer…",find_foot:"Use the app for live positions and timetables.",
+    n1:"İETT lines",n2:"bus stops",n3:"minibus & dolmuş",n4:"sea lines",
     news_h:"What's new",news_dl:"total downloads",news_list:"In this release",all_rel:"All releases",loading:"Loading…",version:"Version",
-    priv_h:"Your data stays with you",priv_p:"The app connects to İBB and İETT services directly from your phone. No server sits in between.",
-    p1_h:"No account",p1_p:"No sign-up or sign-in. Local data is encrypted with a Rust engine and Android Keystore.",
-    p2_h:"No ads",p2_p:"No advertising or tracking libraries. HTTPS download guards and strict memory caps apply.",
-    p3_h:"Location is optional",p3_p:"Used only to show nearby stops and routes.",
-    p4_h:"Open source",p4_p:"Public on GitHub under GPL-3.0. Includes TLS 1.3 (Conscrypt) support for Android 7–9.",
-    hl_title:"Recent highlights:",hl_body:"Lock screen mode (Android 7–17), encrypted local vault (Android Keystore) with isolated backup, Kandilli Observatory earthquake data.",
+    priv_h:"Privacy",priv_p:"The app connects to public data sources directly from your phone.",
+    p1_h:"No account required",p1_p:"Works without sign-up or login.",
+    p2_h:"No ads",p2_p:"Contains no advertising or tracking components.",
+    p3_h:"Optional location",p3_p:"Used only to show nearby stops and routes.",
+    p4_h:"Open source",p4_p:"Available on GitHub under GPL-3.0.",
     src_l:"Data sources:",
-    dl_h:"Download for Android",dl_sub:"No store account needed. Download the file and install it.",dl_btn:"Download the app",
-    s1:"Download and open the file.",s2:"If your phone asks, allow installing from this source.",s3:"Tap Install. Updates work the same way, installed over the old version.",
-    other:"Need another version?",qr_h:"Open on your phone",qr_p:"Scan with the camera to open the download page.",
-    v_arm64:"Most phones",v_arm64d:"Recommended for devices from 2017 on",v_arm32:"Older phones",v_arm32d:"Devices with a 32-bit processor",v_univ:"All devices",v_univd:"Large file, works on any phone",v_x86:"Emulator",v_x86d:"For Android emulators on a computer",rec:"Chosen for you",
-    faq_h:"Frequently asked",
-    q1:"Is there an iPhone version?",a1:"No, only Android 7.0 and later is supported.",
-    q7:"Why is it not in a store?",a7:"The app is an independent free project, so the file is distributed straight from GitHub. Every release is signed; updates install over the existing app and keep your settings.",
-    q2:"Is it the official İETT or İBB app?",a2:"No. It is an independent open source project with no connection to İETT, İBB or Metro İstanbul. It only uses their public data.",
-    q4:"Why is live position sometimes limited?",a4:"İBB's live vehicle service allows about 100 requests per hour. The app stops at 94 and shows the last known data meanwhile.",
-    q6:"How accurate are arrival times?",a6:"They are estimates, calculated from vehicle position, stop order and traffic speed; real time varies with traffic.",
-    q5:"Where does my data go?",a5:"Nowhere. Favourites and settings are stored encrypted on your device. For the weather your approximate location goes to Open-Meteo; other services only see your IP address.",
-    q3:"Is it the same as vardimi.com?",a3:"No. vardimi.com is a school bus tracking app. This project is for Istanbul public transport and is unrelated to that site.",
-    foot_p:"Vardı mı? is not an official İETT, İBB or Metro İstanbul application. Data comes from the İBB Open Data Portal, Kandilli Observatory API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) and TeknikZeka API; map © OpenStreetMap contributors and OpenFreeMap. Provided under GNU GPL-3.0-or-later, without warranty.",
-    foot_priv:"Privacy",foot_terms:"Terms",foot_mail:"Contact",foot_rel:"Release notes",foot_issue:"Report an issue",foot_sec:"Security",
-    ios:"Vardı mı? is Android only. Send the link to your Android phone or scan the QR code below.",
-    desk:"This is an Android app. Open this page on your phone or scan the QR code below.",
+    dl_h:"Download for Android",dl_sub:"Download the installer directly and install.",dl_btn:"Download app",
+    s1:"Download and open the file.",s2:"Allow installing from this source if prompted.",s3:"Complete installation. Updates install in place.",
+    other:"Other versions",qr_h:"Open on phone",qr_p:"Scan the code to open the download page.",
+    v_arm64:"Most phones",v_arm64d:"Devices from 2017 onward",v_arm32:"Older phones",v_arm32d:"32-bit processors",v_univ:"All devices",v_univd:"Works on any phone",v_x86:"Emulator",v_x86d:"Desktop Android emulators",rec:"Recommended",
+    faq_h:"FAQ",
+    q1:"Is there an iPhone version?",a1:"No. Only Android 7.0 and later is supported.",
+    q7:"Why is it not on a store?",a7:"As an independent project, releases are published directly on GitHub. Updates preserve your settings.",
+    q2:"Is it an official İETT or İBB app?",a2:"No. It is an independent open source project using publicly available data.",
+    q4:"Why is live position sometimes limited?",a4:"İBB enforces an hourly request limit. Near the limit, the last known position is shown.",
+    q6:"Are arrival times exact?",a6:"No, they are estimates based on vehicle position and traffic speed.",
+    q5:"Where is data stored?",a5:"Favourites and settings stay on your device. Only approximate location is sent to Open-Meteo for weather.",
+    q3:"Is it related to vardimi.com?",a3:"No. This project is for Istanbul public transport and is unrelated to vardimi.com.",
+    foot_p:"Vardı mı? is not an official İETT, İBB or Metro İstanbul app. Data comes from the İBB Open Data Portal, Kandilli Observatory API, Open-Meteo (CC BY 4.0), dolulukorani.com (CC BY 4.0) and TeknikZeka API; map © OpenStreetMap contributors and OpenFreeMap. Licensed under GNU GPL-3.0-or-later.",
+    foot_priv:"Privacy",foot_terms:"Terms",foot_mail:"Contact",foot_rel:"Release notes",foot_issue:"Report issue",foot_sec:"Security",
+    ios:"Vardı mı? is Android only. Open the download page on an Android phone or scan the QR code.",
+    desk:"This is an Android app. Open on your phone or scan the QR code.",
     no_res:"No matching line.",min:"min",
     tabs:[
-      ["Home",["home"],"Your day at a glance",["Search bar for lines, stops and places; Europe and Asia side traffic levels on top.","Quick shortcuts such as Nearby, How do I get there, Lines, Traffic and Metrobus.","Weather, air quality, latest earthquake and nearby car parks.","Your favourite lines and the nearest stops with distances."]],
-      ["Bus",["bus"],"See where the bus is right now",["The line's live vehicles show on the mini map and along the stop list, with the vehicle count.","Switch between main and extra routes, and flip direction.","Next trip, frequency, first and last departure and timetables for weekdays, Saturday and Sunday.","Line announcements and the estimated arrival at every stop."]],
-      ["Map and traffic",["traffic","fleet"],"Roads colour in live, the whole fleet on one map",["The İBB traffic layer shows congestion from green to red, with the traffic index on top.","Your chosen line is drawn on real road geometry along with its vehicles.","Follow thousands of vehicles on the same map with All fleet.","Live data age and the hourly request quota are shown on top."]],
-      ["How do I get there",["route"],"From here to there, the best route",["Enter a start and a destination; options with walking, buses and transfers are listed with durations.","Least walking and fewest transfers filters; exclude rail, minibus or ferry.","Show the chosen trip live on the map."]],
-      ["Metrobus",["metrobus"],"A metrobus line on the live map",["Vehicles of lines like 34G appear on the map in real time.","Change line, direction and terminus from the top strip in one tap.","Traffic index, vehicle count and remaining quota on the same screen."]],
-      ["Rail",["rail"],"Metro, tram, funicular and Marmaray",["Station search and direction choice on lines like T5.","Next trip, frequency, first and last departure; an hour-by-hour timetable.","Station list, distances and stop order along the rail line."]],
-      ["Minibus",["minibus"],"Minibus and dolmuş lines",["375 minibus and dolmuş lines; departures by direction and day type.","The stop nearest to you and its distance.","Stop list with travel times from the first stop."]],
-      ["Ferry",["ferry"],"Şehir Hatları and sea transport",["94 sea transport lines, including the Bosphorus tour.","Timetable for weekdays, Saturday and Sunday.","Pier order and arrival times at each pier."]],
-      ["Car parks",["park"],"Live free spaces at İSPARK",["Capacity and free spaces with an occupancy bar.","Open or closed car park, opening hours, free minutes and tariff.","Search by car park or district; list only those with free spaces."]],
-      ["City data",["city","dam"],"Weather, air quality, earthquakes and dams",["Weather and the daily forecast.","Air quality at stations near you.","Recent earthquakes with magnitude, time and distance to Istanbul (Kandilli Observatory API).","Dam fill level, dam by dam, with the seven-day change."]],
-      ["City layers",["layers","pharmacy"],"İBB Open Data layers and duty pharmacies",["İstanbulkart top-up points, İBB Wi-Fi, EV charging and taxi stands.","Duty pharmacies listed with address and distance (TeknikZeka API).","One-tap directions for every entry."]],
-      ["Announcements",["news"],"İETT and Metro İstanbul announcements",["İETT and Metro İstanbul tabs; trip cancellations and route changes with the line badge.","Search by line code or name, and refresh.","Notifications for your favourite lines' announcements."]],
-      ["Summary",["wrapped"],"Your monthly and yearly summary",["Total line and stop opens, most used mode, busiest hour and day.","Mode breakdown and your most used lines.","Kept only on your device; nothing is sent to a server."]],
-      ["Personalise",["colors"],"The app in your colour",["20 colours and a wallpaper colour; light, dark and pure black themes.","System language, Turkish or English.","Notification, lock screen mode and data saver settings."]]
+      ["Home",["home"],"Today at a glance",["Line, stop and place search with Europe and Asia traffic levels.","Shortcuts for Nearby, Route planner, Lines, Traffic and Metrobus.","Weather, air quality, recent earthquakes and nearby car parks.","Favourite lines and nearest stops."]],
+      ["Bus",["bus"],"Live bus positions",["Vehicles appear on the map and stop list.","Switch main and extra routes and reverse direction.","Timetables by day type and estimated arrivals."]],
+      ["Map",["traffic","fleet"],"Traffic and full fleet",["İBB traffic layer and index.","Selected line drawn along actual road geometry.","Full fleet view across the city."]],
+      ["Directions",["route"],"Best route options",["Compare walking and transfer routes.","Filters for least walking and fewest transfers.","Follow the selected route on the map."]],
+      ["Metrobus",["metrobus"],"Live metrobus map",["Vehicles shown in real time.","Change line, direction and terminus in one tap.","Traffic index and vehicle count on screen."]],
+      ["Rail",["rail"],"Metro, tram and Marmaray",["Station search and direction selection.","Next departure, frequency and hourly timetable.","Station order and distances."]],
+      ["Minibus",["minibus"],"Minibus and dolmuş lines",["375 lines with departures by direction and day.","Nearest stop and distance.","Stop list and travel times."]],
+      ["Ferry",["ferry"],"Şehir Hatları and sea routes",["94 sea lines including the Bosphorus tour.","Timetables by day type.","Pier order and arrival times."]],
+      ["Car parks",["park"],"Live İSPARK spaces",["Capacity and available spaces.","Opening hours, free duration and tariffs.","Search by district or car park name."]],
+      ["City data",["city","dam"],"Weather, earthquakes and dams",["Daily forecast and nearby air quality.","Recent earthquakes (Kandilli Observatory API).","Dam levels with seven-day change."]],
+      ["City layers",["layers","pharmacy"],"Layers and duty pharmacies",["İstanbulkart points, Wi-Fi, EV chargers and taxi stands.","Duty pharmacies with address and distance.","One-tap directions for any entry."]],
+      ["Alerts",["news"],"İETT and Metro alerts",["Cancellations and route changes.","Search by line code.","Notifications for favourite lines."]],
+      ["Summary",["wrapped"],"Usage summary",["Most used lines and transport modes.","Monthly and yearly totals.","Stored only on your device."]],
+      ["Appearance",["colors"],"Personalisation",["Light, dark and pure black themes.","Turkish and English language support.","Notification and data saver settings."]]
     ]
   }
 };
@@ -731,7 +673,7 @@ function applyLang(){
   $("lang").textContent=lang==="tr"?"EN":"TR";
   $("foot-priv").setAttribute("href",lang==="tr"?"privacy/":"privacy/en/");
   $("foot-terms").setAttribute("href",lang==="tr"?"terms/":"terms/en/");
-  document.title=lang==="tr"?"Vardı mı? | İstanbul toplu ulaşım uygulaması":"Vardı mı? | Istanbul public transport app";
+  document.title=lang==="tr"?"Vardı mı? — İstanbul toplu ulaşım uygulaması":"Vardı mı? — Istanbul public transport app";
   document.querySelectorAll("[data-i18n-al]").forEach(function(n){n.setAttribute("aria-label",d[n.getAttribute("data-i18n-al")])});
   renderLook();renderTabs();renderRelease();loadLog();renderNote();renderExamples();search();show();
 }
@@ -763,7 +705,7 @@ function renderTabs(){
     tb.appendChild(b);
   });
   var t=d[tabIx],p=$("panel");p.setAttribute("aria-labelledby","tab"+tabIx);p.textContent="";
-  var txt=document.createElement("div");txt.className="txt";var h=document.createElement("h3");h.textContent=t[2];var ul=document.createElement("ul");ul.className="pts";
+  var txt=document.createElement("div");var h=document.createElement("h3");h.textContent=t[2];var ul=document.createElement("ul");ul.className="pts";
   t[3].forEach(function(s){var li=document.createElement("li");li.textContent=s;ul.appendChild(li)});txt.appendChild(h);txt.appendChild(ul);
   var box=document.createElement("div");box.className="shots"+(t[1].length>1?" two":"");
   t[1].forEach(function(n){var sh=document.createElement("div");sh.className="shot";var im=document.createElement("img");im.src="assets/img/"+n+".webp";im.alt=t[0];im.width=540;im.height=1230;im.loading="lazy";sh.appendChild(im);box.appendChild(sh)});
