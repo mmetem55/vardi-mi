@@ -4,6 +4,13 @@ English summary of CHANGELOG.md. The Turkish file is authoritative.
 
 ## 0.3.2
 
+- **Cloudflare Worker ile canlı İETT araçları, duyurular, hava kalitesi ve trafik geçmişini bağla**
+- **Rust uzamsal indeksini JSye taşı ve haritayı hızlandır**
+- **CORS engelli APIleri temizle, shapes.bin ekle ve Nasıl Giderim düzelt**
+- **Harita performansını iyileştir ve ayrıntılı kaynak test logu ekle**
+- **Haritayı OpenStreetMap yap, logoyu ekle ve eksik özellikleri tamamla**
+- **Beta web uygulamasını mobil tasarıma uyarla ve İETT SOAP isteklerini kaldır**
+- **Web uygulamasını parçalı yapı ve api.txt verileriyle yenile**
 - **Ayarlarda tekrar eden kilit ekranı başlığını kaldır**
 - **Web uygulaması beta sürümünü ekle ve indirme düğmesini düzelt**
 - **Web sitesinde özellik anlatımını genişlet ve tasarımı yenile**
